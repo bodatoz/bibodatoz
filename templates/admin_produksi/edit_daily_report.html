@@ -1,0 +1,659 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Edit Laporan - Admin Produksi{% endblock %}
+{% block page_title %}Edit Laporan Kerja{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(99, 102, 241, 0.15));
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(167, 139, 250, 0.5);
+        box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(167, 139, 250, 0.5);
+        box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.1);
+        outline: none;
+    }
+
+    .glass-textarea {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-textarea:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .hasil-type-btn {
+        background: rgba(30, 41, 59, 0.3);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .hasil-type-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(14, 165, 164, 0.2);
+    }
+
+    .hasil-form-box {
+        background: rgba(30, 41, 59, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .assistant-checkbox {
+        background: rgba(30, 41, 59, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .assistant-checkbox:hover {
+        background: rgba(30, 41, 59, 0.5);
+    }
+
+    .modal-backdrop {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(8px);
+    }
+
+    .modal-content {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.95));
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    
+    <!-- Header dengan Info Laporan -->
+    <div class="header-gradient rounded-2xl p-6">
+        <div class="flex items-start justify-between">
+            <div class="space-y-3">
+                <div>
+                    <p class="text-xs font-bold uppercase mb-1" style="color: #60a5fa;">Job Number</p>
+                    <p class="text-2xl font-bold font-mono text-slate-100">{{ report.job_number }}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Operator</p>
+                        <p class="text-sm font-medium text-slate-200">{{ report.operator_name }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Jenis Pekerjaan</p>
+                        {% if report.is_operator_job %}
+                        <p class="text-sm font-medium text-slate-200">
+                            <i class="fas fa-cog mr-1" style="color: #60a5fa;"></i>{{ report.machine_name }}
+                        </p>
+                        {% elif report.is_non_operator_job %}
+                        <p class="text-sm font-medium text-slate-200">
+                            <i class="fas fa-hand-holding mr-1" style="color: #22d3ee;"></i>{{ report.non_operator_job_type_name }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <a href="{% url 'admin_produksi:daily_work_reports' %}" 
+               class="px-4 py-2 font-medium rounded-lg transition flex items-center gap-2" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                <i class="fas fa-arrow-left"></i>
+                <span>Kembali</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Form Edit -->
+    <form id="editReportForm" class="space-y-6">
+        {% csrf_token %}
+        
+        <!-- Durasi Manual Override -->
+        <div class="glass-card rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-slate-100 mb-4 flex items-center gap-2">
+                <i class="fas fa-clock" style="color: #a78bfa;"></i>
+                Durasi Pengerjaan
+            </h3>
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold mb-2 uppercase" style="color: rgba(148, 163, 184, 0.8);">Durasi (Menit)</label>
+                    <input type="number" 
+                           name="duration_minutes" 
+                           id="duration_minutes"
+                           value="{{ report.durasi }}"
+                           min="1"
+                           class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                           required>
+                </div>
+                <div class="flex items-end">
+                    <div class="text-sm text-slate-300">
+                        <p class="font-medium">= <span id="displayHours">{{ report.durasi|floatformat:0|divisibleby:60 }}</span> jam <span id="displayMinutes">{{ report.durasi|stringformat:"d"|add:"60"|divisibleby:60 }}</span> menit</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Jenis Hasil -->
+        <div class="glass-card rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-slate-100 mb-4 flex items-center gap-2">
+                <i class="fas fa-box-open" style="color: #34d399;"></i>
+                Hasil Produksi
+            </h3>
+
+            <!-- Pilihan Jenis Hasil -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+                <button type="button" onclick="selectHasilType('pel')" 
+                        data-type="pel"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'pel' %}border-blue-500{% endif %}"
+                        style="{% if report.result_type == 'pel' %}background: rgba(59, 130, 246, 0.15); border-color: #60a5fa;{% endif %}">
+                    <i class="fas fa-layer-group text-xl mb-2" style="color: #60a5fa;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Pel</p>
+                </button>
+
+                <button type="button" onclick="selectHasilType('unit')" 
+                        data-type="unit"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'unit' %}border-emerald-500{% endif %}"
+                        style="{% if report.result_type == 'unit' %}background: rgba(16, 185, 129, 0.15); border-color: #34d399;{% endif %}">
+                    <i class="fas fa-cubes text-xl mb-2" style="color: #34d399;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Unit (pcs)</p>
+                </button>
+
+                <button type="button" onclick="selectHasilType('material')" 
+                        data-type="material"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'material' %}border-purple-500{% endif %}"
+                        style="{% if report.result_type == 'material' %}background: rgba(167, 139, 250, 0.15); border-color: #a78bfa;{% endif %}">
+                    <i class="fas fa-file-alt text-xl mb-2" style="color: #a78bfa;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Material</p>
+                </button>
+
+                <button type="button" onclick="selectHasilType('meter')" 
+                        data-type="meter"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'meter' %}border-cyan-500{% endif %}"
+                        style="{% if report.result_type == 'meter' %}background: rgba(6, 182, 212, 0.15); border-color: #22d3ee;{% endif %}">
+                    <i class="fas fa-ruler text-xl mb-2" style="color: #22d3ee;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Meter</p>
+                </button>
+
+                <button type="button" onclick="selectHasilType('box')" 
+                        data-type="box"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'box' %}border-orange-500{% endif %}"
+                        style="{% if report.result_type == 'box' %}background: rgba(249, 115, 22, 0.15); border-color: #fb923c;{% endif %}">
+                    <i class="fas fa-box text-xl mb-2" style="color: #fb923c;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Box</p>
+                </button>
+
+                <button type="button" onclick="selectHasilType('other')" 
+                        data-type="other"
+                        class="hasil-type-btn p-4 rounded-xl text-left {% if report.result_type == 'other' %}border-rose-500{% endif %}"
+                        style="{% if report.result_type == 'other' %}background: rgba(239, 68, 68, 0.15); border-color: #f87171;{% endif %}">
+                    <i class="fas fa-ellipsis-h text-xl mb-2" style="color: #f87171;"></i>
+                    <p class="font-bold text-slate-100 text-sm">Lainnya</p>
+                </button>
+            </div>
+
+            <input type="hidden" name="hasil_type" id="hasil_type" value="{{ report.result_type }}">
+
+            <!-- Dynamic Forms untuk setiap jenis hasil -->
+            
+            <!-- PEL Form -->
+            <div id="form_pel" class="hasil-form {% if report.result_type != 'pel' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="font-bold text-slate-100 flex items-center gap-2">
+                            <i class="fas fa-layer-group" style="color: #60a5fa;"></i>
+                            Input Pel
+                        </h4>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="addPel()" 
+                                    class="px-3 py-1.5 text-white text-xs font-bold rounded-lg transition" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                                <i class="fas fa-plus mr-1"></i> Tambah Pel
+                            </button>
+                        </div>
+                    </div>
+                    <div id="pelContainer" class="space-y-2">
+                        {% if report.result_type == 'pel' %}
+                            {% for item in report.result_detail.pel_items %}
+                            <div class="pel-item flex gap-2">
+                                <input type="number" 
+                                       name="pel_{{ forloop.counter }}" 
+                                       value="{{ item.value }}"
+                                       placeholder="Jumlah lembar pel {{ forloop.counter }}"
+                                       min="1"
+                                       class="glass-input flex-1 px-4 py-2 rounded-lg">
+                                <button type="button" onclick="removePel(this)" 
+                                        class="px-3 py-2 rounded-lg transition" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="pel-item flex gap-2">
+                                <input type="number" name="pel_1" placeholder="Jumlah lembar pel 1" min="1"
+                                       class="glass-input flex-1 px-4 py-2 rounded-lg">
+                                <button type="button" onclick="removePel(this)" 
+                                        class="px-3 py-2 rounded-lg transition" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <input type="hidden" name="pel_count" id="pel_count" value="{{ report.result_detail.pel_items|length|default:1 }}">
+                </div>
+            </div>
+
+            <!-- UNIT Form -->
+            <div id="form_unit" class="hasil-form {% if report.result_type != 'unit' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <label class="block text-sm font-bold mb-2" style="color: #34d399;">Jumlah Unit (pcs)</label>
+                    <input type="number" 
+                           name="hasil_value_unit" 
+                           value="{% if report.result_type == 'unit' %}{{ report.result_value|floatformat:0 }}{% endif %}"
+                           placeholder="Contoh: 500"
+                           min="1"
+                           class="glass-input w-full px-4 py-3 rounded-xl">
+                </div>
+            </div>
+
+            <!-- MATERIAL Form -->
+            <div id="form_material" class="hasil-form {% if report.result_type != 'material' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <label class="block text-sm font-bold mb-2" style="color: #a78bfa;">Jumlah Material</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="number" 
+                               name="hasil_value_material" 
+                               value="{% if report.result_type == 'material' %}{{ report.result_value }}{% endif %}"
+                               placeholder="Contoh: 25.5"
+                               step="0.01"
+                               min="0.01"
+                               class="glass-input px-4 py-3 rounded-xl">
+                        <select name="material_unit" 
+                                class="glass-select px-4 py-3 rounded-xl appearance-none cursor-pointer">
+                            <option value="rim" {% if report.result_unit == 'rim' %}selected{% endif %}>Rim</option>
+                            <option value="kg" {% if report.result_unit == 'kg' %}selected{% endif %}>Kg</option>
+                            <option value="roll" {% if report.result_unit == 'roll' %}selected{% endif %}>Roll</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- METER Form -->
+            <div id="form_meter" class="hasil-form {% if report.result_type != 'meter' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <label class="block text-sm font-bold mb-2" style="color: #22d3ee;">Panjang (meter)</label>
+                    <input type="number" 
+                           name="hasil_value_meter" 
+                           value="{% if report.result_type == 'meter' %}{{ report.result_value }}{% endif %}"
+                           placeholder="Contoh: 150.5"
+                           step="0.01"
+                           min="0.01"
+                           class="glass-input w-full px-4 py-3 rounded-xl">
+                </div>
+            </div>
+
+            <!-- BOX Form -->
+            <div id="form_box" class="hasil-form {% if report.result_type != 'box' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <label class="block text-sm font-bold mb-2" style="color: #fb923c;">Jumlah Box</label>
+                    <input type="number" 
+                           name="hasil_value_box" 
+                           value="{% if report.result_type == 'box' %}{{ report.result_value|floatformat:0 }}{% endif %}"
+                           placeholder="Contoh: 20"
+                           min="1"
+                           class="glass-input w-full px-4 py-3 rounded-xl">
+                </div>
+            </div>
+
+            <!-- OTHER Form -->
+            <div id="form_other" class="hasil-form {% if report.result_type != 'other' %}hidden{% endif %}">
+                <div class="hasil-form-box rounded-xl p-5">
+                    <label class="block text-sm font-bold mb-2" style="color: #f87171;">Hasil Lainnya</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="number" 
+                               name="hasil_value_other" 
+                               value="{% if report.result_type == 'other' %}{{ report.result_value }}{% endif %}"
+                               placeholder="Jumlah"
+                               step="0.01"
+                               class="glass-input px-4 py-3 rounded-xl">
+                        <input type="text" 
+                               name="hasil_unit_other" 
+                               value="{% if report.result_type == 'other' %}{{ report.result_unit }}{% endif %}"
+                               placeholder="Satuan (cth: pack, lusin)"
+                               class="glass-input px-4 py-3 rounded-xl">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tim / Asisten -->
+        <div class="glass-card rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-slate-100 mb-4 flex items-center gap-2">
+                <i class="fas fa-users" style="color: #60a5fa;"></i>
+                Tim / Asisten
+            </h3>
+            <div class="space-y-2">
+                {% for op in all_operators %}
+                <label class="assistant-checkbox flex items-center gap-3 p-3 rounded-xl transition cursor-pointer">
+                    <input type="checkbox" 
+                           name="assistants[]" 
+                           value="{{ op.id }}"
+                           {% if op.id in current_assistant_ids %}checked{% endif %}
+                           class="w-4 h-4 rounded" style="accent-color: #60a5fa;">
+                    <div class="flex items-center gap-2 flex-1">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                            {{ op.full_name|slice:":1" }}
+                        </div>
+                        <span class="font-medium text-slate-200">{{ op.full_name }}</span>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Keterangan -->
+        <div class="glass-card rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-slate-100 mb-4 flex items-center gap-2">
+                <i class="fas fa-comment-alt text-slate-400"></i>
+                Keterangan (Opsional)
+            </h3>
+            <textarea name="keterangan" 
+                      rows="4"
+                      placeholder="Tambahkan catatan atau keterangan..."
+                      class="glass-textarea w-full px-4 py-3 rounded-xl transition resize-none">{{ report.keterangan }}</textarea>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="flex items-center gap-3 sticky bottom-4 rounded-2xl p-4" style="background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.95)); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.3);">
+            <button type="submit" 
+                    id="submitBtn"
+                    class="btn-primary flex-1 px-6 py-3 text-white font-bold rounded-xl transition flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i>
+                <span>Simpan Perubahan</span>
+            </button>
+            <a href="{% url 'admin_produksi:daily_work_reports' %}" 
+               class="btn-secondary px-6 py-3 font-bold rounded-xl transition">
+                Batal
+            </a>
+        </div>
+    </form>
+
+</div>
+
+<!-- Save Confirmation Modal -->
+<div id="saveConfirmModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-content rounded-2xl w-full max-w-md transform transition-all">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-save" style="color: #60a5fa;"></i>
+                Konfirmasi Simpan Perubahan
+            </h3>
+        </div>
+
+        <div class="p-6">
+            <p class="text-slate-300 mb-4">
+                Apakah Anda yakin ingin <strong>menyimpan perubahan</strong> pada laporan ini?
+            </p>
+            <div class="rounded-xl p-4" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
+                <p class="text-sm" style="color: #60a5fa;">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Perubahan yang disimpan akan menggantikan data laporan yang lama.
+                </p>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 flex gap-3" style="border-top: 1px solid rgba(255, 255, 255, 0.05); background: rgba(15, 23, 42, 0.3);">
+            <button onclick="closeSaveConfirmModal()" 
+                    class="btn-secondary flex-1 px-4 py-2.5 font-medium rounded-xl transition">
+                Batal
+            </button>
+            <button onclick="executeSaveReport()" 
+                    id="confirmSaveBtn"
+                    class="btn-primary flex-1 px-4 py-2.5 text-white font-bold rounded-xl transition">
+                Ya, Simpan
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Duration display update
+document.getElementById('duration_minutes').addEventListener('input', function() {
+    const minutes = parseInt(this.value) || 0;
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    document.getElementById('displayHours').textContent = hours;
+    document.getElementById('displayMinutes').textContent = mins;
+});
+
+// Hasil Type Selection
+let currentHasilType = '{{ report.result_type }}';
+
+function selectHasilType(type) {
+    currentHasilType = type;
+    document.getElementById('hasil_type').value = type;
+    
+    // Update button styles
+    document.querySelectorAll('.hasil-type-btn').forEach(btn => {
+        btn.style.background = 'rgba(30, 41, 59, 0.3)';
+        btn.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+    });
+    
+    const selectedBtn = document.querySelector(`[data-type="${type}"]`);
+    if (selectedBtn) {
+        if (type === 'pel') {
+            selectedBtn.style.background = 'rgba(59, 130, 246, 0.15)';
+            selectedBtn.style.borderColor = '#60a5fa';
+        } else if (type === 'unit') {
+            selectedBtn.style.background = 'rgba(16, 185, 129, 0.15)';
+            selectedBtn.style.borderColor = '#34d399';
+        } else if (type === 'material') {
+            selectedBtn.style.background = 'rgba(167, 139, 250, 0.15)';
+            selectedBtn.style.borderColor = '#a78bfa';
+        } else if (type === 'meter') {
+            selectedBtn.style.background = 'rgba(6, 182, 212, 0.15)';
+            selectedBtn.style.borderColor = '#22d3ee';
+        } else if (type === 'box') {
+            selectedBtn.style.background = 'rgba(249, 115, 22, 0.15)';
+            selectedBtn.style.borderColor = '#fb923c';
+        } else if (type === 'other') {
+            selectedBtn.style.background = 'rgba(239, 68, 68, 0.15)';
+            selectedBtn.style.borderColor = '#f87171';
+        }
+    }
+    
+    // Hide all forms
+    document.querySelectorAll('.hasil-form').forEach(form => {
+        form.classList.add('hidden');
+    });
+    
+    // Show selected form
+    document.getElementById(`form_${type}`).classList.remove('hidden');
+}
+
+// Pel Management
+let pelCount = {{ report.result_detail.pel_items|length|default:1 }};
+
+function addPel() {
+    pelCount++;
+    const container = document.getElementById('pelContainer');
+    const pelItem = document.createElement('div');
+    pelItem.className = 'pel-item flex gap-2';
+    pelItem.innerHTML = `
+        <input type="number" name="pel_${pelCount}" placeholder="Jumlah lembar pel ${pelCount}" min="1"
+               class="glass-input flex-1 px-4 py-2 rounded-lg">
+        <button type="button" onclick="removePel(this)" 
+                class="px-3 py-2 rounded-lg transition" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+            <i class="fas fa-trash"></i>
+        </button>
+    `;
+    container.appendChild(pelItem);
+    document.getElementById('pel_count').value = pelCount;
+}
+
+function removePel(btn) {
+    const pelItems = document.querySelectorAll('.pel-item');
+    if (pelItems.length > 1) {
+        btn.closest('.pel-item').remove();
+        pelCount--;
+        document.getElementById('pel_count').value = pelCount;
+    } else {
+        showNotification('Minimal harus ada 1 pel', 'warning');
+    }
+}
+
+// CSRF Helper
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Custom notification function
+function showNotification(message, type = 'info') {
+    alert(message);
+}
+
+// Save Confirmation Modal
+function openSaveConfirmModal() {
+    const modal = document.getElementById('saveConfirmModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeSaveConfirmModal() {
+    const modal = document.getElementById('saveConfirmModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+// Form Submission - Show Confirmation First
+document.getElementById('editReportForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    openSaveConfirmModal();
+});
+
+// Execute Save After Confirmation
+async function executeSaveReport() {
+    const form = document.getElementById('editReportForm');
+    const submitBtn = document.getElementById('confirmSaveBtn');
+    const originalHTML = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Menyimpan...';
+    
+    const formData = new FormData(form);
+    
+    try {
+        const response = await fetch('{% url "admin_produksi:update_daily_report" report.id %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+            closeSaveConfirmModal();
+            showSuccessNotification(data.message || 'Laporan berhasil diupdate!');
+            
+            setTimeout(() => {
+                window.location.href = data.redirect_url || '{% url "admin_produksi:daily_work_reports" %}';
+            }, 1000);
+        } else {
+            closeSaveConfirmModal();
+            showNotification(data.error || 'Terjadi kesalahan saat menyimpan', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalHTML;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        closeSaveConfirmModal();
+        showNotification('Terjadi kesalahan sistem', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHTML;
+    }
+}
+
+// Success notification (enhanced version)
+function showSuccessNotification(message) {
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-4 right-4 text-white px-6 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2 animate-fade-in';
+    notification.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+    notification.innerHTML = `
+        <i class="fas fa-check-circle text-xl"></i>
+        <span class="font-medium">${message}</span>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 2000);
+}
+</script>
+{% endblock %}

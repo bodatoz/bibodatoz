@@ -1,0 +1,318 @@
+{% extends 'maintenance/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Create{% endif %} Schedule{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Create New{% endif %} Maintenance Schedule{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:schedule_list' %}">Schedules</a></li>
+{% if is_edit %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:schedule_detail' schedule.id %}">Detail</a></li>
+<li class="breadcrumb-item active">Edit</li>
+{% else %}
+<li class="breadcrumb-item active">Create New</li>
+{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% if is_edit %}{% url 'maintenance:schedule_detail' schedule.id %}{% else %}{% url 'maintenance:schedule_list' %}{% endif %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Help Alert -->
+        <div class="alert alert-primary border-0 mb-4" style="background: linear-gradient(135deg, rgba(64, 81, 137, 0.1) 0%, rgba(64, 81, 137, 0.05) 100%); border-left: 4px solid var(--vz-primary) !important;">
+            <div class="d-flex align-items-start">
+                <div class="avatar-sm me-3 flex-shrink-0">
+                    <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                        <i class="fas fa-lightbulb fa-lg"></i>
+                    </span>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-2 fw-semibold">Maintenance Schedule Setup</h5>
+                    <p class="mb-0 font-size-13">
+                        Create preventive maintenance schedules based on operating hours or time intervals. 
+                        The system will automatically track and alert when maintenance is due, helping you maintain equipment reliability and prevent unexpected breakdowns.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-calendar-alt text-primary me-2"></i>
+                    Schedule Configuration
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:
+                    </h5>
+                    <ul class="mb-0">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+                
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-info-circle text-primary me-2"></i>
+                            Basic Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Machine Selection -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Machine <span class="text-danger">*</span>
+                                    <i class="fas fa-cog ms-1 text-primary"></i>
+                                </label>
+                                {% render_field form.machine class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Select the machine for this schedule
+                                </small>
+                            </div>
+                            
+                            <!-- Maintenance Type -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Maintenance Type <span class="text-danger">*</span>
+                                    <i class="fas fa-wrench ms-1 text-success"></i>
+                                </label>
+                                {% render_field form.maintenance_type class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Type of maintenance activity
+                                </small>
+                            </div>
+                            
+                            <!-- Title -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    Schedule Title <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.title class="form-control" placeholder="e.g., Monthly Oil Change, Weekly Cleaning" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Example: "Ganti Oli Mesin", "Cleaning Recovery Roll", "Lubrication Routine"
+                                </small>
+                            </div>
+                            
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-file-alt text-info me-1"></i>
+                                    Description (Optional)
+                                </label>
+                                {% render_field form.description class="form-control" rows="3" placeholder="Detailed description of the maintenance schedule..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Additional details about this maintenance schedule
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Schedule Configuration -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-clock text-warning me-2"></i>
+                            Schedule Configuration
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Schedule Type -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Schedule Type <span class="text-danger">*</span>
+                                    <i class="fas fa-redo ms-1 text-warning"></i>
+                                </label>
+                                {% render_field form.schedule_type class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    How to calculate next maintenance due
+                                </small>
+                            </div>
+                            
+                            <!-- Interval Value -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Interval Value <span class="text-danger">*</span>
+                                    <i class="fas fa-hashtag ms-1"></i>
+                                </label>
+                                {% render_field form.interval_value class="form-control" placeholder="e.g., 100" %}
+                                <small class="form-text text-muted" id="intervalHelp">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Enter the interval number
+                                </small>
+                            </div>
+                            
+                            <!-- Status -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Status <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.status class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Active schedules will trigger reminders
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Examples Card -->
+                    <div class="card mb-4" style="background-color: var(--vz-light); border: 1px solid var(--vz-border-color);">
+                        <div class="card-body">
+                            <h6 class="mb-3 fw-semibold">
+                                <i class="fas fa-lightbulb text-warning me-2"></i>
+                                Schedule Examples
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded" style="background-color: rgba(64, 81, 137, 0.1); border-left: 4px solid var(--vz-primary);">
+                                        <h6 class="text-primary mb-2 fw-semibold">
+                                            <i class="fas fa-oil-can me-1"></i>
+                                            Oil Change Every 100 Hours
+                                        </h6>
+                                        <ul class="mb-0 small">
+                                            <li>Type: Based on Operating Hours</li>
+                                            <li>Interval: 100</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded" style="background-color: rgba(10, 179, 156, 0.1); border-left: 4px solid var(--vz-success);">
+                                        <h6 class="text-success mb-2 fw-semibold">
+                                            <i class="fas fa-broom me-1"></i>
+                                            Weekly Cleaning
+                                        </h6>
+                                        <ul class="mb-0 small">
+                                            <li>Type: Based on Weeks</li>
+                                            <li>Interval: 1</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded" style="background-color: rgba(247, 184, 75, 0.1); border-left: 4px solid var(--vz-warning);">
+                                        <h6 class="text-warning mb-2 fw-semibold">
+                                            <i class="fas fa-calendar-check me-1"></i>
+                                            Monthly Inspection
+                                        </h6>
+                                        <ul class="mb-0 small">
+                                            <li>Type: Based on Months</li>
+                                            <li>Interval: 1</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded" style="background-color: rgba(41, 156, 219, 0.1); border-left: 4px solid var(--vz-info);">
+                                        <h6 class="text-info mb-2 fw-semibold">
+                                            <i class="fas fa-cogs me-1"></i>
+                                            Quarterly Calibration
+                                        </h6>
+                                        <ul class="mb-0 small">
+                                            <li>Type: Based on Months</li>
+                                            <li>Interval: 3</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Actions -->
+                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% if is_edit %}Update{% else %}Create{% endif %} Schedule
+                        </button>
+                        <a href="{% if is_edit %}{% url 'maintenance:schedule_detail' schedule.id %}{% else %}{% url 'maintenance:schedule_list' %}{% endif %}" 
+                           class="btn btn-light">
+                            <i class="fas fa-times me-2"></i>
+                            Cancel
+                        </a>
+                        {% if is_edit %}
+                        <button type="reset" class="btn btn-secondary ms-auto">
+                            <i class="fas fa-undo me-2"></i>Reset Changes
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Additional Tips -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-question-circle text-info me-2"></i>
+                    Schedule Setup Tips
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li class="mb-2">
+                        <strong>Operating Hours:</strong> Best for wear-based maintenance (oil changes, belt replacements)
+                    </li>
+                    <li class="mb-2">
+                        <strong>Time-Based:</strong> Ideal for periodic inspections and cleaning
+                    </li>
+                    <li class="mb-2">
+                        <strong>Active Status:</strong> Only active schedules will generate maintenance reminders
+                    </li>
+                    <li>
+                        <strong>Regular Updates:</strong> Review and update schedules based on actual maintenance results
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update interval help text based on schedule type
+document.addEventListener('DOMContentLoaded', function() {
+    const scheduleType = document.querySelector('select[name="schedule_type"]');
+    const intervalHelp = document.getElementById('intervalHelp');
+    
+    function updateIntervalHelp() {
+        const type = scheduleType.value;
+        const helpTexts = {
+            'hours': '<i class="fas fa-info-circle me-1"></i>Example: 100 (maintenance every 100 operating hours)',
+            'days': '<i class="fas fa-info-circle me-1"></i>Example: 7 (maintenance every 7 days)',
+            'weeks': '<i class="fas fa-info-circle me-1"></i>Example: 2 (maintenance every 2 weeks)',
+            'months': '<i class="fas fa-info-circle me-1"></i>Example: 1 (maintenance every month)'
+        };
+        intervalHelp.innerHTML = helpTexts[type] || '<i class="fas fa-info-circle me-1"></i>Enter the interval number';
+    }
+    
+    if (scheduleType) {
+        scheduleType.addEventListener('change', updateIntervalHelp);
+        updateIntervalHelp(); // Initial call
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,706 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Job Detail" %} - {{ job.job_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== DARK THEME VARIABLES ===== */
+    .theme-book {
+        --theme-primary: #60a5fa;
+        --theme-soft: rgba(59, 130, 246, 0.1);
+        --theme-border: rgba(59, 130, 246, 0.3);
+        --theme-gradient-from: #1e3a8a;
+        --theme-gradient-to: #172554;
+    }
+    
+    .theme-brochure {
+        --theme-primary: #34d399;
+        --theme-soft: rgba(16, 185, 129, 0.1);
+        --theme-border: rgba(16, 185, 129, 0.3);
+        --theme-gradient-from: #064e3b;
+        --theme-gradient-to: #022c22;
+    }
+    
+    .theme-banner {
+        --theme-primary: #a78bfa;
+        --theme-soft: rgba(139, 92, 246, 0.1);
+        --theme-border: rgba(139, 92, 246, 0.3);
+        --theme-gradient-from: #4c1d95;
+        --theme-gradient-to: #2e1065;
+    }
+
+    /* ===== PRODUCTION TIMELINE (DARK) ===== */
+    .timeline {
+        position: relative;
+        padding-left: 2.5rem;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 0.875rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #10b981 0%, #10b981 var(--progress, 0%), rgba(255,255,255,0.1) var(--progress, 0%), rgba(255,255,255,0.1) 100%);
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-bottom: 2rem;
+    }
+
+    .timeline-item:last-child {
+        padding-bottom: 0;
+    }
+
+    .timeline-dot {
+        position: absolute;
+        left: -2.5rem;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        border: 2px solid #18181b;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.1);
+        background: #27272a;
+        transition: all 0.3s ease;
+    }
+
+    .timeline-dot.completed {
+        background: #10b981;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3), 0 0 15px rgba(16, 185, 129, 0.5);
+        color: black;
+    }
+
+    .timeline-dot.active {
+        background: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3), 0 0 20px rgba(59, 130, 246, 0.6);
+        animation: pulse-ring 2s ease-out infinite;
+        color: white;
+    }
+
+    .timeline-dot.waiting {
+        background: #a855f7;
+        box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.3), 0 0 20px rgba(168, 85, 247, 0.6);
+        animation: pulse-ring 2s ease-out infinite;
+        color: white;
+    }
+
+    .timeline-dot.pending {
+        background: #27272a;
+        color: #52525b;
+    }
+
+    @keyframes pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+
+    .timeline-content {
+        background: rgba(255,255,255,0.03);
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: all 0.3s ease;
+    }
+
+    .timeline-content:hover {
+        border-color: rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.05);
+    }
+
+    .timeline-content.active {
+        border-color: rgba(59, 130, 246, 0.3);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(0,0,0,0) 100%);
+    }
+
+    .timeline-content.completed {
+        border-color: rgba(16, 185, 129, 0.3);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(0,0,0,0) 100%);
+    }
+
+    /* Cards & Components */
+    .product-header {
+        background: linear-gradient(135deg, var(--theme-gradient-from) 0%, var(--theme-gradient-to) 100%);
+        border-bottom: 1px solid var(--theme-border);
+    }
+
+    .spec-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem;
+        background: rgba(255,255,255,0.03);
+        border-radius: 0.5rem;
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: all 0.2s ease;
+    }
+
+    .spec-item:hover {
+        border-color: var(--theme-border);
+        background: var(--theme-soft);
+    }
+
+    /* ===== NEW: Variance Alert Card ===== */
+    .variance-alert {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(99, 102, 241, 0.05) 100%);
+        border: 2px solid rgba(99, 102, 241, 0.3);
+        animation: pulse-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+        0%, 100% {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+        50% {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+        }
+    }
+
+    /* ===== CRITICAL FIX: Prevent overlay issues ===== */
+    body > a {
+        position: static !important;
+    }
+
+    /* Print Styles */
+    @media print {
+        .print-hide { display: none !important; }
+        body { background: white !important; color: black !important; }
+        .text-white { color: black !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6 {% if job.is_book %}theme-book{% elif job.is_brochure %}theme-brochure{% elif job.product_category == 'banner' %}theme-banner{% endif %}">
+    
+    <!-- ===== HEADER SECTION ===== -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-3 lg:space-y-0 print-hide border-b border-white/10 pb-6">
+        <div class="flex-1">
+            <div class="flex items-center space-x-3 mb-3">
+                <a href="{% url 'supervisor:saved_jobs_list' %}" 
+                   class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 class="text-3xl font-bold text-white tracking-tight">
+                    {{ job.job_number }}
+                </h1>
+                
+                {% if job.is_book %}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-2 uppercase tracking-wider" 
+                          style="background: var(--theme-soft); color: var(--theme-primary); border-color: var(--theme-border)">
+                        <i class="fas fa-book"></i> {% trans "Book" %}
+                    </span>
+                {% elif job.is_brochure %}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-2 uppercase tracking-wider"
+                          style="background: var(--theme-soft); color: var(--theme-primary); border-color: var(--theme-border)">
+                        <i class="fas fa-file-alt"></i> {% trans "Brochure" %}
+                    </span>
+                {% endif %}
+
+                {% if current_status %}
+                    {% if current_status.status == 'variance_ready' %}
+                        <span class="px-3 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-bold rounded-full uppercase tracking-wider shadow-[0_0_10px_rgba(99,102,241,0.3)]">
+                            <i class="fas {{ current_status.icon }}"></i> {{ current_status.label }}
+                        </span>
+                    {% elif current_status.status == 'waiting_hpp' %}
+                        <span class="px-3 py-1 bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-bold rounded-full uppercase tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.3)]">
+                            <i class="fas {{ current_status.icon }} fa-spin"></i> {{ current_status.label }}
+                        </span>
+                    {% elif current_status.status == 'in_production' %}
+                        <span class="px-3 py-1 bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-bold rounded-full uppercase tracking-wider shadow-[0_0_10px_rgba(59,130,246,0.3)]">
+                            <i class="fas {{ current_status.icon }} fa-pulse"></i> {{ current_status.label }}
+                        </span>
+                    {% elif current_status.status == 'completed' %}
+                        <span class="px-3 py-1 bg-green-500/10 text-green-400 border border-green-500/20 text-xs font-bold rounded-full uppercase tracking-wider shadow-[0_0_10px_rgba(34,197,94,0.3)]">
+                            <i class="fas {{ current_status.icon }}"></i> {{ current_status.label }}
+                        </span>
+                    {% else %}
+                        <span class="px-3 py-1 bg-white/10 text-gray-300 border border-white/20 text-xs font-bold rounded-full uppercase tracking-wider">
+                            <i class="fas {{ current_status.icon }}"></i> {{ current_status.label }}
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </div>
+            
+            <div class="ml-11 mb-2 flex items-center gap-2">
+                <div class="w-6 h-6 bg-indigo-500/20 rounded-full flex items-center justify-center border border-indigo-500/30">
+                    <i class="fas fa-user text-xs text-indigo-400"></i>
+                </div>
+                <span class="text-sm text-gray-400">
+                    {% trans "Created by" %} 
+                    {% if job.created_by %}
+                        <span class="font-bold text-indigo-400">
+                            {{ job.created_by.get_full_name|default:job.created_by.username }}
+                        </span>
+                    {% else %}
+                        <span class="font-bold text-gray-500">{% trans "Unknown" %}</span>
+                    {% endif %}
+                </span>
+            </div>
+            <p class="text-gray-400 ml-11 text-sm flex items-center gap-2">
+                <i class="fas fa-calendar-alt text-gray-600"></i> {% trans "Created" %} {{ job.created_at|date:"d M Y, H:i" }}
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 print-hide" style="position: relative; z-index: 100;">
+            <button type="button" 
+                    onclick="refreshStatus()"
+                    id="refreshButton"
+                    class="px-4 py-2.5 bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 rounded-lg font-bold hover:bg-indigo-600 hover:text-white transition-all shadow-lg flex items-center gap-2 text-sm">
+                <i class="fas fa-sync-alt"></i> <span>{% trans "Sync" %}</span>
+            </button>
+
+            <a href="{% url 'supervisor:export_job_pdf' job_number=job.job_number %}" 
+               target="_blank"
+               class="px-4 py-2.5 bg-white/5 text-gray-300 border border-white/10 rounded-lg font-bold hover:bg-white/10 hover:text-white transition-all flex items-center gap-2 text-sm">
+                <i class="fas fa-file-pdf"></i> {% trans "PDF" %}
+            </a>
+            
+            {% if not job.sent_to_production %}
+            <form method="POST" action="{% url 'supervisor:send_to_production' job_number=job.job_number %}" id="sendToProductionForm" class="inline">
+                {% csrf_token %}
+                <button type="button"
+                        onclick="showModal('sendToProductionModal')"
+                        class="px-4 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-500 hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] transition-all flex items-center gap-2 text-sm shadow-lg border border-blue-500/50">
+                    <i class="fas fa-paper-plane"></i> {% trans "Send to Production" %}
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if job.can_revert_to_draft %}
+            <form method="POST" action="{% url 'supervisor:revert_to_draft' job_number=job.job_number %}" id="revertToDraftForm" class="inline">
+                {% csrf_token %}
+                <button type="button"
+                        onclick="showModal('revertToDraftModal')"
+                        class="px-4 py-2.5 bg-orange-600/20 text-orange-400 border border-orange-500/30 rounded-lg font-bold hover:bg-orange-600 hover:text-white transition-all flex items-center gap-2 text-sm">
+                    <i class="fas fa-undo"></i> {% trans "Revert" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===== VARIANCE ANALYSIS ALERT ===== -->
+    {% if job.has_variance_data %}
+    <div class="variance-alert rounded-2xl p-6 print-hide">
+        <div class="flex items-start justify-between">
+            <div class="flex-1">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-12 h-12 bg-indigo-500/20 rounded-full flex items-center justify-center border border-indigo-500/30">
+                        <i class="fas fa-chart-line text-2xl text-indigo-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">{% trans "Variance Analysis Available" %}</h3>
+                        <p class="text-sm text-gray-400">{% trans "Budget vs Actual cost analysis is ready for review" %}</p>
+                    </div>
+                </div>
+                
+                <p class="text-gray-300 text-sm mb-4 ml-15">
+                    {% trans "View detailed cost variance analysis with visual breakdowns, performance scores, and actionable insights to optimize future production planning." %}
+                </p>
+                
+                <a href="{% url 'supervisor:variance_analysis' job_number=job.job_number %}"
+                   class="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-indigo-500/50 border border-indigo-500/50">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>{% trans "View Variance Analysis" %}</span>
+                    <i class="fas fa-arrow-right text-sm"></i>
+                </a>
+            </div>
+            
+            <button onclick="this.parentElement.parentElement.remove()" 
+                    class="text-gray-500 hover:text-white transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== PRODUCTION TIMELINE ===== -->
+    <div class="bg-dark-900 rounded-xl border border-white/10 overflow-hidden shadow-lg">
+        <div class="px-6 py-4 product-header border-b border-white/5 bg-white/[0.02]">
+            <h3 class="text-lg font-bold text-white flex items-center justify-between">
+                <span><i class="fas fa-route mr-2 text-gray-400"></i> {% trans "Production Timeline" %}</span>
+                <span class="text-sm font-normal text-gray-400 bg-black/30 px-3 py-1 rounded-full border border-white/5">
+                    {% if current_status %}
+                        {% trans "Stage" %} {{ current_status.level|add:1 }} {% trans "of" %} 6
+                    {% else %}
+                        {% trans "Stage" %} 0 {% trans "of" %} 6
+                    {% endif %}
+                </span>
+            </h3>
+        </div>
+
+        <div class="p-8 bg-black/20">
+            {% if timeline %}
+                {% with total_stages=timeline|length %}
+                    <div class="timeline" style="--progress: {% widthratio total_stages 6 100 %}%">
+                        {% for event in timeline %}
+                        <div class="timeline-item">
+                            <div class="timeline-dot {{ event.status }}">
+                                {% if event.status == 'completed' %}
+                                    <i class="fas fa-check text-xs"></i>
+                                {% elif event.status == 'active' or event.status == 'waiting' %}
+                                    <i class="fas fa-circle text-[8px] animate-ping"></i>
+                                {% else %}
+                                    <i class="fas fa-circle text-[6px]"></i>
+                                {% endif %}
+                            </div>
+
+                            <div class="timeline-content {{ event.status }}">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <h4 class="font-bold text-white text-base">{{ event.stage }}</h4>
+                                            {% if event.stage == 'Variance Analysis Ready' and event.status == 'completed' %}
+                                                <span class="px-2 py-0.5 bg-indigo-500/20 text-indigo-400 text-[10px] font-bold rounded uppercase border border-indigo-500/30">{% trans "New" %}</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-xs text-gray-500 font-semibold mb-2">
+                                            {% trans "Stage" %} {{ forloop.counter }} {% trans "of" %} 6
+                                        </div>
+                                        {% if event.timestamp %}
+                                            <p class="text-xs text-gray-400 mb-1">
+                                                <i class="fas fa-calendar-alt mr-1"></i> {{ event.timestamp|date:"d M Y, H:i" }}
+                                            </p>
+                                        {% else %}
+                                            <p class="text-xs text-gray-600 italic mb-1">{% trans "Pending..." %}</p>
+                                        {% endif %}
+                                        {% if event.user %}
+                                            <p class="text-xs text-gray-500">
+                                                <i class="fas fa-user mr-1"></i> {{ event.user }}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        {% if event.status == 'completed' %}
+                                            <span class="text-emerald-400 text-xs font-bold uppercase tracking-wider">{% trans "Done" %}</span>
+                                        {% elif event.status == 'active' %}
+                                            <span class="text-blue-400 text-xs font-bold uppercase tracking-wider animate-pulse">{% trans "Active" %}</span>
+                                        {% elif event.status == 'waiting' %}
+                                            <span class="text-purple-400 text-xs font-bold uppercase tracking-wider animate-pulse">{% trans "Waiting" %}</span>
+                                        {% else %}
+                                            <span class="text-gray-600 text-xs font-bold uppercase tracking-wider">{% trans "Pending" %}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endwith %}
+            {% else %}
+                <p class="text-gray-500 text-center py-8">{% trans "No timeline data available" %}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===== PRODUCT INFORMATION ===== -->
+    <div class="bg-dark-900 rounded-xl border border-white/10 overflow-hidden shadow-lg">
+        <div class="px-6 py-4 product-header border-b border-white/5 bg-white/[0.02]">
+            <h3 class="text-lg font-bold text-white flex items-center">
+                <i class="fas fa-info-circle mr-2 text-gray-400"></i> {% trans "Product Information" %}
+            </h3>
+        </div>
+        
+        <div class="p-6">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-white mb-2">{{ job.product_name }}</h2>
+                <div class="flex items-center gap-3 text-sm text-gray-400">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 border border-white/5">
+                        <i class="fas fa-ruler-combined" style="color: var(--theme-primary)"></i> {{ job.product_size }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 border border-white/5">
+                        <i class="fas fa-tag" style="color: var(--theme-primary)"></i> {{ job.product_type }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 border border-white/5">
+                        {% if job.color_option %}
+                            <i class="fas fa-palette text-pink-500"></i> <span class="text-pink-400 font-bold">{% trans "Color" %}</span>
+                        {% else %}
+                            <i class="fas fa-adjust text-gray-400"></i> <span>{% trans "B&W" %}</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {% if job.is_book %}
+                    <div class="spec-item">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-white/5 border border-white/10">
+                            <i class="fas fa-file text-lg" style="color: var(--theme-primary)"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-500 uppercase font-bold">{% trans "Pages" %}</p>
+                            <p class="text-base font-bold text-white">{{ job.total_pages }}</p>
+                        </div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-white/5 border border-white/10">
+                            <i class="fas fa-layer-group text-lg" style="color: var(--theme-primary)"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-500 uppercase font-bold">{% trans "Signatures" %}</p>
+                            <p class="text-base font-bold text-white">{{ job.signature_count }}</p>
+                        </div>
+                    </div>
+                {% elif job.is_brochure and job.plano_capacity %}
+                    <div class="spec-item">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-white/5 border border-white/10">
+                            <i class="fas fa-th text-lg" style="color: var(--theme-primary)"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-500 uppercase font-bold">{% trans "Per Plano" %}</p>
+                            <p class="text-base font-bold text-white">{{ job.plano_capacity }}</p>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <div class="spec-item">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-white/5 border border-white/10">
+                        <i class="fas fa-industry text-lg" style="color: var(--theme-primary)"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-gray-500 uppercase font-bold">{% trans "Oplagh" %}</p>
+                        <p class="text-base font-bold text-white">{{ job.oplagh|intcomma }}</p>
+                    </div>
+                </div>
+                
+                <div class="spec-item">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-white/5 border border-white/10">
+                        <i class="fas fa-boxes text-lg" style="color: var(--theme-primary)"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-gray-500 uppercase font-bold">{% trans "Total Order" %}</p>
+                        <p class="text-base font-bold text-white">{{ job.total_order|intcomma }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== COST CONFIG & BREAKDOWN ===== -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <div class="bg-dark-900 rounded-xl border border-white/10 overflow-hidden shadow-lg">
+            <div class="px-6 py-4 border-b border-white/5 bg-white/[0.02]">
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fas fa-cog mr-2 text-gray-400"></i> {% trans "Cost Config" %}
+                </h3>
+            </div>
+            
+            <div class="p-6 grid grid-cols-2 gap-4">
+                <div class="bg-blue-500/5 rounded-xl p-4 border border-blue-500/20">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-xs font-bold text-blue-400 uppercase">{% trans "Labor" %}</span>
+                        <i class="fas fa-users text-blue-500"></i>
+                    </div>
+                    <p class="text-2xl font-bold text-white">{{ job.labor_percent }}%</p>
+                    <p class="text-[10px] text-gray-500">Rp {{ job.biaya_tenaga_kerja|floatformat:0|intcomma }}</p>
+                </div>
+                
+                <div class="bg-green-500/5 rounded-xl p-4 border border-green-500/20">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-xs font-bold text-green-400 uppercase">{% trans "Overhead" %}</span>
+                        <i class="fas fa-industry text-green-500"></i>
+                    </div>
+                    <p class="text-2xl font-bold text-white">{{ job.aplaid_percent }}%</p>
+                    <p class="text-[10px] text-gray-500">Rp {{ job.biaya_overhead|floatformat:0|intcomma }}</p>
+                </div>
+                
+                <div class="bg-orange-500/5 rounded-xl p-4 border border-orange-500/20">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-xs font-bold text-orange-400 uppercase">{% trans "Editorial" %}</span>
+                        <i class="fas fa-pen-fancy text-orange-500"></i>
+                    </div>
+                    <p class="text-lg font-bold text-white">Rp {{ job.biaya_redaksional|floatformat:0|intcomma }}</p>
+                </div>
+                
+                <div class="bg-purple-500/5 rounded-xl p-4 border border-purple-500/20">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-xs font-bold text-purple-400 uppercase">{% trans "Divider" %}</span>
+                        <i class="fas fa-divide text-purple-500"></i>
+                    </div>
+                    <p class="text-lg font-bold text-white">
+                        {% if job.final_divider == 'oplagh' %}{% trans "Oplagh" %}{% else %}{% trans "Orders" %}{% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-dark-900 rounded-xl border border-white/10 overflow-hidden shadow-lg">
+            <div class="px-6 py-4 border-b border-white/5 bg-white/[0.02]">
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fas fa-calculator mr-2 text-gray-400"></i> {% trans "Cost Breakdown" %}
+                </h3>
+            </div>
+
+            <div class="p-6 space-y-2">
+                <div class="flex justify-between items-center py-2 border-b border-white/5 text-sm">
+                    <span class="text-gray-400">{% trans "Material Cost" %}</span>
+                    <span class="font-bold text-gray-200">Rp {{ job.biaya_bahan|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-white/5 text-sm">
+                    <span class="text-gray-400">+ {% trans "Labor" %} ({{ job.labor_percent }}%)</span>
+                    <span class="font-bold text-gray-200">Rp {{ job.biaya_tenaga_kerja|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-white/5 text-sm bg-white/[0.02] px-2 rounded">
+                    <span class="text-gray-500">= {% trans "Subtotal" %}</span>
+                    <span class="font-bold text-white">Rp {{ job.total_after_labor|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-white/5 text-sm">
+                    <span class="text-gray-400">+ {% trans "Overhead" %} ({{ job.aplaid_percent }}%)</span>
+                    <span class="font-bold text-gray-200">Rp {{ job.biaya_overhead|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2 border-b border-white/5 text-sm">
+                    <span class="text-gray-400">+ {% trans "Editorial" %}</span>
+                    <span class="font-bold text-gray-200">Rp {{ job.biaya_redaksional|floatformat:0|intcomma }}</span>
+                </div>
+                
+                <div class="mt-4 p-4 rounded-xl bg-gradient-to-r from-blue-900/50 to-indigo-900/50 border border-blue-500/30 flex justify-between items-center">
+                    <span class="font-bold text-blue-200">{% trans "TOTAL HPP" %}</span>
+                    <span class="text-2xl font-black text-white">Rp {{ job.hpp|floatformat:0|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HPP & INVOICE ===== -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-dark-900 rounded-xl p-6 border border-white/10 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">{% trans "HPP per Unit" %}</p>
+                <p class="text-3xl font-bold text-white mt-1">Rp {{ job.harga_per_unit|floatformat:0|intcomma }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center">
+                <i class="fas fa-box-open text-2xl text-gray-400"></i>
+            </div>
+        </div>
+        <div class="bg-dark-900 rounded-xl p-6 border border-white/10 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">{% trans "Invoice Estimate" %}</p>
+                <p class="text-3xl font-bold text-emerald-400 mt-1">Rp {{ job.harga_faktur|floatformat:0|intcomma }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                <i class="fas fa-file-invoice-dollar text-2xl text-emerald-500"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ===== MODALS ===== -->
+<div id="sendToProductionModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/80 backdrop-blur-sm print-hide">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
+                <i class="fas fa-paper-plane text-blue-500 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">{% trans "Send to Production?" %}</h3>
+            <p class="text-gray-400 text-sm">
+                {% trans "Send this job to Production Admin to be registered for production?" %}
+            </p>
+        </div>
+        <div class="px-6 py-4 bg-black/20 border-t border-white/5 flex justify-center gap-3 rounded-b-2xl">
+            <button onclick="hideModal('sendToProductionModal')" class="px-5 py-2.5 border border-white/10 text-gray-300 rounded-lg hover:bg-white/5 transition-all font-bold text-sm">{% trans "Cancel" %}</button>
+            <button onclick="document.getElementById('sendToProductionForm').submit()" class="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-all font-bold text-sm border border-blue-500/50">{% trans "Yes, Send Now" %}</button>
+        </div>
+    </div>
+</div>
+
+<div id="revertToDraftModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/80 backdrop-blur-sm print-hide">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md mx-4">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-orange-500/20">
+                <i class="fas fa-undo text-orange-500 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">{% trans "Revert to Draft?" %}</h3>
+            <p class="text-gray-400 text-sm">
+                {% trans "Revert this job to draft status? The job will be removed from the approved jobs list." %}
+            </p>
+        </div>
+        <div class="px-6 py-4 bg-black/20 border-t border-white/5 flex justify-center gap-3 rounded-b-2xl">
+            <button onclick="hideModal('revertToDraftModal')" class="px-5 py-2.5 border border-white/10 text-gray-300 rounded-lg hover:bg-white/5 transition-all font-bold text-sm">{% trans "Cancel" %}</button>
+            <button onclick="document.getElementById('revertToDraftForm').submit()" class="px-5 py-2.5 bg-orange-600 text-white rounded-lg hover:bg-orange-500 transition-all font-bold text-sm border border-orange-500/50">{% trans "Yes, Revert" %}</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+    
+    function hideModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    window.addEventListener('click', function(event) {
+        if (event.target.id === 'sendToProductionModal') hideModal('sendToProductionModal');
+        if (event.target.id === 'revertToDraftModal') hideModal('revertToDraftModal');
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            hideModal('sendToProductionModal');
+            hideModal('revertToDraftModal');
+        }
+    });
+
+    function refreshStatus() {
+        const btn = document.getElementById('refreshButton');
+        const icon = btn.querySelector('i');
+        
+        btn.disabled = true;
+        icon.classList.add('fa-spin');
+        
+        fetch("{% url 'supervisor:refresh_production_status' job_number=job.job_number %}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    btn.querySelector('span').textContent = 'Updated!';
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    alert('Error refreshing status: ' + data.error);
+                    btn.disabled = false;
+                    icon.classList.remove('fa-spin');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to refresh status.');
+                btn.disabled = false;
+                icon.classList.remove('fa-spin');
+            });
+    }
+
+    {% if job.in_production and not job.production_completed or job.waiting_hpp_calculation %}
+    setInterval(function() {
+        fetch("{% url 'supervisor:refresh_production_status' job_number=job.job_number %}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.synced) {
+                    console.log('Status changed, reloading...');
+                    location.reload();
+                }
+            })
+            .catch(error => console.error('Auto-refresh error:', error));
+    }, 30000); 
+    {% endif %}
+</script>
+
+{% endblock %}

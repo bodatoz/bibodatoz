@@ -1,0 +1,294 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Suppliers - Warehouse{% endblock %}
+{% block page_title %}Suppliers Management{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1">Suppliers</h2>
+            <p class="text-slate-500 text-sm">Kelola data mitra dan pemasok</p>
+        </div>
+        <button onclick="openCreateModal()" class="inline-flex items-center px-6 py-2.5 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 transition shadow-sm shadow-purple-200 group">
+            <i class="fas fa-plus mr-2 group-hover:rotate-90 transition-transform"></i>
+            Tambah Supplier
+        </button>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <form method="GET" class="flex flex-col sm:flex-row gap-4">
+            <div class="flex-1 relative">
+                <input type="text" name="search" value="{{ search_query }}" 
+                       placeholder="Cari kode, nama perusahaan, atau kontak..." 
+                       class="w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 placeholder-slate-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition outline-none">
+                <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-400"></i>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="px-6 py-3 bg-slate-800 text-white font-medium rounded-xl hover:bg-slate-900 transition shadow-sm">
+                    Cari
+                </button>
+                <a href="{% url 'warehouse:suppliers_list' %}" class="px-4 py-3 bg-white border border-slate-300 text-slate-600 rounded-xl hover:bg-slate-50 hover:text-slate-800 transition" title="Reset">
+                    <i class="fas fa-redo-alt"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    {% if suppliers %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for supplier in suppliers %}
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden">
+            
+            <div class="absolute top-4 right-4">
+                {% if supplier.is_active %}
+                <span class="w-3 h-3 bg-emerald-500 rounded-full inline-block ring-4 ring-emerald-50"></span>
+                {% else %}
+                <span class="w-3 h-3 bg-slate-300 rounded-full inline-block ring-4 ring-slate-100"></span>
+                {% endif %}
+            </div>
+
+            <div class="flex items-start mb-5">
+                <div class="w-14 h-14 bg-cyan-50 rounded-2xl flex items-center justify-center text-cyan-600 flex-shrink-0 border border-cyan-100 group-hover:bg-cyan-600 group-hover:text-white transition-colors duration-300">
+                    <i class="fas fa-truck-fast text-2xl"></i>
+                </div>
+                <div class="ml-4 pr-4">
+                    <span class="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">{{ supplier.code }}</span>
+                    <h3 class="text-lg font-bold text-slate-800 mt-1 leading-tight line-clamp-1" title="{{ supplier.name }}">{{ supplier.name }}</h3>
+                </div>
+            </div>
+
+            <div class="space-y-2.5 mb-5">
+                <div class="flex items-center text-sm text-slate-600">
+                    <div class="w-8 flex justify-center"><i class="fas fa-user text-slate-400"></i></div>
+                    <span class="font-medium">{{ supplier.contact_person|default:"-" }}</span>
+                </div>
+                <div class="flex items-center text-sm text-slate-600">
+                    <div class="w-8 flex justify-center"><i class="fas fa-phone text-slate-400"></i></div>
+                    <span>{{ supplier.phone|default:"-" }}</span>
+                </div>
+                <div class="flex items-center text-sm text-slate-600">
+                    <div class="w-8 flex justify-center"><i class="fas fa-envelope text-slate-400"></i></div>
+                    <span class="truncate">{{ supplier.email|default:"-" }}</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Delivery</p>
+                    <div class="flex items-center gap-1">
+                        <i class="fas fa-star text-amber-400 text-xs"></i>
+                        <span class="text-sm font-bold text-slate-800">{{ supplier.delivery_rating }}</span>
+                    </div>
+                </div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1">Quality</p>
+                    <div class="flex items-center gap-1">
+                        <i class="fas fa-star text-amber-400 text-xs"></i>
+                        <span class="text-sm font-bold text-slate-800">{{ supplier.quality_rating }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2 border-t border-slate-100">
+                <button 
+                    onclick='openEditModal({
+                        "code": "{{ supplier.code }}",
+                        "name": "{{ supplier.name|escapejs }}",
+                        "contact_person": "{{ supplier.contact_person|default_if_none:""|escapejs }}",
+                        "phone": "{{ supplier.phone|default_if_none:""|escapejs }}",
+                        "email": "{{ supplier.email|default_if_none:""|escapejs }}",
+                        "address": "{{ supplier.address|default_if_none:""|escapejs }}",
+                        "notes": "{{ supplier.notes|default_if_none:""|escapejs }}",
+                        "is_active": {{ supplier.is_active|yesno:"true,false" }}
+                    })'
+                    class="flex-1 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200 transition text-sm font-medium shadow-sm">
+                    Edit
+                </button>
+                <button onclick="openDeleteModal('{{ supplier.code }}', '{{ supplier.name }}', '/warehouse/suppliers/{{ supplier.code }}/delete/')" 
+                        class="px-3 py-2 bg-white border border-slate-200 text-slate-400 rounded-lg hover:bg-rose-50 hover:text-rose-500 hover:border-rose-200 transition text-sm shadow-sm">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-2xl border border-slate-200 text-center py-20 shadow-sm">
+        <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+            <i class="fas fa-truck text-4xl text-slate-300"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">Data Supplier Kosong</h3>
+        <p class="text-slate-500 mb-8 max-w-md mx-auto">Belum ada supplier yang terdaftar. Tambahkan supplier untuk memulai pencatatan penerimaan barang.</p>
+        <button onclick="openCreateModal()" class="inline-flex items-center px-6 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 transition shadow-lg shadow-purple-200">
+            <i class="fas fa-plus mr-2"></i>
+            Tambah Supplier
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<div id="supplierModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <form id="supplierForm" method="POST">
+            {% csrf_token %}
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center sticky top-0 z-10">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-800">Tambah Supplier Baru</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode <span class="text-rose-500">*</span></label>
+                        <input type="text" name="code" id="code" required 
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition uppercase placeholder-slate-400"
+                               placeholder="SUP-001">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Perusahaan <span class="text-rose-500">*</span></label>
+                        <input type="text" name="name" id="name" required 
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition placeholder-slate-400"
+                               placeholder="PT. Maju Jaya">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Informasi Kontak</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Contact Person</label>
+                            <input type="text" name="contact_person" id="contact_person"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Telepon</label>
+                            <input type="text" name="phone" id="phone"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                            <input type="email" name="email" id="email"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alamat</label>
+                        <textarea name="address" id="address" rows="2"
+                                  class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Catatan</label>
+                        <textarea name="notes" id="notes" rows="2"
+                                  class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex items-center p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <input type="checkbox" name="is_active" id="is_active" checked 
+                           class="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 cursor-pointer">
+                    <label for="is_active" class="ml-3 text-sm font-medium text-slate-700 cursor-pointer">Supplier Aktif</label>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3 sticky bottom-0 z-10">
+                <button type="button" onclick="closeModal()" 
+                        class="px-5 py-2.5 bg-white border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition shadow-sm">
+                    Batal
+                </button>
+                <button type="submit" 
+                        class="px-5 py-2.5 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 shadow-md shadow-purple-200 transition">
+                    Simpan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="deleteModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden transform scale-100">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-500">
+                <i class="fas fa-trash-alt text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Hapus Supplier?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Yakin ingin menghapus data <br>
+                <span id="deleteItemName" class="font-bold text-slate-800">"Nama Supplier"</span>?
+                <br><span class="text-xs text-rose-500 mt-1 block">Data historis terkait mungkin terpengaruh.</span>
+            </p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeDeleteModal()" 
+                        class="px-5 py-2.5 bg-white border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50 transition shadow-sm w-full">
+                    Batal
+                </button>
+                <a id="confirmDeleteBtn" href="#" 
+                   class="px-5 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md shadow-rose-200 transition w-full flex items-center justify-center">
+                    Hapus
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- Form Modal Logic ---
+function openCreateModal() {
+    document.getElementById('modalTitle').textContent = 'Tambah Supplier Baru';
+    document.getElementById('supplierForm').action = '{% url "warehouse:supplier_create" %}';
+    document.getElementById('code').disabled = false;
+    document.getElementById('code').value = '';
+    document.getElementById('supplierForm').reset();
+    document.getElementById('supplierModal').classList.remove('hidden');
+    document.getElementById('supplierModal').classList.add('flex');
+}
+
+function openEditModal(supplier) {
+    document.getElementById('modalTitle').textContent = 'Edit Supplier';
+    document.getElementById('supplierForm').action = `/warehouse/suppliers/${supplier.code}/edit/`;
+    
+    document.getElementById('code').value = supplier.code;
+    document.getElementById('code').disabled = true;
+    document.getElementById('name').value = supplier.name;
+    document.getElementById('contact_person').value = supplier.contact_person;
+    document.getElementById('phone').value = supplier.phone;
+    document.getElementById('email').value = supplier.email;
+    document.getElementById('address').value = supplier.address;
+    document.getElementById('notes').value = supplier.notes;
+    document.getElementById('is_active').checked = supplier.is_active;
+    
+    document.getElementById('supplierModal').classList.remove('hidden');
+    document.getElementById('supplierModal').classList.add('flex');
+}
+
+function closeModal() {
+    document.getElementById('supplierModal').classList.add('hidden');
+    document.getElementById('supplierModal').classList.remove('flex');
+}
+
+// --- Custom Delete Modal Logic ---
+function openDeleteModal(code, name, deleteUrl) {
+    document.getElementById('deleteItemName').textContent = `"${name}"`;
+    document.getElementById('confirmDeleteBtn').href = deleteUrl;
+    document.getElementById('deleteModal').classList.remove('hidden');
+    document.getElementById('deleteModal').classList.add('flex');
+}
+
+function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.add('hidden');
+    document.getElementById('deleteModal').classList.remove('flex');
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+        closeDeleteModal();
+    }
+});
+</script>
+{% endblock %}

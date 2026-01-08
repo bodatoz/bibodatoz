@@ -1,0 +1,301 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Daily Report Detail{% endblock %}
+
+{% block page_title %}Daily Report Detail{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:daily_report_list' %}">Daily Reports</a></li>
+<li class="breadcrumb-item active">Report Detail</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="{% url 'maintenance:daily_report_edit' report.id %}" class="btn btn-primary">
+        <i class="fas fa-edit me-2"></i>Edit Report
+    </a>
+    <form method="POST" action="{% url 'maintenance:daily_report_delete' report.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this report?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+            <i class="fas fa-trash me-2"></i>Delete
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Report Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-info-circle text-primary me-2"></i>
+                    Report Information
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Report Type & Machine -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Report Type</label>
+                        <div>
+                            <span class="badge bg-{% if report.report_type == 'machine' %}primary{% elif report.report_type == 'inspection' %}info{% else %}secondary{% endif %} font-size-13 px-3 py-2">
+                                <i class="fas fa-tag me-1"></i>
+                                {{ report.get_report_type_display }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Machine</label>
+                        <div>
+                            {% if report.machine %}
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-xs me-2">
+                                        <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                            <i class="fas fa-cog"></i>
+                                        </span>
+                                    </div>
+                                    <span class="fw-semibold">{{ report.machine.machine_name }}</span>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">General Report</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Title -->
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">Title</label>
+                    <h5 class="mb-0">{{ report.title }}</h5>
+                </div>
+                
+                <!-- Description -->
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">Description</label>
+                    <div class="p-3 rounded" style="background-color: var(--vz-light); border: 1px solid var(--vz-border-color);">
+                        {{ report.description|linebreaks }}
+                    </div>
+                </div>
+                
+                <!-- Issues Found -->
+                {% if report.issues_found %}
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-exclamation-triangle text-warning me-1"></i>
+                        Issues Found
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(247, 184, 75, 0.1); border: 1px solid rgba(247, 184, 75, 0.3); border-left: 4px solid var(--vz-warning);">
+                        {{ report.issues_found|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Actions Taken -->
+                {% if report.actions_taken %}
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-tasks text-info me-1"></i>
+                        Actions Taken
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(41, 156, 219, 0.1); border: 1px solid rgba(41, 156, 219, 0.3); border-left: 4px solid var(--vz-info);">
+                        {{ report.actions_taken|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Recommendations -->
+                {% if report.recommendations %}
+                <div>
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-lightbulb text-success me-1"></i>
+                        Recommendations
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(10, 179, 156, 0.1); border: 1px solid rgba(10, 179, 156, 0.3); border-left: 4px solid var(--vz-success);">
+                        {{ report.recommendations|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Photos -->
+        {% if report.photo1 or report.photo2 or report.photo3 %}
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-camera text-primary me-2"></i>
+                    Attached Photos
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% if report.photo1 %}
+                    <div class="col-md-4">
+                        <div class="position-relative">
+                            <img src="{{ report.photo1.url }}" class="img-fluid rounded" style="width: 100%; height: 200px; object-fit: cover; cursor: pointer;" 
+                                 onclick="window.open(this.src, '_blank')"
+                                 data-bs-toggle="tooltip" title="Click to view full size">
+                            <span class="badge bg-primary position-absolute top-0 start-0 m-2">Photo 1</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if report.photo2 %}
+                    <div class="col-md-4">
+                        <div class="position-relative">
+                            <img src="{{ report.photo2.url }}" class="img-fluid rounded" style="width: 100%; height: 200px; object-fit: cover; cursor: pointer;" 
+                                 onclick="window.open(this.src, '_blank')"
+                                 data-bs-toggle="tooltip" title="Click to view full size">
+                            <span class="badge bg-primary position-absolute top-0 start-0 m-2">Photo 2</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if report.photo3 %}
+                    <div class="col-md-4">
+                        <div class="position-relative">
+                            <img src="{{ report.photo3.url }}" class="img-fluid rounded" style="width: 100%; height: 200px; object-fit: cover; cursor: pointer;" 
+                                 onclick="window.open(this.src, '_blank')"
+                                 data-bs-toggle="tooltip" title="Click to view full size">
+                            <span class="badge bg-primary position-absolute top-0 start-0 m-2">Photo 3</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Right Sidebar -->
+    <div class="col-lg-4">
+        <!-- Report Metadata -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-calendar-alt text-primary me-2"></i>
+                    Report Metadata
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-3 pb-3 border-bottom">
+                    <label class="text-muted fw-medium mb-2 font-size-12">
+                        <i class="fas fa-calendar me-1"></i>Report Date
+                    </label>
+                    <div class="fw-semibold">{{ report.report_date|date:"d F Y" }}</div>
+                    <small class="text-muted">{{ report.report_date|date:"l" }}</small>
+                </div>
+                
+                <div class="mb-3 pb-3 border-bottom">
+                    <label class="text-muted fw-medium mb-2 font-size-12">
+                        <i class="fas fa-user me-1"></i>Reported By
+                    </label>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-xs me-2">
+                            <span class="avatar-title rounded-circle bg-success-subtle text-success">
+                                {{ report.reported_by.full_name|slice:":1"|upper }}
+                            </span>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">{{ report.reported_by.full_name }}</div>
+                            <small class="text-muted">{{ report.reported_by.get_role_display }}</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3 pb-3 border-bottom">
+                    <label class="text-muted fw-medium mb-2 font-size-12">
+                        <i class="fas fa-clock me-1"></i>Created At
+                    </label>
+                    <div class="font-size-13">{{ report.created_at|date:"d M Y, H:i" }}</div>
+                    <small class="text-muted">{{ report.created_at|timesince }} ago</small>
+                </div>
+                
+                <div>
+                    <label class="text-muted fw-medium mb-2 font-size-12">
+                        <i class="fas fa-sync me-1"></i>Last Updated
+                    </label>
+                    <div class="font-size-13">{{ report.updated_at|date:"d M Y, H:i" }}</div>
+                    <small class="text-muted">{{ report.updated_at|timesince }} ago</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-bolt text-warning me-2"></i>
+                    Quick Actions
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'maintenance:daily_report_edit' report.id %}" class="btn btn-soft-primary">
+                        <i class="fas fa-edit me-2"></i>Edit Report
+                    </a>
+                    <a href="{% url 'maintenance:daily_report_list' %}" class="btn btn-soft-secondary">
+                        <i class="fas fa-list me-2"></i>Back to List
+                    </a>
+                    <a href="{% url 'maintenance:daily_report_create' %}" class="btn btn-soft-success">
+                        <i class="fas fa-plus me-2"></i>Create New Report
+                    </a>
+                    <hr class="my-2">
+                    <form method="POST" action="{% url 'maintenance:daily_report_delete' report.id %}" onsubmit="return confirm('Are you sure you want to delete this report? This action cannot be undone.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-soft-danger w-100">
+                            <i class="fas fa-trash me-2"></i>Delete Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Additional Info (if machine report) -->
+        {% if report.machine %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-cog text-info me-2"></i>
+                    Machine Information
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted fw-medium mb-2 font-size-12">Machine Name</label>
+                    <div class="fw-semibold">{{ report.machine.machine_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted fw-medium mb-2 font-size-12">Machine Type</label>
+                    <div class="font-size-13">{{ report.machine.machine_type }}</div>
+                </div>
+                <div>
+                    <label class="text-muted fw-medium mb-2 font-size-12">Status</label>
+                    <div>
+                        <span class="badge bg-{% if report.machine.status == 'ACTIVE' %}success{% elif report.machine.status == 'MAINTENANCE' %}warning{% else %}danger{% endif %}">
+                            {{ report.machine.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .img-fluid {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .img-fluid:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+    }
+</style>
+{% endblock %}

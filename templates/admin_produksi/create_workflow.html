@@ -1,0 +1,515 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Create{% endif %} Workflow - Admin Produksi{% endblock %}
+{% block page_title %}{% if is_edit %}Edit{% else %}Create{% endif %} Workflow{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-textarea {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-textarea:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .step-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .step-card:hover {
+        border-color: rgba(14, 165, 164, 0.3);
+    }
+
+    .station-container {
+        background: rgba(15, 23, 42, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .station-label {
+        border: 1px solid transparent;
+        transition: all 0.2s ease;
+    }
+
+    .station-label:hover {
+        background: rgba(30, 41, 59, 0.3);
+        border-color: rgba(14, 165, 164, 0.2);
+    }
+
+    .custom-checkbox {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 0.25rem;
+        background: rgba(30, 41, 59, 0.4);
+        cursor: pointer;
+    }
+
+    .custom-checkbox:checked {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border-color: #0ea5a4;
+    }
+
+    .custom-checkbox:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-add {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 2px 10px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-add:hover {
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-remove {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #f87171;
+    }
+
+    .btn-remove:hover {
+        background: rgba(239, 68, 68, 0.25);
+        border-color: rgba(239, 68, 68, 0.4);
+        color: #ef4444;
+    }
+
+    .step-badge {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 2px solid rgba(9, 9, 11, 1);
+        box-shadow: 0 4px 12px rgba(14, 165, 164, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    
+    <div>
+        <a href="{% url 'admin_produksi:product_workflows' %}" class="inline-flex items-center transition font-medium group hover:text-cyan-400" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Workflows
+        </a>
+    </div>
+
+    <form method="post" class="space-y-8" id="workflowForm">
+        {% csrf_token %}
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="p-6 flex items-center justify-between" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100 mb-1">Workflow Information</h3>
+                    <p class="text-sm text-slate-400">Define workflow for product: <strong style="color: #0ea5a4;">{{ product.name }}</strong></p>
+                </div>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(14, 165, 164, 0.15); color: #0ea5a4; border: 1px solid rgba(14, 165, 164, 0.3);">
+                    <i class="fas fa-project-diagram"></i>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-sm font-bold text-slate-200 mb-2">
+                        Workflow Name <span style="color: #f87171;">*</span>
+                    </label>
+                    <input type="text" name="workflow_name" required
+                           value="{% if is_edit %}{{ workflow.workflow_name }}{% endif %}"
+                           placeholder="e.g. Standard Production Flow"
+                           class="glass-input w-full px-4 py-2.5 rounded-xl transition">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">Status</label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition" style="background: rgba(30, 41, 59, 0.3); border: 1px solid rgba(255, 255, 255, 0.05);">
+                            <input type="checkbox" name="is_active" 
+                                   {% if is_edit %}{% if workflow.is_active %}checked{% endif %}{% else %}checked{% endif %}
+                                   class="custom-checkbox">
+                            <span class="text-sm font-semibold text-slate-200">Set as Active</span>
+                        </label>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">Description <span class="text-slate-500 font-normal">(Optional)</span></label>
+                        <textarea name="description" rows="2"
+                                  placeholder="Describe this workflow..."
+                                  class="glass-textarea w-full px-4 py-2.5 rounded-xl transition resize-none">{% if is_edit %}{{ workflow.description }}{% endif %}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+            <div class="px-6 py-4 flex items-center justify-between" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Workflow Steps</h3>
+                    <p class="text-sm text-slate-400">Define sequential production steps</p>
+                </div>
+                <button type="button" onclick="addStep()" 
+                        class="btn-add px-4 py-2 text-white text-sm font-bold rounded-lg transition flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Add Step
+                </button>
+            </div>
+
+            <div class="p-6 min-h-[200px]" style="background: rgba(15, 23, 42, 0.2);">
+                <div id="stepsContainer" class="space-y-4">
+                </div>
+
+                <div id="emptySteps" class="text-center py-10">
+                    <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.05);">
+                        <i class="fas fa-list-ol text-2xl" style="color: rgba(148, 163, 184, 0.5);"></i>
+                    </div>
+                    <p class="text-slate-400 font-medium">No steps added yet</p>
+                    <p class="text-xs text-slate-500 mb-4">Start adding steps to define the production process.</p>
+                    <button type="button" onclick="addStep()" class="px-4 py-2 rounded-lg text-sm font-bold transition" style="background: rgba(30, 41, 59, 0.3); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399;">
+                        Add First Step
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-4 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+            <a href="{% url 'admin_produksi:product_workflows' %}" class="btn-secondary px-6 py-3 font-bold rounded-xl transition">
+                Cancel
+            </a>
+            <button type="submit" class="btn-primary px-8 py-3 text-white font-bold rounded-xl transition flex items-center gap-2">
+                <i class="fas fa-save"></i>
+                {% if is_edit %}Update Workflow{% else %}Create Workflow{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let stepCounter = 0;
+    
+    // Data from Backend
+    const machines = [
+        {% for machine in machines %}
+        { id: {{ machine.id }}, name: "{{ machine.machine_name|escapejs }}" },
+        {% endfor %}
+    ];
+    
+    const jobTypes = [
+        {% for job_type in job_types %}
+        { id: {{ job_type.id }}, name: "{{ job_type.job_type_name|escapejs }}" },
+        {% endfor %}
+    ];
+
+    // Load existing steps
+    {% if is_edit and existing_steps %}
+    const existingSteps = [
+        {% for step in existing_steps %}
+        {
+            stepNumber: {{ step.step_number }},
+            stepName: "{{ step.step_name|escapejs }}",
+            stepType: "{{ step.step_type }}",
+            selectedIds: [{% for id in step.selected_ids %}{{ id }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            notes: "{{ step.notes|escapejs }}"
+        },
+        {% endfor %}
+    ];
+    {% endif %}
+
+    function createStepHTML(stepNum, stepData = null) {
+        const stepType = stepData ? stepData.stepType : '';
+        const stepName = stepData ? stepData.stepName : '';
+        const notes = stepData ? stepData.notes : '';
+
+        return `
+            <div class="step-item step-card rounded-xl p-5 relative group transition-all hover:border-cyan-500" 
+                 data-step-number="${stepNum}" id="step_card_${stepNum}">
+                
+                <div class="absolute -left-3 top-5 w-8 h-8 step-badge rounded-full flex items-center justify-center text-white font-bold text-sm z-10">
+                    ${stepNum}
+                </div>
+
+                <div class="pl-6">
+                    <div class="flex flex-col md:flex-row gap-4 mb-4">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold uppercase mb-1.5" style="color: rgba(148, 163, 184, 0.8);">Step Name</label>
+                            <input type="text" name="step_name_${stepNum}" value="${stepName}" required
+                                   placeholder="e.g. Printing, Cutting"
+                                   class="input-step-name glass-input w-full px-3 py-2 rounded-lg text-sm transition">
+                        </div>
+                        
+                        <div class="w-full md:w-1/3">
+                            <label class="block text-xs font-bold uppercase mb-1.5" style="color: rgba(148, 163, 184, 0.8);">Station Type</label>
+                            <select name="step_type_${stepNum}" required onchange="updateStationOptions(${stepNum})"
+                                    class="select-step-type glass-select w-full px-3 py-2 rounded-lg text-sm transition cursor-pointer">
+                                <option value="">-- Select Type --</option>
+                                <option value="machine" ${stepType === 'machine' ? 'selected' : ''}>Machine (Operator)</option>
+                                <option value="job_type" ${stepType === 'job_type' ? 'selected' : ''}>Job Type (Non-Op)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Select Stations <span class="normal-case font-normal ml-1" style="color: #60a5fa;">(Multiple allowed)</span></label>
+                        <div id="station_container_${stepNum}" class="station-container rounded-lg p-3 min-h-[80px] max-h-48 overflow-y-auto">
+                            <p class="text-slate-500 text-xs text-center py-4 italic">Please select a station type above.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-4">
+                        <div class="flex-1">
+                            <input type="text" name="step_notes_${stepNum}" value="${notes}"
+                                   placeholder="Optional notes..."
+                                   class="input-step-notes glass-input w-full px-3 py-2 rounded-lg text-sm transition">
+                        </div>
+                        <button type="button" onclick="removeStep(${stepNum})" 
+                                class="btn-remove px-3 py-2 rounded-lg transition text-sm font-bold flex items-center gap-1">
+                            <i class="fas fa-trash-alt"></i> Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function updateStationOptions(stepNum) {
+        const typeSelect = document.querySelector(`select[name="step_type_${stepNum}"]`);
+        const container = document.getElementById(`station_container_${stepNum}`);
+        
+        if (!typeSelect || !container) return;
+
+        const selectedType = typeSelect.value;
+        container.innerHTML = '';
+
+        if (selectedType === 'machine') {
+            if(machines.length === 0) {
+                container.innerHTML = '<p class="text-xs text-center" style="color: #f87171;">No machines available. Add machines first.</p>';
+                return;
+            }
+            machines.forEach(machine => {
+                const checkbox = `
+                    <label class="station-label flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition mb-1">
+                        <input type="checkbox" name="machine_ids_${stepNum}" value="${machine.id}"
+                               class="custom-checkbox">
+                        <span class="text-slate-200 text-sm font-medium">${machine.name}</span>
+                    </label>
+                `;
+                container.insertAdjacentHTML('beforeend', checkbox);
+            });
+        } else if (selectedType === 'job_type') {
+            if(jobTypes.length === 0) {
+                container.innerHTML = '<p class="text-xs text-center" style="color: #f87171;">No job types available.</p>';
+                return;
+            }
+            jobTypes.forEach(jobType => {
+                const checkbox = `
+                    <label class="station-label flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition mb-1">
+                        <input type="checkbox" name="job_type_ids_${stepNum}" value="${jobType.id}"
+                               class="custom-checkbox">
+                        <span class="text-slate-200 text-sm font-medium">${jobType.name}</span>
+                    </label>
+                `;
+                container.insertAdjacentHTML('beforeend', checkbox);
+            });
+        } else {
+            container.innerHTML = '<p class="text-slate-500 text-xs text-center py-2 italic">Please select a station type.</p>';
+        }
+    }
+
+    function setSelectedStations(stepNum, selectedIds) {
+        const checkboxes = document.querySelectorAll(`#station_container_${stepNum} input[type="checkbox"]`);
+        checkboxes.forEach(checkbox => {
+            if (selectedIds.includes(parseInt(checkbox.value))) {
+                checkbox.checked = true;
+                checkbox.closest('label').style.background = 'rgba(14, 165, 164, 0.1)';
+                checkbox.closest('label').style.borderColor = 'rgba(14, 165, 164, 0.3)';
+            }
+        });
+    }
+
+    function addStep(stepData = null) {
+        stepCounter++;
+        const container = document.getElementById('stepsContainer');
+        const emptyState = document.getElementById('emptySteps');
+        
+        if (emptyState) emptyState.classList.add('hidden');
+
+        const stepHTML = createStepHTML(stepCounter, stepData);
+        container.insertAdjacentHTML('beforeend', stepHTML);
+        
+        if (stepData) {
+            updateStationOptions(stepCounter);
+            setTimeout(() => {
+                setSelectedStations(stepCounter, stepData.selectedIds);
+            }, 0);
+        }
+        
+        if (!stepData) {
+            const newStep = container.lastElementChild;
+            newStep.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function removeStep(stepNum) {
+        const step = document.querySelector(`.step-item[data-step-number="${stepNum}"]`);
+        if (step) {
+            step.style.transition = 'all 0.3s ease';
+            step.style.opacity = '0';
+            step.style.transform = 'scale(0.9)';
+            
+            setTimeout(() => {
+                step.remove();
+                renumberSteps();
+                
+                const container = document.getElementById('stepsContainer');
+                const emptyState = document.getElementById('emptySteps');
+                if (container.children.length === 0 && emptyState) {
+                    emptyState.classList.remove('hidden');
+                }
+            }, 300);
+        }
+    }
+
+    function renumberSteps() {
+        const steps = document.querySelectorAll('.step-item');
+        
+        steps.forEach((step, index) => {
+            const newNum = index + 1;
+            const oldNum = parseInt(step.dataset.stepNumber);
+            
+            if (newNum === oldNum) return;
+
+            step.querySelector('.step-badge').textContent = newNum;
+            step.dataset.stepNumber = newNum;
+            step.id = `step_card_${newNum}`;
+
+            const nameInput = step.querySelector('.input-step-name');
+            if(nameInput) nameInput.name = `step_name_${newNum}`;
+
+            const typeSelect = step.querySelector('.select-step-type');
+            if(typeSelect) {
+                typeSelect.name = `step_type_${newNum}`;
+                typeSelect.setAttribute('onchange', `updateStationOptions(${newNum})`);
+            }
+
+            const stationContainer = step.querySelector('.station-container');
+            if(stationContainer) {
+                stationContainer.id = `station_container_${newNum}`;
+                
+                const checkboxes = stationContainer.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    if (cb.name.startsWith('machine_ids_')) {
+                        cb.name = `machine_ids_${newNum}`;
+                    } else if (cb.name.startsWith('job_type_ids_')) {
+                        cb.name = `job_type_ids_${newNum}`;
+                    }
+                });
+            }
+
+            const notesInput = step.querySelector('.input-step-notes');
+            if(notesInput) notesInput.name = `step_notes_${newNum}`;
+
+            const removeBtn = step.querySelector('.btn-remove');
+            if(removeBtn) {
+                removeBtn.setAttribute('onclick', `removeStep(${newNum})`);
+            }
+        });
+
+        stepCounter = steps.length;
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if is_edit and existing_steps %}
+            existingSteps.forEach(stepData => addStep(stepData));
+        {% endif %}
+    });
+
+    // Form Validation
+    document.getElementById('workflowForm').addEventListener('submit', function(e) {
+        const steps = document.querySelectorAll('.step-item');
+        if (steps.length === 0) {
+            e.preventDefault();
+            alert('Please add at least one workflow step.');
+            return;
+        }
+
+        let hasError = false;
+        steps.forEach((step, index) => {
+            const checkboxes = step.querySelectorAll('input[type="checkbox"]:checked');
+            if (checkboxes.length === 0) {
+                hasError = true;
+                alert(`Step ${index + 1} must have at least one station selected.`);
+                step.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                step.style.boxShadow = '0 0 0 2px #f87171';
+            }
+        });
+
+        if (hasError) e.preventDefault();
+    });
+</script>
+{% endblock %}

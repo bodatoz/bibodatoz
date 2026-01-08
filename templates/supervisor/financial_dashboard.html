@@ -1,0 +1,669 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Financial Dashboard" %} - ManuTrack{% endblock %}
+{% block page_title %}{% trans "Financial Dashboard" %}{% endblock %}
+{% block breadcrumb %}{% trans "Financial Analytics" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-card {
+        background: rgba(24,24,27,0.95);
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 1rem;
+        backdrop-filter: blur(8px);
+        transition: all 0.3s;
+    }
+    .chart-card:hover {
+        border-color: rgba(249,115,22,0.3);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .filter-btn:hover {
+        background: rgba(249,115,22,0.1);
+        border-color: rgba(249,115,22,0.3);
+    }
+    .filter-btn.active {
+        background: rgba(249,115,22,0.2);
+        border-color: rgba(249,115,22,0.5);
+        color: #fb923c;
+    }
+    
+    .stat-big {
+        font-size: 2rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 350px;
+        width: 100%;
+    }
+    
+    .chart-container-small {
+        position: relative;
+        height: 250px;
+        width: 100%;
+    }
+    
+    /* Table Styles */
+    .product-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .product-table th {
+        background: rgba(255,255,255,0.03);
+        padding: 0.75rem 1rem;
+        text-align: left;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #9ca3af;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .product-table td {
+        padding: 0.875rem 1rem;
+        font-size: 0.875rem;
+        border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .product-table tr:hover td {
+        background: rgba(249,115,22,0.05);
+    }
+    
+    .custom-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #3f3f46 transparent;
+    }
+    .custom-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+        background: #3f3f46;
+        border-radius: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-[1800px] mx-auto">
+
+    <!-- ============================================
+         HEADER WITH FILTERS
+         ============================================ -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-extrabold text-white mb-1">{% trans "Revenue & Profit Analysis" %}</h2>
+            <p class="text-sm text-gray-400">{% trans "Track production value, costs, and profitability" %}</p>
+        </div>
+        
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-3" x-data="{ 
+            selectedMonth: '{{ month_filter }}', 
+            selectedYear: '{{ year_filter }}' 
+        }">
+            <!-- Month Filter -->
+            <select x-model="selectedMonth" 
+                    @change="updateFilters()"
+                    class="filter-btn bg-dark-900 text-white cursor-pointer">
+                <option value="">{% trans "All Months" %}</option>
+                <option value="1">{% trans "January" %}</option>
+                <option value="2">{% trans "February" %}</option>
+                <option value="3">{% trans "March" %}</option>
+                <option value="4">{% trans "April" %}</option>
+                <option value="5">{% trans "May" %}</option>
+                <option value="6">{% trans "June" %}</option>
+                <option value="7">{% trans "July" %}</option>
+                <option value="8">{% trans "August" %}</option>
+                <option value="9">{% trans "September" %}</option>
+                <option value="10">{% trans "October" %}</option>
+                <option value="11">{% trans "November" %}</option>
+                <option value="12">{% trans "December" %}</option>
+            </select>
+            
+            <!-- Year Filter -->
+            <select x-model="selectedYear" 
+                    @change="updateFilters()"
+                    class="filter-btn bg-dark-900 text-white cursor-pointer">
+                <option value="">{% trans "All Years" %}</option>
+                {% for year in available_years reversed %}
+                <option value="{{ year }}">{{ year }}</option>
+                {% endfor %}
+            </select>
+            
+            <!-- Reset Button -->
+            <button @click="selectedMonth=''; selectedYear=''; updateFilters();"
+                    class="filter-btn bg-dark-900 text-gray-400 hover:text-white">
+                <i class="fas fa-redo-alt mr-1"></i> {% trans "Reset" %}
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SUMMARY CARDS
+         ============================================ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="summaryCards">
+        <!-- Total Revenue -->
+        <div class="chart-card p-6">
+            <div class="flex items-start justify-between mb-3">
+                <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                    <i class="fas fa-dollar-sign text-xl"></i>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Total Revenue" %}</p>
+                    <p class="stat-big text-blue-400" id="totalRevenue">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+                <i class="fas fa-receipt"></i>
+                <span>{% trans "From finished jobs" %}</span>
+            </div>
+        </div>
+        
+        <!-- Total Cost -->
+        <div class="chart-card p-6">
+            <div class="flex items-start justify-between mb-3">
+                <div class="w-12 h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+                    <i class="fas fa-coins text-xl"></i>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Total Cost" %}</p>
+                    <p class="stat-big text-orange-400" id="totalCost">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+                <i class="fas fa-calculator"></i>
+                <span>{% trans "Actual production cost" %}</span>
+            </div>
+        </div>
+        
+        <!-- Net Profit -->
+        <div class="chart-card p-6">
+            <div class="flex items-start justify-between mb-3">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Net Profit" %}</p>
+                    <p class="stat-big text-emerald-400" id="netProfit">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs" id="profitIndicator">
+                <i class="fas fa-arrow-up text-emerald-400"></i>
+                <span class="text-emerald-400 font-bold">{% trans "Revenue - Cost" %}</span>
+            </div>
+        </div>
+        
+        <!-- Avg Margin -->
+        <div class="chart-card p-6">
+            <div class="flex items-start justify-between mb-3">
+                <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                    <i class="fas fa-percentage text-xl"></i>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Avg Margin" %}</p>
+                    <p class="stat-big text-purple-400" id="avgMargin">-</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+                <i class="fas fa-chart-pie"></i>
+                <span id="jobsCount">0 {% trans "jobs" %}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         CHARTS ROW 1
+         ============================================ -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Monthly Trend -->
+        <div class="lg:col-span-2 chart-card p-6">
+            <div class="mb-4">
+                <h3 class="font-bold text-white flex items-center">
+                    <i class="fas fa-chart-area text-cyan-400 mr-2"></i> {% trans "Monthly Trend" %}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">{% trans "Revenue vs Cost over time" %}</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="monthlyTrendChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Profit/Loss Ratio -->
+        <div class="chart-card p-6">
+            <div class="mb-4">
+                <h3 class="font-bold text-white flex items-center">
+                    <i class="fas fa-chart-pie text-purple-400 mr-2"></i> {% trans "Profit/Loss Ratio" %}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">{% trans "Jobs distribution" %}</p>
+            </div>
+            <div class="chart-container-small">
+                <canvas id="profitLossChart"></canvas>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- ============================================
+         TOP 10 PRODUCTS BAR CHART
+         ============================================ -->
+    <div class="chart-card p-6">
+        <div class="mb-4">
+            <h3 class="font-bold text-white flex items-center">
+                <i class="fas fa-trophy text-yellow-400 mr-2"></i> {% trans "Top 10 Most Profitable Products" %}
+            </h3>
+            <p class="text-xs text-gray-500 mt-1">{% trans "Ranked by total profit (highest to lowest)" %}</p>
+        </div>
+        <div class="chart-container">
+            <canvas id="topProductsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ============================================
+         DETAILED TABLE
+         ============================================ -->
+    <div class="chart-card p-6">
+        <div class="flex justify-between items-center mb-4">
+            <div>
+                <h3 class="font-bold text-white flex items-center">
+                    <i class="fas fa-table text-orange-400 mr-2"></i> {% trans "Detailed Breakdown" %}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">{% trans "All jobs with profit/loss details" %}</p>
+            </div>
+            <button onclick="exportTableCSV()" 
+                    class="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold rounded-lg transition">
+                <i class="fas fa-download mr-1"></i> {% trans "Export CSV" %}
+            </button>
+        </div>
+        
+        <div class="overflow-x-auto overflow-y-auto max-h-[500px] custom-scroll">
+            <table class="product-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Rank" %}</th>
+                        <th>{% trans "Job Number" %}</th>
+                        <th>{% trans "Product Name" %}</th>
+                        <th class="text-right">{% trans "Revenue" %}</th>
+                        <th class="text-right">{% trans "Cost" %}</th>
+                        <th class="text-right">{% trans "Profit" %}</th>
+                        <th class="text-right">{% trans "Margin %" %}</th>
+                        <th>{% trans "Status" %}</th>
+                    </tr>
+                </thead>
+                <tbody id="detailTableBody">
+                    <tr>
+                        <td colspan="8" class="text-center text-gray-500 py-8">
+                            <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                            <p>{% trans "Loading data..." %}</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Bright colors for dark theme
+const COLORS = {
+    primary: 'rgb(249, 115, 22)',      // Orange
+    secondary: 'rgb(59, 130, 246)',    // Blue
+    success: 'rgb(34, 197, 94)',       // Green
+    warning: 'rgb(234, 179, 8)',       // Yellow
+    danger: 'rgb(239, 68, 68)',        // Red
+    info: 'rgb(6, 182, 212)',          // Cyan
+    purple: 'rgb(168, 85, 247)',       // Purple
+    pink: 'rgb(236, 72, 153)',         // Pink
+};
+
+let allJobsData = [];
+
+// Update filters
+function updateFilters() {
+    const month = document.querySelector('[x-model="selectedMonth"]').value;
+    const year = document.querySelector('[x-model="selectedYear"]').value;
+    
+    const params = new URLSearchParams();
+    if (month) params.append('month', month);
+    if (year) params.append('year', year);
+    
+    window.location.href = '{% url "supervisor:financial_dashboard" %}' + (params.toString() ? '?' + params.toString() : '');
+}
+
+// Format currency
+function formatCurrency(value) {
+    if (value >= 1000000000) {
+        return 'Rp ' + (value / 1000000000).toFixed(2) + 'B';
+    } else if (value >= 1000000) {
+        return 'Rp ' + (value / 1000000).toFixed(2) + 'M';
+    } else if (value >= 1000) {
+        return 'Rp ' + (value / 1000).toFixed(2) + 'K';
+    }
+    return 'Rp ' + value.toLocaleString('id-ID');
+}
+
+// Load financial data
+function loadFinancialData() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const month = urlParams.get('month') || '';
+    const year = urlParams.get('year') || '';
+    
+    fetch(`/supervisor/api/financial-overview/?month=${month}&year=${year}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateSummaryCards(data.summary);
+                updateMonthlyTrendChart(data.monthly_trend);
+                updateProfitLossChart(data.summary);
+                updateTopProductsChart(data.top_10_products);
+                updateDetailTable(data.all_jobs);
+                allJobsData = data.all_jobs;
+            }
+        })
+        .catch(error => console.error('Error loading financial data:', error));
+}
+
+// Update summary cards
+function updateSummaryCards(summary) {
+    document.getElementById('totalRevenue').textContent = formatCurrency(summary.total_revenue);
+    document.getElementById('totalCost').textContent = formatCurrency(summary.total_cost);
+    document.getElementById('netProfit').textContent = formatCurrency(summary.total_profit);
+    document.getElementById('avgMargin').textContent = summary.avg_margin.toFixed(1) + '%';
+    document.getElementById('jobsCount').textContent = summary.total_jobs + ' jobs';
+    
+    // Update profit indicator
+    const indicator = document.getElementById('profitIndicator');
+    if (summary.total_profit < 0) {
+        indicator.innerHTML = '<i class="fas fa-arrow-down text-rose-400"></i><span class="text-rose-400 font-bold">Loss</span>';
+    } else {
+        indicator.innerHTML = '<i class="fas fa-arrow-up text-emerald-400"></i><span class="text-emerald-400 font-bold">Profit</span>';
+    }
+}
+
+// Monthly Trend Chart
+function updateMonthlyTrendChart(monthlyData) {
+    const ctx = document.getElementById('monthlyTrendChart');
+    
+    if (monthlyData.length === 0) {
+        // No data - show message
+        ctx.parentElement.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500"><p>No monthly data available for selected period</p></div>';
+        return;
+    }
+    
+    const labels = monthlyData.map(d => d.month);
+    const revenue = monthlyData.map(d => d.revenue);
+    const cost = monthlyData.map(d => d.cost);
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Revenue',
+                data: revenue,
+                borderColor: COLORS.secondary,
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Cost',
+                data: cost,
+                borderColor: COLORS.primary,
+                backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: { color: '#9ca3af', font: { size: 12 } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(24, 24, 27, 0.95)',
+                    titleColor: '#f4f4f5',
+                    bodyColor: '#a1a1aa',
+                    borderColor: 'rgba(249, 115, 22, 0.2)',
+                    borderWidth: 1,
+                    padding: 12,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + formatCurrency(context.parsed.y);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#9ca3af', font: { size: 11 } }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { 
+                        color: '#9ca3af',
+                        font: { size: 11 },
+                        callback: function(value) {
+                            if (value >= 1000000) return 'Rp ' + (value/1000000).toFixed(1) + 'M';
+                            if (value >= 1000) return 'Rp ' + (value/1000).toFixed(0) + 'K';
+                            return 'Rp ' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Profit/Loss Ratio Chart
+function updateProfitLossChart(summary) {
+    const ctx = document.getElementById('profitLossChart');
+    
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Profit', 'Loss'],
+            datasets: [{
+                data: [summary.profit_count, summary.loss_count],
+                backgroundColor: [COLORS.success, COLORS.danger],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: { 
+                        color: '#9ca3af',
+                        font: { size: 12 },
+                        padding: 15
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(24, 24, 27, 0.95)',
+                    titleColor: '#f4f4f5',
+                    bodyColor: '#a1a1aa',
+                    borderColor: 'rgba(249, 115, 22, 0.2)',
+                    borderWidth: 1,
+                    padding: 12,
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ' + context.parsed + ' jobs (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Top Products Bar Chart
+function updateTopProductsChart(topProducts) {
+    const ctx = document.getElementById('topProductsChart');
+    
+    if (topProducts.length === 0) {
+        ctx.parentElement.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500"><p>No product data available</p></div>';
+        return;
+    }
+    
+    const labels = topProducts.map(p => p.item_name);
+    const profits = topProducts.map(p => p.profit);
+    
+    // Color gradient based on profit
+    const colors = profits.map(p => {
+        if (p > 0) return COLORS.success;
+        return COLORS.danger;
+    });
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Profit',
+                data: profits,
+                backgroundColor: colors,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(24, 24, 27, 0.95)',
+                    titleColor: '#f4f4f5',
+                    bodyColor: '#a1a1aa',
+                    borderColor: 'rgba(249, 115, 22, 0.2)',
+                    borderWidth: 1,
+                    padding: 12,
+                    callbacks: {
+                        label: function(context) {
+                            return 'Profit: ' + formatCurrency(context.parsed.y);
+                        },
+                        afterLabel: function(context) {
+                            const product = topProducts[context.dataIndex];
+                            return 'Margin: ' + product.margin.toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { 
+                        color: '#9ca3af',
+                        font: { size: 11 },
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { 
+                        color: '#9ca3af',
+                        font: { size: 11 },
+                        callback: function(value) {
+                            if (value >= 1000000) return 'Rp ' + (value/1000000).toFixed(1) + 'M';
+                            if (value >= 1000) return 'Rp ' + (value/1000).toFixed(0) + 'K';
+                            return 'Rp ' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Update detail table
+function updateDetailTable(jobs) {
+    const tbody = document.getElementById('detailTableBody');
+    
+    if (jobs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-500 py-8">No data available for selected period</td></tr>';
+        return;
+    }
+    
+    let html = '';
+    jobs.forEach((job, index) => {
+        const profitClass = job.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const statusClass = job.profit >= 0 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+        
+        html += `
+            <tr>
+                <td class="text-gray-400 font-bold">#${index + 1}</td>
+                <td class="font-mono font-bold text-white">${job.job_number}</td>
+                <td class="text-gray-200">${job.item_name}</td>
+                <td class="text-right font-bold text-blue-400">${formatCurrency(job.revenue)}</td>
+                <td class="text-right font-bold text-orange-400">${formatCurrency(job.cost)}</td>
+                <td class="text-right font-bold ${profitClass}">${formatCurrency(job.profit)}</td>
+                <td class="text-right font-bold ${profitClass}">${job.margin.toFixed(1)}%</td>
+                <td><span class="px-2 py-1 text-xs font-bold rounded border ${statusClass}">${job.profit >= 0 ? 'PROFIT' : 'LOSS'}</span></td>
+            </tr>
+        `;
+    });
+    
+    tbody.innerHTML = html;
+}
+
+// Export CSV
+function exportTableCSV() {
+    if (allJobsData.length === 0) {
+        alert('No data to export');
+        return;
+    }
+    
+    let csv = 'Rank,Job Number,Product Name,Revenue,Cost,Profit,Margin %,Status\n';
+    allJobsData.forEach((job, index) => {
+        csv += `${index + 1},${job.job_number},"${job.item_name}",${job.revenue},${job.cost},${job.profit},${job.margin.toFixed(1)},${job.profit >= 0 ? 'PROFIT' : 'LOSS'}\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'financial_report_' + new Date().toISOString().split('T')[0] + '.csv';
+    a.click();
+}
+
+// Load data on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadFinancialData();
+});
+</script>
+{% endblock %}

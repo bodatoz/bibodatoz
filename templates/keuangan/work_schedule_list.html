@@ -1,0 +1,109 @@
+{% extends 'keuangan/base.html' %}
+
+{% block title %}Work Schedule - Admin Keuangan{% endblock %}
+
+{% block page_title %}Work Schedule Configuration{% endblock %}
+{% block page_subtitle %}Kelola konfigurasi jam kerja per bulan{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Actions -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">Daftar Work Schedule</h2>
+            <p class="text-sm text-gray-500 mt-1">Konfigurasi jam kerja untuk perhitungan salary</p>
+        </div>
+        <a href="{% url 'keuangan:work_schedule_create' %}" 
+           class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+            <i class="fas fa-plus"></i>
+            <span>Buat Schedule Baru</span>
+        </a>
+    </div>
+
+    <!-- Schedules List -->
+    {% if schedules %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for schedule in schedules %}
+        <div class="glass-effect rounded-2xl p-6 hover:shadow-xl transition-all duration-300">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-900">{{ schedule.get_month_display }}</h3>
+                    <p class="text-sm text-gray-500">{{ schedule.month }}</p>
+                </div>
+                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
+                    Active
+                </span>
+            </div>
+
+            <div class="space-y-3 mb-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Hari Kerja</span>
+                    <span class="text-sm font-bold text-gray-900">{{ schedule.total_working_days }} hari</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Jam Per Hari</span>
+                    <span class="text-sm font-bold text-gray-900">{{ schedule.hours_per_day }} jam</span>
+                </div>
+                <div class="flex items-center justify-between border-t border-gray-200 pt-3">
+                    <span class="text-sm font-semibold text-gray-700">Total Jam Kerja</span>
+                    <span class="text-lg font-bold text-green-600">{{ schedule.total_working_hours }} jam</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Overtime Multiplier</span>
+                    <span class="text-sm font-bold text-orange-600">{{ schedule.overtime_multiplier }}x</span>
+                </div>
+            </div>
+
+            {% if schedule.notes %}
+            <div class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p class="text-xs text-gray-600">
+                    <i class="fas fa-sticky-note text-yellow-600 mr-1"></i>
+                    {{ schedule.notes|truncatewords:15 }}
+                </p>
+            </div>
+            {% endif %}
+
+            <div class="flex gap-2 pt-4 border-t border-gray-200">
+                <a href="{% url 'keuangan:work_schedule_edit' schedule.id %}" 
+                   class="flex-1 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition-all text-center">
+                    <i class="fas fa-edit mr-1"></i>Edit
+                </a>
+                <button onclick="confirmDelete({{ schedule.id }}, '{{ schedule.get_month_display }}')" 
+                        class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg transition-all">
+                    <i class="fas fa-trash mr-1"></i>Hapus
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-effect rounded-2xl p-12 text-center">
+        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-calendar-times text-gray-400 text-4xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Belum Ada Work Schedule</h3>
+        <p class="text-gray-500 mb-6">Buat work schedule pertama untuk mulai mengelola salary karyawan</p>
+        <a href="{% url 'keuangan:work_schedule_create' %}" 
+           class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+            <i class="fas fa-plus mr-2"></i>
+            Buat Schedule Baru
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Form -->
+<form id="deleteForm" method="POST" style="display: none;">
+    {% csrf_token %}
+</form>
+
+<script>
+function confirmDelete(scheduleId, monthDisplay) {
+    if (confirm(`Apakah Anda yakin ingin menghapus work schedule untuk ${monthDisplay}?\n\nPerhatian: Schedule yang sudah digunakan untuk salary tidak bisa dihapus.`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/keuangan/work-schedule/delete/${scheduleId}/`;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

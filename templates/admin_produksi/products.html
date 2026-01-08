@@ -1,0 +1,555 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Products - Admin Produksi{% endblock %}
+{% block page_title %}Product Master Data{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Smooth Fade & Slide Animation */
+    @keyframes slideUpFade {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-entry {
+        animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+
+    /* Card Styling - Dark Theme */
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .glass-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(14, 165, 164, 0.3);
+        box-shadow: 0 12px 40px -8px rgba(14, 165, 164, 0.15);
+    }
+
+    /* Product Template Cards */
+    .product-template-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .product-template-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(14, 165, 164, 0.4);
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.7));
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+    }
+
+    .product-template-card .icon-wrapper {
+        transition: all 0.3s ease;
+    }
+
+    .product-template-card:hover .icon-wrapper {
+        transform: scale(1.15) rotate(-5deg);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.3);
+    }
+
+    /* Product Item Cards */
+    .product-item-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .product-item-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(14, 165, 164, 0.3);
+        box-shadow: 0 12px 35px -5px rgba(14, 165, 164, 0.18);
+    }
+
+    .product-item-card.draft {
+        background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), rgba(217, 119, 6, 0.05));
+        border-color: rgba(245, 158, 11, 0.2);
+    }
+
+    /* Status Badge */
+    .status-badge {
+        backdrop-filter: blur(8px);
+        border: 1px solid;
+    }
+
+    /* Input Styling */
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+        transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+    }
+
+    .glass-input::placeholder {
+        color: var(--text-muted);
+    }
+
+    /* Button Styling */
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+        background: linear-gradient(135deg, #10b8b7, #0ea5a4);
+    }
+
+    .btn-secondary {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+        transition: all 0.3s ease;
+    }
+
+    .btn-secondary:hover {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: var(--text-primary);
+    }
+
+    /* Modal Styling */
+    .modal-panel {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.98));
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Divider */
+    .divider-line {
+        border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Stats Card */
+    .stat-card {
+        background: rgba(14, 165, 164, 0.08);
+        border: 1px solid rgba(14, 165, 164, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-12 max-w-7xl mx-auto">
+    
+    <!-- Header Section -->
+    <div class="animate-entry" style="animation-delay: 0.05s;">
+        <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-cyan-500/5 to-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg rotate-3" style="background: linear-gradient(135deg, rgba(14,165,164,0.3), rgba(6,95,70,0.2)); box-shadow: 0 8px 25px rgba(14,165,164,0.25);">
+                        <i class="fas fa-cubes text-2xl" style="color: #0ea5a4;"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-100 tracking-tight">Product Management</h2>
+                        <p class="text-slate-400 text-sm">Configure templates for your production line</p>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3">
+                    <div class="stat-card rounded-xl px-4 py-2 flex flex-col items-center min-w-[90px]">
+                        <span class="text-[10px] font-bold uppercase" style="color: rgba(14,165,164,0.7);">Active</span>
+                        <span class="text-xl font-extrabold" style="color: #0ea5a4;">{{ products|length }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Create Section -->
+    <div class="animate-entry" style="animation-delay: 0.15s;">
+        <form method="POST" action="{% url 'admin_produksi:products' %}" id="createProductForm">
+            {% csrf_token %}
+            
+            <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
+                
+                <div class="flex items-center justify-between mb-6 relative z-10">
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 rounded-lg" style="background: rgba(14,165,164,0.15); color: #0ea5a4;">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-100 leading-tight">Quick Create</h3>
+                            <p class="text-xs text-slate-400">Select a template to start immediately</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Template Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-4 mb-8 relative z-10">
+                    
+                    <!-- BOOK -->
+                    <button type="submit" name="product_name" value="Adventists Review" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(37,99,235,0.15)); color: #60a5fa;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Adventists Review</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+                    
+                    <button type="submit" name="product_name" value="Sekolah Sabat Dewasa" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(79,70,229,0.15)); color: #818cf8;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Sekolah Sabat Dewasa</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+
+                    <button type="submit" name="product_name" value="Berita Mission Dewasa" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(6,182,212,0.2), rgba(8,145,178,0.15)); color: #22d3ee;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Berita Mission Dewasa</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+
+                    <button type="submit" name="product_name" value="Berita Mission Anak" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(5,150,105,0.15)); color: #34d399;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Berita Mission Anak</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+
+                    <button type="submit" name="product_name" value="Rumah Tangga Kesehatan" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(249,115,22,0.2), rgba(234,88,12,0.15)); color: #fb923c;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Rumah Tangga Kesehatan</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+
+                    <button type="submit" name="product_name" value="Penuntun Sekolah Sabat Dewasa" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(244,63,94,0.2), rgba(225,29,72,0.15)); color: #fb7185;">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Penuntun Sekolah Sabat Dewasa</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Book</span>
+                        </div>
+                    </button>
+
+                    <!-- Calendar -->
+                    <button type="submit" name="product_name" value="Calendar" 
+                            class="product-template-card group relative flex flex-col items-center gap-3 p-4 rounded-xl">
+                        <div class="icon-wrapper w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg" style="background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(124,58,237,0.15)); color: #a78bfa;">
+                            <i class="far fa-calendar-alt"></i>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-400 transition-colors">Calendar</span>
+                            <span class="block text-[10px] font-medium" style="color: rgba(14,165,164,0.6);">Yearly</span>
+                        </div>
+                    </button>
+
+                </div>
+
+                <!-- Divider -->
+                <div class="relative flex py-2 items-center mb-6">
+                    <div class="flex-grow border-t divider-line"></div>
+                    <span class="flex-shrink-0 mx-4 text-[10px] font-bold uppercase tracking-wider px-2" style="color: rgba(203,213,225,0.3);">Or create custom</span>
+                    <div class="flex-grow border-t divider-line"></div>
+                </div>
+
+                <!-- Custom Input -->
+                <div class="flex gap-3 items-center max-w-3xl mx-auto">
+                    <div class="relative flex-1 group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fas fa-pen-nib text-slate-500 group-focus-within:text-cyan-400 transition-colors"></i>
+                        </div>
+                        <input type="text" name="custom_product_name" id="customInput"
+                               class="glass-input block w-full pl-11 pr-4 py-3 rounded-xl font-medium text-sm focus:outline-none"
+                               placeholder="Type your custom product name here...">
+                    </div>
+                    <button type="submit" class="btn-primary px-6 py-3 text-white rounded-xl font-bold transition-all flex items-center gap-2 whitespace-nowrap text-sm">
+                        <i class="fas fa-plus"></i>
+                        <span>Add Custom</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Products List -->
+    <div class="animate-entry" style="animation-delay: 0.25s;">
+        <div class="flex items-center justify-between mb-5 px-1">
+            <h3 class="text-lg font-bold text-slate-100">Existing Products</h3>
+            <div class="flex gap-2">
+                <span class="flex items-center text-[10px] font-medium gap-1.5 px-2 py-1 rounded" style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: rgba(52,211,153,0.9);">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Published
+                </span>
+                <span class="flex items-center text-[10px] font-medium gap-1.5 px-2 py-1 rounded" style="background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); color: rgba(251,191,36,0.9);">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Draft
+                </span>
+            </div>
+        </div>
+        
+        {% if products %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for product in products %}
+                <div class="product-item-card {% if product.status == 'draft' %}draft{% endif %} rounded-2xl p-5 group relative overflow-hidden flex flex-col">
+                    
+                    <!-- Status Bar -->
+                    <div class="absolute top-0 left-0 w-full h-1 {% if product.status == 'published' %}bg-emerald-500{% else %}bg-amber-400{% endif %}"></div>
+
+                    <!-- Header -->
+                    <div class="flex items-start justify-between mb-5">
+                        {% if product.status == 'published' %}
+                            <span class="status-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold" style="background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); color: #34d399;">
+                                <i class="fas fa-check-circle"></i> Published
+                            </span>
+                        {% else %}
+                            <span class="status-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold" style="background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); color: #fbbf24;">
+                                <i class="fas fa-edit"></i> Draft Mode
+                            </span>
+                        {% endif %}
+                        
+                        <button type="button" 
+                                onclick="openDeleteModal('{% url 'admin_produksi:delete_product' product.id %}', '{{ product.name|escapejs }}')"
+                                class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" 
+                                title="Delete Product">
+                            <i class="fas fa-trash-alt text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Product Info -->
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-12 h-12 rounded-xl flex flex-shrink-0 items-center justify-center text-xl shadow-sm transition-all group-hover:scale-110" style="background: rgba(14,165,164,0.12); color: #0ea5a4;">
+                            {% if 'book' in product.name|lower or 'buku' in product.name|lower %}
+                                <i class="fas fa-book"></i>
+                            {% elif 'banner' in product.name|lower or 'spanduk' in product.name|lower %}
+                                <i class="fas fa-flag"></i>
+                            {% elif 'stiker' in product.name|lower or 'label' in product.name|lower %}
+                                <i class="fas fa-sticky-note"></i>
+                            {% else %}
+                                <i class="fas fa-box-open"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-100 leading-tight line-clamp-2" title="{{ product.name }}">{{ product.name }}</h4>
+                            <p class="text-[10px] text-slate-500 mt-1">{{ product.created_at|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-2 mb-6 mt-auto">
+                        <div class="rounded-lg p-2 text-center border transition-colors" style="background: rgba(30,41,59,0.3); border-color: rgba(255,255,255,0.05);">
+                            <p class="text-lg font-bold text-slate-100">{{ product.fields.count }}</p>
+                            <p class="text-[9px] font-bold text-slate-500 uppercase">Fields</p>
+                        </div>
+                        <div class="rounded-lg p-2 text-center border transition-colors" style="background: rgba(30,41,59,0.3); border-color: rgba(255,255,255,0.05);">
+                            <p class="text-lg font-bold text-slate-100">{{ product.jobs.count }}</p>
+                            <p class="text-[9px] font-bold text-slate-500 uppercase">Jobs</p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex flex-col gap-2">
+                        {% if product.status == 'draft' %}
+                            <a href="{% url 'admin_produksi:product_fields' product.id %}" 
+                               class="btn-secondary flex items-center justify-center w-full py-2 text-xs font-bold rounded-lg hover:border-cyan-400/50 hover:text-cyan-400">
+                                <i class="fas fa-sliders-h mr-2"></i> Configure Fields
+                            </a>
+                            
+                            {% if product.fields.exists %}
+                                <button type="button" 
+                                        onclick="openPublishModal('{% url 'admin_produksi:publish_product' product.id %}', '{{ product.name|escapejs }}')"
+                                        class="flex items-center justify-center w-full py-2 text-xs font-bold rounded-lg transition-all" style="background: linear-gradient(135deg, rgba(16,185,129,0.3), rgba(5,150,105,0.2)); border: 1px solid rgba(16,185,129,0.4); color: #34d399; box-shadow: 0 4px 15px rgba(16,185,129,0.15);">
+                                    <i class="fas fa-check mr-2"></i> Publish Now
+                                </button>
+                            {% else %}
+                                <div class="text-center py-1 text-[10px] font-medium rounded" style="background: rgba(245,158,11,0.1); color: #fbbf24;">
+                                    Add fields to publish
+                                </div>
+                            {% endif %}
+
+                        {% else %}
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="{% url 'admin_produksi:product_fields' product.id %}" 
+                                   class="btn-secondary flex items-center justify-center py-2 text-xs font-bold rounded-lg hover:text-cyan-400">
+                                    <i class="fas fa-eye mr-1"></i> Fields
+                                </a>
+                                <form method="POST" action="{% url 'admin_produksi:unpublish_product' product.id %}" class="w-full">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-secondary flex items-center justify-center w-full py-2 text-xs font-bold rounded-lg hover:text-amber-400 hover:border-amber-400/50">
+                                        <i class="fas fa-lock mr-1"></i> Edit
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="glass-card rounded-2xl p-16 text-center flex flex-col items-center">
+                <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 border animate-bounce" style="background: rgba(30,41,59,0.4); border-color: rgba(255,255,255,0.1);">
+                    <i class="fas fa-box-open text-3xl text-slate-500"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-100 mb-2">No Products Yet</h3>
+                <p class="text-slate-400 max-w-md mb-6 text-sm">
+                    Your inventory is empty. Use the <strong style="color: #0ea5a4;">Quick Create</strong> buttons above to create your first production template.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="fixed inset-0 z-[100] hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity opacity-0" id="deleteBackdrop"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div class="modal-panel relative transform overflow-hidden rounded-2xl text-left shadow-2xl transition-all sm:w-full sm:max-w-md opacity-0 scale-95" id="deletePanel">
+                <div class="p-6 text-center">
+                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full mb-4" style="background: rgba(239,68,68,0.15);">
+                        <i class="fas fa-trash-alt text-rose-400 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-100 mb-2">Delete Product?</h3>
+                    <p class="text-sm text-slate-400 mb-6">
+                        Are you sure you want to delete <span id="deleteProductName" class="font-bold text-slate-200"></span>? This action cannot be undone.
+                    </p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="closeModal('delete')" class="btn-secondary w-full justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors">
+                            Cancel
+                        </button>
+                        <form id="deleteForm" method="POST" action="" class="w-full">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full justify-center rounded-xl px-4 py-3 text-sm font-bold text-white transition-all" style="background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 15px rgba(239,68,68,0.3);">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Publish Modal -->
+<div id="publishModal" class="fixed inset-0 z-[100] hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity opacity-0" id="publishBackdrop"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div class="modal-panel relative transform overflow-hidden rounded-2xl text-left shadow-2xl transition-all sm:w-full sm:max-w-md opacity-0 scale-95" id="publishPanel">
+                <div class="p-6 text-center">
+                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full mb-4" style="background: rgba(16,185,129,0.15);">
+                        <i class="fas fa-rocket text-emerald-400 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-100 mb-2">Ready to Publish?</h3>
+                    <p class="text-sm text-slate-400 mb-6">
+                        Publishing <span id="publishProductName" class="font-bold text-slate-200"></span> will make it available for new Job Orders.
+                    </p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="closeModal('publish')" class="btn-secondary w-full justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors">
+                            Cancel
+                        </button>
+                        <form id="publishForm" method="POST" action="" class="w-full">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full justify-center rounded-xl px-4 py-3 text-sm font-bold text-white transition-all" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 15px rgba(16,185,129,0.3);">
+                                Confirm
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Form Handling
+    document.getElementById('createProductForm').addEventListener('submit', function(e) {
+        const customInput = document.getElementById('customInput');
+        
+        if (customInput.value.trim() !== "") {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'product_name';
+            hiddenInput.value = customInput.value;
+            this.appendChild(hiddenInput);
+        }
+    });
+
+    // Animation Logic for Modals
+    function animateModal(type, show) {
+        const modal = document.getElementById(type + 'Modal');
+        const backdrop = document.getElementById(type + 'Backdrop');
+        const panel = document.getElementById(type + 'Panel');
+
+        if (show) {
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('opacity-0', 'scale-95');
+                panel.classList.add('scale-100');
+            });
+        } else {
+            backdrop.classList.add('opacity-0');
+            panel.classList.remove('scale-100');
+            panel.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    function openDeleteModal(url, productName) {
+        document.getElementById('deleteForm').action = url;
+        document.getElementById('deleteProductName').textContent = productName;
+        animateModal('delete', true);
+    }
+
+    function openPublishModal(url, productName) {
+        document.getElementById('publishForm').action = url;
+        document.getElementById('publishProductName').textContent = productName;
+        animateModal('publish', true);
+    }
+
+    function closeModal(type) {
+        animateModal(type, false);
+    }
+
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('deleteModal') || event.target == document.getElementById('deleteBackdrop')) {
+            closeModal('delete');
+        }
+        if (event.target == document.getElementById('publishModal') || event.target == document.getElementById('publishBackdrop')) {
+            closeModal('publish');
+        }
+    }
+</script>
+{% endblock %}

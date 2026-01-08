@@ -1,0 +1,214 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "My Drafts" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0 border-b border-white/10 pb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2 flex items-center">
+                <span class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center mr-3 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                    <i class="fas fa-file-invoice"></i>
+                </span>
+                {% trans "My Drafts" %}
+            </h1>
+            <p class="text-gray-400 ml-14 -mt-2 text-sm">
+                {% trans "Manage your saved book price calculations" %}
+            </p>
+        </div>
+        
+        <a href="{% url 'supervisor:price_calculator' %}" 
+           class="px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-bold hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:scale-[1.02] transition-all flex items-center space-x-2 border border-blue-500/50 shadow-lg">
+            <i class="fas fa-plus"></i>
+            <span>{% trans "New Calculation" %}</span>
+        </a>
+    </div>
+
+    <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+        <div class="flex border-b border-white/5">
+            <a href="{% url 'supervisor:drafts_list' %}" 
+               class="px-6 py-4 font-semibold text-sm transition-all relative group flex-1 text-center lg:flex-none lg:text-left
+               {% if not status_filter %}text-blue-400 bg-blue-500/5{% else %}text-gray-500 hover:text-gray-300 hover:bg-white/5{% endif %}">
+                <i class="fas fa-list mr-2"></i> {% trans "All Drafts" %}
+                {% if not status_filter %}
+                <div class="absolute bottom-0 left-0 w-full h-0.5 bg-blue-500 shadow-[0_0_10px_blue]"></div>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'supervisor:drafts_list' %}?status=draft" 
+               class="px-6 py-4 font-semibold text-sm transition-all relative group flex-1 text-center lg:flex-none lg:text-left
+               {% if status_filter == 'draft' %}text-amber-400 bg-amber-500/5{% else %}text-gray-500 hover:text-gray-300 hover:bg-white/5{% endif %}">
+                <i class="fas fa-clock mr-2"></i> {% trans "Pending" %}
+                {% if status_filter == 'draft' %}
+                <div class="absolute bottom-0 left-0 w-full h-0.5 bg-amber-500 shadow-[0_0_10px_orange]"></div>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'supervisor:drafts_list' %}?status=approved" 
+               class="px-6 py-4 font-semibold text-sm transition-all relative group flex-1 text-center lg:flex-none lg:text-left
+               {% if status_filter == 'approved' %}text-emerald-400 bg-emerald-500/5{% else %}text-gray-500 hover:text-gray-300 hover:bg-white/5{% endif %}">
+                <i class="fas fa-check-circle mr-2"></i> {% trans "Approved" %}
+                {% if status_filter == 'approved' %}
+                <div class="absolute bottom-0 left-0 w-full h-0.5 bg-emerald-500 shadow-[0_0_10px_emerald]"></div>
+                {% endif %}
+            </a>
+        </div>
+    </div>
+
+    {% if drafts %}
+    <div class="grid grid-cols-1 gap-4">
+        {% for draft in drafts %}
+        <div class="bg-dark-900 rounded-2xl border border-white/5 overflow-hidden hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(0,0,0,0.4)] transition-all group relative">
+            
+            <div class="absolute left-0 top-0 bottom-0 w-1 {% if draft.status == 'approved' %}bg-emerald-500{% else %}bg-amber-500{% endif %}"></div>
+
+            <div class="p-6 pl-8">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0">
+                    
+                    <div class="flex-1 w-full lg:w-auto">
+                        <div class="flex items-center gap-3 mb-2">
+                            <h3 class="text-xl font-bold text-white group-hover:text-blue-400 transition-colors">{{ draft.book_title }}</h3>
+                            
+                            {% if draft.status == 'draft' %}
+                            <span class="px-2.5 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase tracking-wider rounded-md">
+                                <i class="fas fa-clock mr-1"></i> {% trans "Pending" %}
+                            </span>
+                            {% elif draft.status == 'approved' %}
+                            <span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider rounded-md">
+                                <i class="fas fa-check-circle mr-1"></i> {% trans "Approved" %}
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-4 text-xs text-gray-500 mb-4 font-medium">
+                            <span class="bg-white/5 px-2 py-1 rounded border border-white/5">
+                                <i class="fas fa-hashtag mr-1 text-gray-400"></i> {{ draft.draft_number }}
+                            </span>
+                            
+                            <!-- ✅ ADD: Creator info -->
+                            <span class="flex items-center">
+                                <i class="fas fa-user mr-1.5 text-gray-600"></i> 
+                                Created by: <strong class="ml-1 text-gray-400">{{ draft.created_by.get_full_name }}</strong>
+                            </span>
+                            
+                            <span class="flex items-center">
+                                <i class="fas fa-calendar mr-1.5 text-gray-600"></i> {{ draft.created_at|date:"d M Y" }}
+                            </span>
+                            <span class="flex items-center">
+                                <i class="fas fa-book mr-1.5 text-gray-600"></i> {{ draft.book_type.display_name }}
+                            </span>
+                            <span class="flex items-center text-gray-400">
+                                <i class="fas fa-print mr-1.5"></i> {{ draft.oplagh|intcomma }} {% trans "copies" %}
+                            </span>
+                        </div>
+
+                        <div class="bg-black/30 rounded-xl p-4 border border-white/5 grid grid-cols-2 md:grid-cols-3 gap-6">
+                            <div>
+                                <p class="text-[10px] text-gray-500 uppercase tracking-wider font-bold mb-1">{% trans "Grand Total" %}</p>
+                                <p class="text-base font-bold text-indigo-400">Rp {{ draft.grand_total|floatformat:0|intcomma }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-gray-500 uppercase tracking-wider font-bold mb-1">{% trans "HPP per Unit" %}</p>
+                                <p class="text-base font-bold text-gray-200">Rp {{ draft.price_per_unit|floatformat:0|intcomma }}</p>
+                            </div>
+                            <div class="col-span-2 md:col-span-1">
+                                <p class="text-[10px] text-gray-500 uppercase tracking-wider font-bold mb-1">{% trans "Invoice Est." %}</p>
+                                <p class="text-base font-bold text-emerald-400">Rp {{ draft.invoice_estimate|floatformat:0|intcomma }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 w-full lg:w-auto mt-4 lg:mt-0 justify-end">
+                        <a href="{% url 'supervisor:draft_detail' pk=draft.id %}" 
+                           class="px-4 py-2 bg-white/5 text-gray-300 border border-white/10 rounded-lg font-semibold hover:bg-white/10 hover:text-white hover:border-white/20 transition-all flex items-center space-x-2 text-sm">
+                            <i class="fas fa-eye"></i>
+                            <span>{% trans "Detail" %}</span>
+                        </a>
+                        
+                        {% if draft.status == 'draft' %}
+                        <button type="button"
+                                onclick="confirmDelete('{{ draft.id }}', '{{ draft.book_title|escapejs }}')"
+                                class="px-4 py-2 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-lg font-semibold hover:bg-rose-500/20 hover:border-rose-500/40 transition-all flex items-center space-x-2 text-sm">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-dark-900 rounded-3xl border border-dashed border-white/10 overflow-hidden">
+        <div class="p-12 text-center">
+            <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/5">
+                <i class="fas fa-inbox text-gray-600 text-4xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">{% trans "No Drafts Found" %}</h3>
+            <p class="text-gray-500 mb-6 max-w-md mx-auto">
+                {% if status_filter %}
+                    {% blocktrans %}No {{ status_filter }} drafts available at the moment.{% endblocktrans %}
+                {% else %}
+                    {% trans "You haven't created any draft calculations yet. Start by creating a new price calculation." %}
+                {% endif %}
+            </p>
+            <a href="{% url 'supervisor:price_calculator' %}" 
+               class="inline-flex items-center px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-500/20">
+                <i class="fas fa-plus mr-2"></i>
+                {% trans "Create First Draft" %}
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div id="deleteModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md m-4 transform scale-100">
+        <div class="px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+            <h3 class="text-lg font-bold text-white flex items-center">
+                <i class="fas fa-exclamation-triangle text-rose-500 mr-3"></i>
+                {% trans "Delete Draft" %}
+            </h3>
+        </div>
+        
+        <form id="deleteForm" method="POST" action="">
+            {% csrf_token %}
+            <div class="p-6">
+                <p class="text-gray-300">{% trans "Are you sure you want to delete draft:" %} <strong id="draftTitle" class="text-white"></strong>?</p>
+                <p class="text-sm text-rose-400 mt-2 bg-rose-500/10 p-2 rounded border border-rose-500/20 inline-block">
+                    <i class="fas fa-info-circle mr-1"></i> {% trans "This action cannot be undone." %}
+                </p>
+            </div>
+            
+            <div class="px-6 py-4 bg-black/20 rounded-b-2xl flex justify-end space-x-3 border-t border-white/5">
+                <button type="button"
+                        onclick="document.getElementById('deleteModal').classList.add('hidden')"
+                        class="px-4 py-2 border border-white/10 text-gray-400 rounded-lg font-medium hover:bg-white/5 hover:text-white transition-all text-sm">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-rose-600 text-white rounded-lg font-bold hover:bg-rose-500 shadow-lg shadow-rose-500/20 transition-all text-sm">
+                    {% trans "Delete Draft" %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmDelete(draftId, draftTitle) {
+    const modal = document.getElementById('deleteModal');
+    const form = document.getElementById('deleteForm');
+    const titleSpan = document.getElementById('draftTitle');
+    
+    form.action = `/supervisor/drafts/${draftId}/delete/`;
+    titleSpan.textContent = draftTitle;
+    modal.classList.remove('hidden');
+}
+</script>
+{% endblock %}

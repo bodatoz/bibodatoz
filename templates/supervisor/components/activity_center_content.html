@@ -1,0 +1,313 @@
+{% load humanize %}
+{% load supervisor_filters %}
+{% load i18n %}
+
+<!-- ========== ACTIVE NOW (Operators Working) - SMALLER STATS ========== -->
+<div class="activity-section-title">{% trans "Active Now" %} ({{ active_sessions_count }})</div>
+{% if active_sessions_detail %}
+    <!-- Max 3 items visible, rest scrollable -->
+    <div class="px-2 max-h-[280px] overflow-y-auto custom-scroll">
+        {% for item in active_sessions_detail %}
+        <div class="active-operator-card">
+            <div class="flex items-center gap-2 mb-1.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-black text-xs flex-shrink-0">
+                    {{ item.operator.full_name|slice:":1"|upper }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-white truncate">{{ item.operator.full_name }}</p>
+                    <div class="flex items-center gap-1 text-[10px] text-emerald-400">
+                        <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full pulse-dot"></span>
+                        <span class="font-bold">{% trans "Working" %}</span>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-black text-orange-400">{{ item.duration_display }}</p>
+                </div>
+            </div>
+            <div class="text-[10px] text-gray-400 space-y-0.5">
+                <p class="truncate"><span class="text-gray-500">{% trans "Job:" %}</span> <span class="text-white font-semibold">{{ item.job_number }}</span></p>
+                <p class="truncate text-[9px]">{{ item.item_name }}</p>
+                <div class="flex items-center gap-1.5 text-orange-400/80 mt-0.5">
+                    <i class="fas fa-{{ item.session.machine|yesno:'cog,briefcase' }} text-[9px]"></i>
+                    <span class="truncate text-[9px]">{{ item.machine_or_type }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state" style="padding: 16px;">
+        <i class="fas fa-pause-circle text-2xl"></i>
+        <p class="text-xs font-medium text-gray-400">{% trans "No active sessions" %}</p>
+    </div>
+{% endif %}
+
+<!-- ========== PENDING APPROVALS (Role-Based) - SMALLER SECTION ========== -->
+<div class="activity-section-title">
+    {% trans "Pending Approvals" %} ({{ total_pending_approvals }})
+    {% if user_role == 'supervisor' %}
+        <span class="ml-1 px-1.5 py-0.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded text-[9px]">SPV</span>
+    {% elif user_role == 'manager' %}
+        <span class="ml-1 px-1.5 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded text-[9px]">MGR</span>
+    {% elif user_role == 'superadmin' %}
+        <span class="ml-1 px-1.5 py-0.5 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded text-[9px]">ALL</span>
+    {% endif %}
+</div>
+
+<!-- Max 3 items visible, rest scrollable -->
+<div class="px-2 max-h-[240px] overflow-y-auto custom-scroll">
+    {% if user_role == 'supervisor' or user_role == 'superadmin' %}
+        <!-- GR Approvals (Supervisor Only) -->
+        {% if pending_gr_items %}
+            {% for gr in pending_gr_items %}
+            <a href="{% url 'supervisor:gr_approval_detail' gr.gr_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon yellow">
+                    <i class="fas fa-clipboard-check text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ gr.gr_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{{ gr.get_jenis_permintaan_display }} - {{ gr.get_total_items }} {% trans "items" %}</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded text-[8px] font-bold">GR</span>
+                        <span class="text-[9px] text-gray-500">{{ gr.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-yellow-400">{{ gr.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Job Req L1 (Supervisor Only) -->
+        {% if pending_job_req_items %}
+            {% for jr in pending_job_req_items %}
+            {% if jr.status == 'pending_supervisor' or user_role == 'superadmin' %}
+            <a href="{% url 'supervisor:job_req_approval_detail' jr.req_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon blue">
+                    <i class="fas fa-clipboard-list text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ jr.req_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{% trans "Job:" %} {{ jr.get_job_reference }} - {{ jr.get_total_items }} {% trans "items" %}</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded text-[8px] font-bold">{% trans "JOB REQ" %}</span>
+                        <span class="text-[9px] text-gray-500">{{ jr.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-blue-400">{{ jr.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Indirect Req L1 (Supervisor Only) -->
+        {% if pending_indirect_req_items %}
+            {% for ir in pending_indirect_req_items %}
+            {% if ir.status == 'pending_supervisor' or user_role == 'superadmin' %}
+            <a href="{% url 'supervisor:indirect_req_approval_detail' ir.req_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon cyan">
+                    <i class="fas fa-box-open text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ ir.req_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{{ ir.get_category_type_display }} - {{ ir.get_total_items }} {% trans "items" %}</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded text-[8px] font-bold">{% trans "INDIRECT" %}</span>
+                        <span class="text-[9px] text-gray-500">{{ ir.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-cyan-400">{{ ir.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endif %}
+    
+    {% if user_role == 'manager' or user_role == 'superadmin' %}
+        <!-- PO Approvals (Manager Only) -->
+        {% if pending_po_items %}
+            {% for po in pending_po_items %}
+            <a href="{% url 'supervisor:po_approval_detail' po.po_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon purple">
+                    <i class="fas fa-file-invoice-dollar text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ po.po_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{{ po.supplier }} - {{ po.get_total_items }} {% trans "items" %}</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded text-[8px] font-bold">PO</span>
+                        <span class="text-[9px] text-gray-500">{{ po.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-purple-400">{{ po.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Job Req L2 (Manager Only) -->
+        {% if pending_job_req_items %}
+            {% for jr in pending_job_req_items %}
+            {% if jr.status == 'pending_manager' or user_role == 'superadmin' %}
+            <a href="{% url 'supervisor:job_req_approval_detail' jr.req_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon blue">
+                    <i class="fas fa-clipboard-list text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ jr.req_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{% trans "Job:" %} {{ jr.get_job_reference }} - {{ jr.get_total_items }} {% trans "items" %} (L2)</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded text-[8px] font-bold">{% trans "JOB REQ" %}</span>
+                        <span class="text-[9px] text-gray-500">{{ jr.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-blue-400">{{ jr.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Indirect Req L2 (Manager Only) -->
+        {% if pending_indirect_req_items %}
+            {% for ir in pending_indirect_req_items %}
+            {% if ir.status == 'pending_manager' or user_role == 'superadmin' %}
+            <a href="{% url 'supervisor:indirect_req_approval_detail' ir.req_number %}" class="activity-item" style="text-decoration: none; display: flex;">
+                <div class="activity-icon cyan">
+                    <i class="fas fa-box-open text-sm"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ ir.req_number }}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{{ ir.get_category_type_display }} - {{ ir.get_total_items }} {% trans "items" %} (L2)</p>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="px-1.5 py-0.5 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded text-[8px] font-bold">{% trans "INDIRECT" %}</span>
+                        <span class="text-[9px] text-gray-500">{{ ir.created_by.full_name|truncatewords:2 }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-2">
+                    <p class="text-[10px] font-bold text-cyan-400">{{ ir.created_at|timesince }}</p>
+                    <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endif %}
+    
+    {% if not pending_gr_items and not pending_po_items and not pending_job_req_items and not pending_indirect_req_items %}
+        <div class="empty-state" style="padding: 16px;">
+            <i class="fas fa-check-circle text-emerald-400 text-2xl"></i>
+            <p class="text-xs font-medium text-gray-400">{% trans "No pending approvals" %}</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- ========== RECENT ACTIVITY WITH TABS ========== -->
+<div class="activity-section-title">{% trans "Recent Activity" %}</div>
+
+<!-- Tab Navigation -->
+<div class="px-2 mb-2" x-data="{ activeTab: 'operator' }">
+    <div class="flex gap-1 bg-dark-900/50 p-1 rounded-lg border border-white/5">
+        <!-- Operator Tab (Always visible) -->
+        <button 
+            @click="activeTab = 'operator'"
+            :class="activeTab === 'operator' ? 'bg-orange-500 text-white' : 'text-gray-400 hover:text-white'"
+            class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-all">
+            <i class="fas fa-user-hard-hat mr-1"></i>
+            {% trans "Operator" %}
+        </button>
+        
+        <!-- Maintenance & Ground Tab (Only for Manager & Superadmin) -->
+        {% if user_role == 'manager' or user_role == 'superadmin' %}
+        <button 
+            @click="activeTab = 'maintenance'"
+            :class="activeTab === 'maintenance' ? 'bg-orange-500 text-white' : 'text-gray-400 hover:text-white'"
+            class="flex-1 px-3 py-1.5 rounded-md text-xs font-bold transition-all">
+            <i class="fas fa-tools mr-1"></i>
+            {% trans "Maintenance" %}
+        </button>
+        {% endif %}
+    </div>
+    
+    <!-- Tab Content -->
+    <div class="mt-3 max-h-[280px] overflow-y-auto custom-scroll">
+        <!-- Operator Tab Content -->
+        <div x-show="activeTab === 'operator'" x-transition>
+            {% if operator_recent_activity %}
+                {% for activity in operator_recent_activity %}
+                <div class="activity-item mb-2">
+                    <div class="activity-icon {{ activity.color }}">
+                        <i class="fas {{ activity.icon }} text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-gray-200 truncate">{{ activity.title }}</p>
+                        <p class="text-[10px] text-gray-400 truncate">{{ activity.subtitle }}</p>
+                        <p class="text-[10px] text-{{ activity.color }}-400 truncate mt-0.5">{{ activity.status }}</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[9px] text-gray-500">{% trans "by" %} {{ activity.user.full_name|truncatewords:2 }}</span>
+                            <span class="text-[9px] text-gray-600">•</span>
+                            <span class="text-[9px] text-gray-500">{{ activity.machine_or_type|truncatewords:3 }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 ml-2">
+                        <p class="text-[10px] font-bold text-{{ activity.color }}-400">{{ activity.timestamp|timesince }}</p>
+                        <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                        <p class="text-[9px] text-gray-500 mt-0.5">{{ activity.duration }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="padding: 24px;">
+                    <i class="fas fa-inbox text-3xl"></i>
+                    <p class="text-xs font-medium text-gray-400">{% trans "No recent operator activity" %}</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Maintenance & Ground Tab Content (Only for Manager & Superadmin) -->
+        {% if user_role == 'manager' or user_role == 'superadmin' %}
+        <div x-show="activeTab === 'maintenance'" x-transition>
+            {% if maintenance_recent_activity %}
+                {% for activity in maintenance_recent_activity %}
+                <div class="activity-item mb-2">
+                    <div class="activity-icon {{ activity.color }}">
+                        <i class="fas {{ activity.icon }} text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-gray-200 truncate">{{ activity.title }}</p>
+                        <p class="text-[10px] text-gray-400 truncate">{{ activity.subtitle }}</p>
+                        <p class="text-[10px] text-{{ activity.color }}-400 truncate mt-0.5">{{ activity.status }}</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[9px] text-gray-500">{% trans "by" %} {{ activity.user.full_name|truncatewords:2 }}</span>
+                            <span class="text-[9px] text-gray-600">•</span>
+                            <span class="text-[9px] text-gray-500">{{ activity.report_type }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0 ml-2">
+                        <p class="text-[10px] font-bold text-{{ activity.color }}-400">{{ activity.timestamp|timesince }}</p>
+                        <p class="text-[8px] text-gray-500">{% trans "ago" %}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="padding: 24px;">
+                    <i class="fas fa-inbox text-3xl"></i>
+                    <p class="text-xs font-medium text-gray-400">{% trans "No recent maintenance activity" %}</p>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>

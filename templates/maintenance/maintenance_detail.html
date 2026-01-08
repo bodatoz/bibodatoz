@@ -1,0 +1,484 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Maintenance Detail{% endblock %}
+
+{% block page_title %}Maintenance Detail{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_history' %}">Maintenance History</a></li>
+<li class="breadcrumb-item active">Detail</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    {% if log.status == 'scheduled' %}
+    <form method="POST" action="{% url 'maintenance:maintenance_start' log.id %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-warning">
+            <i class="fas fa-play me-2"></i>Start Maintenance
+        </button>
+    </form>
+    {% elif log.status == 'in_progress' %}
+    <a href="{% url 'maintenance:maintenance_complete' log.id %}" class="btn btn-success">
+        <i class="fas fa-check me-2"></i>Complete Maintenance
+    </a>
+    {% endif %}
+    
+    {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+    <a href="{% url 'maintenance:maintenance_edit' log.id %}" class="btn btn-soft-primary">
+        <i class="fas fa-edit me-2"></i>Edit
+    </a>
+    <form method="POST" action="{% url 'maintenance:maintenance_delete' log.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this maintenance record?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-soft-danger">
+            <i class="fas fa-trash me-2"></i>Delete
+        </button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Status Banner -->
+<div class="alert alert-{% if log.status == 'completed' %}success{% elif log.status == 'in_progress' %}warning{% elif log.status == 'scheduled' %}primary{% else %}secondary{% endif %} border-0 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="avatar-sm me-3">
+                <span class="avatar-title rounded-circle bg-white bg-opacity-25">
+                    <i class="fas fa-{% if log.status == 'completed' %}check-circle{% elif log.status == 'in_progress' %}cog fa-spin{% elif log.status == 'scheduled' %}clock{% else %}info-circle{% endif %} fa-lg"></i>
+                </span>
+            </div>
+            <div>
+                <h5 class="mb-1">
+                    Status: <strong>{{ log.get_status_display }}</strong>
+                    {% if log.is_overdue %}
+                    <span class="badge bg-danger ms-2">
+                        <i class="fas fa-exclamation-triangle me-1"></i>OVERDUE
+                    </span>
+                    {% endif %}
+                </h5>
+                <p class="mb-0 font-size-13">{{ log.machine.machine_name }} - {{ log.maintenance_type.name }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left Column - Details -->
+    <div class="col-lg-8">
+        <!-- Basic Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-info-circle text-primary me-2"></i>
+                    Basic Information
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Machine</label>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-sm me-2">
+                                <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                    <i class="fas fa-cog"></i>
+                                </span>
+                            </div>
+                            <div>
+                                <div class="fw-semibold">{{ log.machine.machine_name }}</div>
+                                <small class="text-muted">{{ log.machine.machine_type }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Maintenance Type</label>
+                        <div>
+                            <span class="badge bg-{% if log.maintenance_type.category == 'preventive' %}info{% elif log.maintenance_type.category == 'breakdown' %}danger{% else %}warning{% endif %} px-3 py-2">
+                                <i class="fas fa-tag me-1"></i>
+                                {{ log.maintenance_type.name }}
+                            </span>
+                            <div class="mt-1">
+                                <small class="text-muted">Category: {{ log.maintenance_type.get_category_display }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Priority</label>
+                        <div>
+                            <span class="badge bg-{% if log.priority == 'critical' %}danger{% elif log.priority == 'high' %}warning{% elif log.priority == 'medium' %}primary{% else %}info{% endif %} px-3 py-2">
+                                {% if log.priority == 'critical' %}
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                {% elif log.priority == 'high' %}
+                                    <i class="fas fa-exclamation-circle me-1"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle me-1"></i>
+                                {% endif %}
+                                {{ log.get_priority_display }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Scheduled Date</label>
+                        <div class="fw-semibold">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>
+                            {{ log.scheduled_date|date:"d F Y, H:i" }}
+                        </div>
+                    </div>
+                </div>
+                
+                {% if log.status == 'completed' %}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Started At</label>
+                        <div class="font-size-14">
+                            <i class="fas fa-play-circle text-warning me-2"></i>
+                            {{ log.started_at|date:"d F Y, H:i" }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Completed At</label>
+                        <div class="font-size-14">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            {{ log.completed_at|date:"d F Y, H:i" }}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Duration</label>
+                        <div class="fw-semibold text-info">
+                            <i class="fas fa-hourglass-half me-2"></i>
+                            {{ log.get_duration_display }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Downtime</label>
+                        <div class="fw-semibold text-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            {{ log.downtime_minutes }} minutes
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Problem & Actions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-clipboard-list text-success me-2"></i>
+                    Problem & Actions
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-bug text-danger me-1"></i>
+                        Problem Description
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(240, 101, 72, 0.1); border: 1px solid rgba(240, 101, 72, 0.3); border-left: 4px solid var(--vz-danger);">
+                        {{ log.problem_description|linebreaks }}
+                    </div>
+                </div>
+                
+                {% if log.action_taken %}
+                <div class="mb-4">
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-tasks text-success me-1"></i>
+                        Action Taken
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(10, 179, 156, 0.1); border: 1px solid rgba(10, 179, 156, 0.3); border-left: 4px solid var(--vz-success);">
+                        {{ log.action_taken|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if log.technician_notes %}
+                <div>
+                    <label class="text-muted fw-medium mb-2 font-size-13">
+                        <i class="fas fa-sticky-note text-info me-1"></i>
+                        Technician Notes
+                    </label>
+                    <div class="p-3 rounded" style="background-color: rgba(41, 156, 219, 0.1); border: 1px solid rgba(41, 156, 219, 0.3); border-left: 4px solid var(--vz-info);">
+                        {{ log.technician_notes|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Photos -->
+        {% if log.before_photo or log.after_photo %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-camera text-primary me-2"></i>
+                    Photo Documentation
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% if log.before_photo %}
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Before Maintenance</label>
+                        <div class="position-relative">
+                            <img src="{{ log.before_photo.url }}" class="img-fluid rounded" alt="Before" style="width: 100%; height: 250px; object-fit: cover; cursor: pointer;" onclick="window.open(this.src, '_blank')">
+                            <span class="badge bg-danger position-absolute top-0 start-0 m-2">Before</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if log.after_photo %}
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">After Maintenance</label>
+                        <div class="position-relative">
+                            <img src="{{ log.after_photo.url }}" class="img-fluid rounded" alt="After" style="width: 100%; height: 250px; object-fit: cover; cursor: pointer;" onclick="window.open(this.src, '_blank')">
+                            <span class="badge bg-success position-absolute top-0 start-0 m-2">After</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Spare Parts Used -->
+        <div class="card mb-4">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-cog text-info me-2"></i>
+                    Spare Parts Used
+                </h4>
+                {% if log.status != 'completed' %}
+                <div class="flex-shrink-0">
+                    <a href="{% url 'maintenance:spare_part_add' log.id %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add Part
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if spare_parts_used %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 200px;">Part Name</th>
+                                <th style="min-width: 120px;">Part Number</th>
+                                <th style="min-width: 100px;">Quantity</th>
+                                <th style="min-width: 120px;">Unit Price</th>
+                                <th class="text-end" style="min-width: 120px;">Total</th>
+                                {% if log.status != 'completed' %}
+                                <th class="text-center" style="min-width: 80px;">Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for part in spare_parts_used %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ part.part_name }}</div>
+                                    {% if part.notes %}
+                                    <small class="text-muted">{{ part.notes|truncatewords:10 }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if part.part_number %}
+                                        <code class="text-primary">{{ part.part_number }}</code>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-secondary">
+                                        {{ part.quantity }} {{ part.unit }}
+                                    </span>
+                                </td>
+                                <td>Rp {{ part.unit_price|floatformat:0|intcomma }}</td>
+                                <td class="text-end">
+                                    <strong class="text-success">Rp {{ part.get_total_cost|floatformat:0|intcomma }}</strong>
+                                </td>
+                                {% if log.status != 'completed' %}
+                                <td class="text-center">
+                                    <form method="POST" action="{% url 'maintenance:spare_part_delete' part.id %}" 
+                                        style="display: inline;"
+                                        onsubmit="return confirm('Are you sure you want to delete this spare part?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-soft-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td colspan="{% if log.status != 'completed' %}4{% else %}4{% endif %}" class="text-end fw-semibold">Total Parts Cost:</td>
+                                <td class="text-end fw-bold text-success">Rp {{ log.parts_cost|floatformat:0|intcomma }}</td>
+                                {% if log.status != 'completed' %}<td></td>{% endif %}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="avatar-lg mx-auto mb-4">
+                        <span class="avatar-title rounded-circle bg-light text-primary">
+                            <i class="fas fa-box-open fa-3x"></i>
+                        </span>
+                    </div>
+                    <h5 class="mb-2">No Spare Parts Used</h5>
+                    <p class="text-muted mb-0">No parts were used in this maintenance</p>
+                    {% if log.status != 'completed' %}
+                    <a href="{% url 'maintenance:spare_part_add' log.id %}" class="btn btn-sm btn-primary mt-3">
+                        <i class="fas fa-plus me-2"></i>Add First Part
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column - Summary -->
+    <div class="col-lg-4">
+        <!-- Cost Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-money-bill-wave text-success me-2"></i>
+                    Cost Summary
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <span class="text-muted font-size-13">
+                        <i class="fas fa-user-tie me-1"></i>Labor Cost
+                    </span>
+                    <span class="fw-semibold">Rp {{ log.labor_cost|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <span class="text-muted font-size-13">
+                        <i class="fas fa-cog me-1"></i>Parts Cost
+                    </span>
+                    <span class="fw-semibold">Rp {{ log.parts_cost|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <span class="text-muted font-size-13">
+                        <i class="fas fa-receipt me-1"></i>Other Cost
+                    </span>
+                    <span class="fw-semibold">Rp {{ log.other_cost|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">
+                        <i class="fas fa-calculator me-1"></i>Total Cost
+                    </span>
+                    <h4 class="mb-0 text-success">Rp {{ total_cost|floatformat:0|intcomma }}</h4>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Personnel -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-users text-primary me-2"></i>
+                    Personnel
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if log.performed_by %}
+                <div class="{% if log.approved_by %}mb-4 pb-3 border-bottom{% endif %}">
+                    <label class="text-muted fw-medium mb-2 font-size-13">Performed By</label>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-sm me-2">
+                            <span class="avatar-title rounded-circle bg-success-subtle text-success">
+                                {{ log.performed_by.full_name|slice:":1"|upper }}
+                            </span>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">{{ log.performed_by.full_name }}</div>
+                            <small class="text-muted">{{ log.performed_by.get_role_display }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if log.approved_by %}
+                <div>
+                    <label class="text-muted fw-medium mb-2 font-size-13">Approved By</label>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-sm me-2">
+                            <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                                {{ log.approved_by.full_name|slice:":1"|upper }}
+                            </span>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">{{ log.approved_by.full_name }}</div>
+                            <small class="text-muted">{{ log.approved_by.get_role_display }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if not log.performed_by and not log.approved_by %}
+                <div class="text-center text-muted py-3">
+                    <i class="fas fa-users fa-2x mb-2 opacity-50"></i>
+                    <p class="mb-0 font-size-13">No personnel assigned yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Timeline -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-history text-info me-2"></i>
+                    Timeline
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="activity-timeline">
+                    <div class="activity-item">
+                        <div class="activity-dot" style="border-color: var(--vz-primary);"></div>
+                        <div>
+                            <small class="text-muted font-size-12">Created</small>
+                            <div class="fw-medium font-size-13">{{ log.created_at|date:"d M Y, H:i" }}</div>
+                            <small class="text-muted">{{ log.created_at|timesince }} ago</small>
+                        </div>
+                    </div>
+                    
+                    {% if log.started_at %}
+                    <div class="activity-item">
+                        <div class="activity-dot" style="border-color: var(--vz-warning); background-color: var(--vz-warning);"></div>
+                        <div>
+                            <small class="text-muted font-size-12">Started</small>
+                            <div class="fw-medium font-size-13">{{ log.started_at|date:"d M Y, H:i" }}</div>
+                            <small class="text-muted">{{ log.started_at|timesince }} ago</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if log.completed_at %}
+                    <div class="activity-item" style="padding-bottom: 0;">
+                        <div class="activity-dot" style="border-color: var(--vz-success); background-color: var(--vz-success);"></div>
+                        <div>
+                            <small class="text-muted font-size-12">Completed</small>
+                            <div class="fw-medium font-size-13">{{ log.completed_at|date:"d M Y, H:i" }}</div>
+                            <small class="text-muted">{{ log.completed_at|timesince }} ago</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

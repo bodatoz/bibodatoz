@@ -1,0 +1,48 @@
+<!-- templates/components/login_form_script.html -->
+<script>
+(function() {
+    'use strict';
+    
+    // Clear form when page is loaded from cache (back/forward button)
+    window.addEventListener('pageshow', function(event) {
+        // Check if page was loaded from bfcache (back-forward cache)
+        if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+            console.log('Page loaded from cache, clearing form...');
+            
+            // Clear all form inputs
+            const forms = document.querySelectorAll('form');
+            forms.forEach(function(form) {
+                form.reset();
+                
+                // Clear specific fields
+                const inputs = form.querySelectorAll('input[type="text"], input[type="password"], input[type="email"]');
+                inputs.forEach(function(input) {
+                    input.value = '';
+                });
+                
+                // Uncheck checkboxes
+                const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(function(checkbox) {
+                    checkbox.checked = false;
+                });
+            });
+        }
+    });
+    
+    // Prevent browser from caching form data
+    window.addEventListener('beforeunload', function() {
+        const forms = document.querySelectorAll('form');
+        forms.forEach(function(form) {
+            form.reset();
+        });
+    });
+    
+    // Disable autocomplete for login forms on load
+    document.addEventListener('DOMContentLoaded', function() {
+        const loginForms = document.querySelectorAll('form[action*="login"]');
+        loginForms.forEach(function(form) {
+            form.setAttribute('autocomplete', 'off');
+        });
+    });
+})();
+</script>

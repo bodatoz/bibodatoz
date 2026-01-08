@@ -1,0 +1,113 @@
+{% load i18n %}
+{% load static %}
+{% get_current_language as LANGUAGE_CODE %}
+
+<!-- ==================== MODERN LANGUAGE SELECTOR WITH FLAGS ==================== -->
+<div class="relative" x-data="{ open: false }">
+    <!-- Current Language Button -->
+    <button @click="open = !open" 
+            @click.away="open = false"
+            class="{{ button_class|default:'flex items-center gap-2 bg-white/50 hover:bg-white/80 border border-slate-200 rounded-full px-3 py-2 transition-all hover:shadow-md' }}"
+            type="button">
+        
+        <!-- Current Language Flag -->
+        {% if LANGUAGE_CODE == 'id' %}
+            <img src="{% static 'images/flags/indonesia.png' %}" 
+                 alt="Indonesia" 
+                 class="flag-icon"
+                 style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <span class="{{ label_class|default:'hidden sm:inline text-sm font-medium text-slate-700' }}">ID</span>
+        {% else %}
+            <img src="{% static 'images/flags/united-kingdom.png' %}" 
+                 alt="English" 
+                 class="flag-icon"
+                 style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <span class="{{ label_class|default:'hidden sm:inline text-sm font-medium text-slate-700' }}">EN</span>
+        {% endif %}
+        
+        <!-- Dropdown Arrow -->
+        <svg class="w-4 h-4 text-slate-500 transition-transform" 
+             :class="{'rotate-180': open}"
+             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+    </button>
+
+    <!-- Language Dropdown -->
+    <div x-show="open"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 transform scale-95"
+         x-transition:enter-end="opacity-100 transform scale-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 transform scale-100"
+         x-transition:leave-end="opacity-0 transform scale-95"
+         @click.away="open = false"
+         class="absolute {{ dropdown_position|default:'right-0' }} mt-3 w-56 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50"
+         style="display: none;">
+        
+        <div class="p-2">
+            <!-- Header -->
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide px-3 py-2">
+                {{ header_text|default:'Select Language' }}
+            </div>
+            
+            <form method="post" action="{% url 'set_language' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next|default:request.get_full_path }}">
+                
+                {% get_available_languages as languages %}
+                
+                <!-- Indonesian -->
+                <button type="submit" 
+                        name="language" 
+                        value="id"
+                        class="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-slate-50 transition-all {% if LANGUAGE_CODE == 'id' %}bg-blue-50 border-l-3 border-blue-600{% endif %}"
+                        @click="open = false">
+                    <img src="{% static 'images/flags/indonesia.png' %}" 
+                         alt="Indonesia" 
+                         class="w-7 h-7 rounded-full object-cover border-2 border-white shadow-sm">
+                    <div class="text-left flex-1">
+                        <div class="text-sm font-semibold text-slate-900">Indonesia</div>
+                        <div class="text-xs text-slate-500">Bahasa Indonesia</div>
+                    </div>
+                    {% if LANGUAGE_CODE == 'id' %}
+                        <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                        </svg>
+                    {% endif %}
+                </button>
+                
+                <!-- English -->
+                <button type="submit" 
+                        name="language" 
+                        value="en"
+                        class="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-slate-50 transition-all {% if LANGUAGE_CODE == 'en' %}bg-blue-50 border-l-3 border-blue-600{% endif %}"
+                        @click="open = false">
+                    <img src="{% static 'images/flags/united-kingdom.png' %}" 
+                         alt="English" 
+                         class="w-7 h-7 rounded-full object-cover border-2 border-white shadow-sm">
+                    <div class="text-left flex-1">
+                        <div class="text-sm font-semibold text-slate-900">English</div>
+                        <div class="text-xs text-slate-500">International</div>
+                    </div>
+                    {% if LANGUAGE_CODE == 'en' %}
+                        <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                        </svg>
+                    {% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .flag-icon {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .flag-icon:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
+    }
+</style>

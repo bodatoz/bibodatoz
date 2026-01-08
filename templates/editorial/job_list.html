@@ -1,0 +1,139 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Job List" %}{% endblock %}
+{% block page_title %}{% trans "All Jobs" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filter & Search -->
+    <div class="card p-4">
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="text" name="search" value="{{ search }}" placeholder="{% trans 'Search jobs...' %}"
+                   class="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500">
+            
+            <select name="status" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500">
+                <option value="">{% trans "All Status" %}</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            
+            <select name="priority" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500">
+                <option value="">{% trans "All Priority" %}</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if priority_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search mr-2"></i> {% trans "Search" %}
+            </button>
+        </form>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{% trans "Book Name" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Priority" %}</th>
+                        <th>{% trans "Pages" %}</th>
+                        <th>{% trans "Deadline" %}</th>
+                        <th>{% trans "Assigned To" %}</th>
+                        <th>{% trans "Progress" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in jobs %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'editorial:job_detail' job.pk %}" class="font-semibold text-teal-600 hover:text-teal-700">
+                                {{ job.book_name }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if job.status == 'planning' %}bg-gray-100 text-gray-700
+                                {% elif job.status == 'in_progress' %}bg-blue-100 text-blue-700
+                                {% elif job.status == 'review' %}bg-amber-100 text-amber-700
+                                {% else %}bg-emerald-100 text-emerald-700{% endif %}">
+                                {{ job.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge
+                                {% if job.priority == 'low' %}bg-gray-100 text-gray-700
+                                {% elif job.priority == 'medium' %}bg-blue-100 text-blue-700
+                                {% elif job.priority == 'high' %}bg-amber-100 text-amber-700
+                                {% else %}bg-rose-100 text-rose-700{% endif %}">
+                                {{ job.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>{{ job.total_pages }}</td>
+                        <td>
+                            <span class="{% if job.is_overdue %}text-rose-600 font-semibold{% endif %}">
+                                {{ job.deadline|date:"M d, Y" }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if job.assigned_to %}
+                                {{ job.assigned_to.full_name }}
+                            {% else %}
+                                <span class="text-gray-400">{% trans "Unassigned" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-teal-500 h-2 rounded-full" style="width: {{ job.get_total_progress }}%"></div>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-700">{{ job.get_total_progress }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            <a href="{% url 'editorial:job_detail' job.pk %}" class="text-teal-600 hover:text-teal-700">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-8 text-gray-400">
+                            {% trans "No jobs found" %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if jobs.has_other_pages %}
+        <div class="p-4 border-t border-gray-200 flex justify-center">
+            <div class="flex gap-2">
+                {% if jobs.has_previous %}
+                <a href="?page={{ jobs.previous_page_number }}" class="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50">
+                    {% trans "Previous" %}
+                </a>
+                {% endif %}
+                
+                <span class="px-3 py-1">
+                    {% trans "Page" %} {{ jobs.number }} {% trans "of" %} {{ jobs.paginator.num_pages }}
+                </span>
+                
+                {% if jobs.has_next %}
+                <a href="?page={{ jobs.next_page_number }}" class="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50">
+                    {% trans "Next" %}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

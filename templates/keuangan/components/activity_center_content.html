@@ -1,0 +1,280 @@
+{% load humanize %}
+
+<style>
+/* Activity Center Inline Styles */
+.activity-section { margin-bottom: 1.5rem; }
+.activity-section-header {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    padding-left: 0.5rem;
+}
+
+.activity-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(248,250,252,0.95));
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s ease;
+}
+
+.activity-card:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+    border-color: #10b981;
+}
+
+.activity-item {
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.activity-item:hover {
+    background: rgba(236, 253, 245, 0.5);
+    transform: translateX(4px);
+}
+
+.activity-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.badge-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+    border: 1px solid #a7f3d0;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: #94a3b8;
+}
+
+.empty-state i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    opacity: 0.5;
+}
+</style>
+
+<!-- SECTION 1: Quick Summary (All Roles) -->
+<div class="activity-section">
+    <div class="activity-section-header">Quick Summary</div>
+    
+    <div class="grid grid-cols-2 gap-3 mb-3">
+        <!-- Ready COGM -->
+        <div class="stat-card">
+            <div class="text-2xl font-black text-emerald-600">{{ ready_cogm_count }}</div>
+            <div class="text-xs text-emerald-700 font-semibold mt-1">Ready COGM</div>
+        </div>
+        
+        <!-- Total Pending Actions -->
+        <div class="stat-card" style="background: linear-gradient(135deg, #fef3c7, #fef9c3); border-color: #fde68a;">
+            <div class="text-2xl font-black text-amber-600">{{ total_pending_actions }}</div>
+            <div class="text-xs text-amber-700 font-semibold mt-1">Pending</div>
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 2: Pending Approvals (keuangan/superadmin only) -->
+{% if can_approve_gr %}
+<div class="activity-section">
+    <div class="activity-section-header">
+        <i class="fas fa-exclamation-circle text-amber-500 mr-1"></i>
+        Pending Your Approval
+    </div>
+    
+    {% if pending_grs or pending_pos %}
+        <!-- Pending GRs -->
+        {% for gr in pending_grs %}
+        <div class="activity-card">
+            <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="activity-icon" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
+                        <i class="fas fa-file-invoice text-blue-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">{{ gr.gr_number }}</div>
+                        <div class="text-xs text-slate-500">General Requisition</div>
+                    </div>
+                </div>
+                <span class="badge-status" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e;">
+                    Pending
+                </span>
+            </div>
+            <div class="text-xs text-slate-600">
+                <i class="fas fa-user text-slate-400 mr-1"></i> {{ gr.created_by_fullname }}
+                <span class="mx-2">•</span>
+                <i class="far fa-clock text-slate-400 mr-1"></i> {{ gr.created_at|date:"d M Y H:i" }}
+            </div>
+        </div>
+        {% endfor %}
+        
+        <!-- Pending POs -->
+        {% for po in pending_pos %}
+        <div class="activity-card">
+            <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="activity-icon" style="background: linear-gradient(135deg, #ecfdf5, #d1fae5);">
+                        <i class="fas fa-shopping-cart text-emerald-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">{{ po.po_number }}</div>
+                        <div class="text-xs text-slate-500">Purchase Order</div>
+                    </div>
+                </div>
+                <span class="badge-status" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e;">
+                    Pending
+                </span>
+            </div>
+            <div class="text-xs text-slate-600">
+                <i class="fas fa-building text-slate-400 mr-1"></i> {{ po.supplier.name }}
+                <span class="mx-2">•</span>
+                <i class="fas fa-dollar-sign text-slate-400 mr-1"></i> {{ po.get_total_amount|floatformat:0|intcomma }}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-check-circle text-emerald-400"></i>
+            <p class="text-xs">No pending approvals</p>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- SECTION 3: Ready to Process (All roles who can create PO) -->
+{% if can_create_po %}
+<div class="activity-section">
+    <div class="activity-section-header">
+        <i class="fas fa-tasks text-emerald-500 mr-1"></i>
+        Ready to Process
+    </div>
+    
+    {% if approved_grs %}
+        {% for gr in approved_grs %}
+        <div class="activity-card">
+            <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="activity-icon" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
+                        <i class="fas fa-check-circle text-emerald-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">{{ gr.gr_number }}</div>
+                        <div class="text-xs text-slate-500">Ready for PO Creation</div>
+                    </div>
+                </div>
+                <span class="badge-status" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); color: #065f46;">
+                    Approved
+                </span>
+            </div>
+            <div class="text-xs text-slate-600">
+                <i class="fas fa-boxes text-slate-400 mr-1"></i> {{ gr.get_total_items }} items
+                <span class="mx-2">•</span>
+                <i class="far fa-clock text-slate-400 mr-1"></i> {{ gr.approved_at|date:"d M Y" }}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox text-slate-400"></i>
+            <p class="text-xs">No approved GRs waiting for PO</p>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- SECTION 4: Ready COGM Jobs (All Roles) -->
+<div class="activity-section">
+    <div class="activity-section-header">
+        <i class="fas fa-calculator text-teal-500 mr-1"></i>
+        Ready for COGM Calculation
+    </div>
+    
+    {% if ready_cogm_jobs %}
+        {% for job in ready_cogm_jobs %}
+        <div class="activity-item">
+            <div class="activity-icon" style="background: linear-gradient(135deg, #ccfbf1, #99f6e4);">
+                <i class="fas fa-clipboard-check text-teal-600 text-sm"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-1">
+                    <div class="text-sm font-bold text-slate-800">{{ job.job_number }}</div>
+                    <span class="badge-status" style="background: linear-gradient(135deg, #ccfbf1, #99f6e4); color: #0f766e;">
+                        Finished
+                    </span>
+                </div>
+                <div class="text-xs text-slate-600 mb-1">{{ job.item_name|truncatewords:6 }}</div>
+                <div class="text-xs text-slate-500">
+                    <i class="fas fa-box text-slate-400 mr-1"></i> {{ job.orders|floatformat:0 }} units
+                    <span class="mx-2">•</span>
+                    <i class="far fa-calendar text-slate-400 mr-1"></i> {{ job.updated_at|date:"d M" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-clipboard text-slate-400"></i>
+            <p class="text-xs">No finished jobs pending COGM</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- SECTION 5: Recent Activity Timeline -->
+<div class="activity-section">
+    <div class="activity-section-header">
+        <i class="fas fa-history text-purple-500 mr-1"></i>
+        Recent Activity
+    </div>
+    
+    {% if recent_activities %}
+        {% for activity in recent_activities %}
+        <div class="activity-item">
+            <div class="activity-icon" style="background: {{ activity.bg_color }};">
+                <i class="{{ activity.icon }} {{ activity.icon_color }} text-sm"></i>
+            </div>
+            <div class="flex-1">
+                <div class="text-xs font-semibold text-slate-700 mb-0.5">{{ activity.title }}</div>
+                <div class="text-xs text-slate-500">
+                    {{ activity.description }}
+                    <span class="mx-2">•</span>
+                    {{ activity.timestamp|date:"d M, H:i" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-clock text-slate-400"></i>
+            <p class="text-xs">No recent activity</p>
+        </div>
+    {% endif %}
+</div>

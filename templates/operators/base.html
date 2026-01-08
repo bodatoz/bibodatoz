@@ -1,0 +1,376 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}{% trans "Operator Panel" %}{% endblock %}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            /* OPERATOR FRESH THEME (Emerald/Teal Focus) */
+            --primary: #059669;      /* Emerald 600 */
+            --primary-soft: #ecfdf5; /* Emerald 50 */
+            --text-main: #0f172a;    /* Slate 900 */
+            --text-muted: #64748b;   /* Slate 500 */
+            --bg-body: #f1f5f9;      /* Slate 100 - Sedikit lebih gelap dari admin agar kontras card lebih jelas */
+            --surface: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-muted);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- Sidebar & Mobile Nav --- */
+        #sidebar {
+            background: var(--surface);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.04);
+            border-right: 1px solid #e2e8f0;
+        }
+
+        /* Mobile Slide Logic */
+        @media (max-width: 1023px) {
+            #sidebar {
+                transform: translateX(-100%);
+                width: 17rem;
+            }
+            #sidebar.sidebar-open {
+                transform: translateX(0);
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            body.sidebar-hidden #sidebar { transform: translateX(-100%); }
+            body.sidebar-hidden .main-content { margin-left: 0 !important; }
+            body:not(.sidebar-hidden) .main-content { margin-left: 17rem; }
+        }
+
+        /* --- Navigation Links Styling --- */
+        .nav-link {
+            position: relative;
+            transition: all 0.2s ease;
+            color: #475569;
+            border-radius: 0.75rem; /* Rounded modern */
+            margin-bottom: 0.25rem;
+        }
+
+        .nav-link:hover {
+            background: #f8fafc;
+            color: var(--primary);
+            transform: translateX(3px);
+        }
+
+        .active-nav {
+            background: var(--primary-soft) !important;
+            color: var(--primary) !important;
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(5, 150, 105, 0.05);
+        }
+
+        .active-nav::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 20px;
+            width: 4px;
+            background: var(--primary);
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* Section Title */
+        .nav-section {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #94a3b8;
+            font-weight: 700;
+            margin: 1.5rem 0 0.5rem 1rem;
+        }
+
+        /* --- Main Content Layout --- */
+        .main-content {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Mobile Overlay --- */
+        #overlay {
+            transition: opacity 0.3s ease;
+        }
+
+        /* --- Custom Scrollbar --- */
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <div id="toast-container" class="fixed top-4 right-0 left-0 sm:left-auto sm:right-4 z-[100] flex flex-col items-center sm:items-end gap-2 px-4 pointer-events-none">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="custom-toast pointer-events-auto transform transition-all duration-300 ease-out opacity-0 translate-y-[-1rem] bg-white border shadow-lg rounded-xl p-4 w-full max-w-xs flex items-start gap-3
+                {% if message.tags == 'success' %} border-emerald-100 shadow-emerald-100 {% elif message.tags == 'error' %} border-rose-100 shadow-rose-100 {% else %} border-blue-100 shadow-blue-100 {% endif %}">
+                
+                <div class="flex-shrink-0 mt-0.5">
+                    {% if message.tags == 'success' %}
+                        <i class="fas fa-check-circle text-emerald-500 text-lg"></i>
+                    {% elif message.tags == 'error' %}
+                        <i class="fas fa-times-circle text-rose-500 text-lg"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle text-blue-500 text-lg"></i>
+                    {% endif %}
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-slate-800">
+                        {% if message.tags == 'success' %}{% trans "Success" %}{% elif message.tags == 'error' %}{% trans "Failed" %}{% else %}{% trans "Info" %}{% endif %}
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5 leading-snug">{{ message }}</p>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div id="overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 opacity-0 pointer-events-none lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-[17rem] flex flex-col bg-white">
+        <div class="h-16 flex items-center px-6 border-b border-slate-100 flex-shrink-0 bg-white">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-lg flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <i class="fas fa-hard-hat text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-800 tracking-tight leading-none">ManuTrack</h1>
+                    <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded tracking-wider">{% trans "OPERATOR" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 py-4 border-b border-slate-50">
+            <div class="bg-gradient-to-r from-slate-50 to-white border border-slate-100 rounded-xl p-3 flex items-center gap-3">
+                <div class="relative">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow-sm">
+                    {% else %}
+                        <div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-xs text-slate-600 font-bold border border-slate-200">
+                            {{ request.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-sm font-bold text-slate-700 truncate">{{ request.user.full_name }}</p>
+                    <p class="text-[10px] text-slate-400 font-medium uppercase tracking-wide">{% trans "Production Unit" %}</p>
+                </div>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto custom-scroll px-3 py-2">
+            {% with url_name=request.resolver_match.url_name %}
+
+            <div class="nav-section">{% trans "Main Menu" %}</div>
+            
+            <a href="{% url 'operators:dashboard' %}" 
+               class="nav-link flex items-center px-3 py-2.5 text-sm font-medium {% if url_name == 'dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-layer-group w-6 text-center mr-2 {% if url_name == 'dashboard' %}text-emerald-600{% else %}text-slate-400{% endif %}"></i>
+                {% trans "Dashboard" %}
+            </a>
+            
+            <!-- ✅ NEW: Profile Menu -->
+            <a href="{% url 'operators:profile_view' %}" 
+            class="nav-link flex items-center px-3 py-2.5 text-sm font-medium {% if url_name == 'profile_view' or url_name == 'profile_edit' %}active-nav{% endif %}">
+                <i class="fas fa-user-circle w-6 text-center mr-2 {% if url_name == 'profile_view' or url_name == 'profile_edit' %}text-emerald-600{% else %}text-slate-400{% endif %}"></i>
+                {% trans "My Profile" %}
+            </a>
+
+            <div class="nav-section">{% trans "Report & Archives" %}</div>
+
+            <!-- ✅ NEW MENU -->
+            <a href="{% url 'operators:manual_report_form' %}" 
+            class="nav-link flex items-center px-3 py-2.5 text-sm font-medium {% if url_name == 'manual_report_form' %}active-nav{% endif %}">
+                <i class="fas fa-edit w-6 text-center mr-2 {% if url_name == 'manual_report_form' %}text-emerald-600{% else %}text-slate-400{% endif %}"></i>
+                {% trans "Manual Report" %}
+            </a>
+
+            <a href="{% url 'operators:history_reports' %}" 
+               class="nav-link flex items-center px-3 py-2.5 text-sm font-medium {% if url_name == 'history_reports' or url_name == 'report_detail' %}active-nav{% endif %}">
+                <i class="fas fa-clipboard-list w-6 text-center mr-2 {% if url_name == 'history_reports' %}text-emerald-600{% else %}text-slate-400{% endif %}"></i>
+                {% trans "Report History" %}
+            </a>
+            
+            {% endwith %}
+        </nav>
+
+        <div class="p-4 border-t border-slate-100">
+            <a href="{% url 'accounts:logout' %}" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors text-sm font-bold">
+                <i class="fas fa-power-off"></i>
+                <span>{% trans "Sign Out" %}</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header class="h-16 sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 shadow-sm">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 text-slate-600 hover:text-emerald-600 rounded-lg active:bg-slate-100">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                
+                <button onclick="toggleSidebarDesktop()" class="hidden lg:flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-slate-50 transition-colors">
+                    <i class="fas fa-outdent"></i>
+                </button>
+
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">{% block page_title %}{% trans "Operator Panel" %}{% endblock %}</h1>
+                    <p class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">{% now "l, d F Y" %}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                {% include 'components/language_selector.html' with container_class='inline-flex items-center gap-2 bg-dark-800/80 backdrop-blur border border-white/10 rounded-lg px-3 py-1.5' select_class='bg-transparent text-sm font-semibold text-white focus:outline-none focus:ring-0 px-1 cursor-pointer' label_class='text-xs font-semibold uppercase tracking-wide text-gray-400' icon_class='text-gray-400' %}
+                
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" class="flex items-center gap-2 focus:outline-none">
+                        {% if request.user.avatar %}
+                            <img src="{{ request.user.avatar.url }}" class="w-8 h-8 rounded-full object-cover border border-slate-200">
+                        {% else %}
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold border border-emerald-200">
+                                {{ request.user.full_name|slice:":1"|upper }}
+                            </div>
+                        {% endif %}
+                        <i class="fas fa-chevron-down text-[10px] text-slate-400 hidden sm:block"></i>
+                    </button>
+
+                    <div x-show="open" @click.away="open = false" 
+                        class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 py-1 z-50 transform origin-top-right transition-all"
+                        style="display: none;">
+                        <div class="px-4 py-2 border-b border-slate-50">
+                            <p class="text-sm font-bold text-slate-800 truncate">{{ request.user.full_name }}</p>
+                        </div>
+                        <!-- ✅ UPDATE: Tambah link ke profile -->
+                        <a href="{% url 'operators:profile_view' %}" class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600">
+                            <i class="fas fa-user-circle w-5 opacity-70"></i> {% trans "My Profile" %}
+                        </a>
+                        <a href="{% url 'operators:profile_edit' %}" class="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600">
+                            <i class="fas fa-user-cog w-5 opacity-70"></i> {% trans "Edit Profile" %}
+                        </a>
+                        <a href="{% url 'accounts:logout' %}" class="block px-4 py-2 text-sm text-rose-600 hover:bg-rose-50">
+                            <i class="fas fa-sign-out-alt w-5 opacity-70"></i> {% trans "Logout" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:p-6">
+            <div class="mx-auto max-w-7xl">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+        
+        <footer class="p-4 text-center">
+            <p class="text-[10px] text-slate-400 font-medium">&copy; {% now "Y" %} ManuTrack System</p>
+        </footer>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script>
+        // --- 1. Sidebar Logic (Mobile & Desktop) ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            
+            sidebar.classList.toggle('sidebar-open');
+            
+            if (sidebar.classList.contains('sidebar-open')) {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function toggleSidebarDesktop() {
+            document.body.classList.toggle('sidebar-hidden');
+            const icon = document.querySelector('button[onclick="toggleSidebarDesktop()"] i');
+            if(icon) {
+                if(icon.classList.contains('fa-outdent')) {
+                    icon.classList.remove('fa-outdent');
+                    icon.classList.add('fa-indent');
+                } else {
+                    icon.classList.remove('fa-indent');
+                    icon.classList.add('fa-outdent');
+                }
+            }
+        }
+
+        // Auto hide sidebar on mobile when link clicked
+        document.querySelectorAll('#sidebar .nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Resize reset
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('overlay');
+                if(sidebar) sidebar.classList.remove('sidebar-open');
+                if(overlay) overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        });
+
+        // --- 2. Toast Animation Logic ---
+        document.addEventListener("DOMContentLoaded", function() {
+            const toasts = document.querySelectorAll('.custom-toast');
+            toasts.forEach((toast, index) => {
+                // Slide Down & Fade In
+                setTimeout(() => {
+                    toast.classList.remove('opacity-0', 'translate-y-[-1rem]');
+                }, 100 + (index * 150));
+
+                // Auto Dismiss after 4s
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-[-1rem]');
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            });
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button.html' %}
+    {% include 'chat/chat_panel.html' %}
+</body>
+</html>

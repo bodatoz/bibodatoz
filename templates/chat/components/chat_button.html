@@ -1,0 +1,67 @@
+<!-- Chat Button (Fixed Bottom Right) -->
+<div x-data="chatButton" class="fixed bottom-6 right-6 z-50">
+    <button 
+        @click="toggleChat()"
+        class="relative w-14 h-14 bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 group">
+        
+        <!-- Icon -->
+        <i class="fas fa-comments text-white text-xl group-hover:scale-110 transition-transform"></i>
+        
+        <!-- Unread Badge -->
+        <span 
+            x-show="unreadCount > 0"
+            x-text="unreadCount > 99 ? '99+' : unreadCount"
+            class="absolute -top-1 -right-1 min-w-[20px] h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1.5 border-2 border-dark-950 animate-pulse">
+        </span>
+        
+        <!-- Pulse Ring -->
+        <span 
+            x-show="unreadCount > 0"
+            class="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-30">
+        </span>
+    </button>
+</div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('chatButton', () => ({
+        unreadCount: 0,
+        pollInterval: null,
+        
+        init() {
+            this.loadUnreadCount();
+            this.startPolling();
+        },
+        
+        toggleChat() {
+            const event = new CustomEvent('toggle-chat');
+            window.dispatchEvent(event);
+        },
+        
+        async loadUnreadCount() {
+            try {
+                const response = await fetch('/chat/unread-count/');
+                const data = await response.json();
+                if (data.success) {
+                    this.unreadCount = data.total_unread;
+                }
+            } catch (error) {
+                console.error('Error loading unread count:', error);
+            }
+        },
+        
+        startPolling() {
+            // Poll every 5 seconds
+            this.pollInterval = setInterval(() => {
+                this.loadUnreadCount();
+            }, 5000);
+        },
+        
+        destroy() {
+            if (this.pollInterval) {
+                clearInterval(this.pollInterval);
+            }
+        }
+    }));
+});
+</script>

@@ -1,0 +1,315 @@
+{% extends 'maintenance/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Create{% endif %} Maintenance Log{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Create New{% endif %} Maintenance Log{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_history' %}">Maintenance History</a></li>
+{% if is_edit %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_detail' log.id %}">Detail</a></li>
+<li class="breadcrumb-item active">Edit</li>
+{% else %}
+<li class="breadcrumb-item active">Create New</li>
+{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% if is_edit %}{% url 'maintenance:maintenance_detail' log.id %}{% else %}{% url 'maintenance:maintenance_history' %}{% endif %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-wrench text-primary me-2"></i>
+                    {% if is_edit %}Edit Maintenance Log{% else %}Create Maintenance Log{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:
+                    </h5>
+                    <ul class="mb-0">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+                
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-info-circle text-primary me-2"></i>
+                            Basic Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Machine -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Machine <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.machine class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Select the machine requiring maintenance
+                                </small>
+                            </div>
+                            
+                            <!-- Maintenance Type -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Maintenance Type <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.maintenance_type class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Type of maintenance to be performed
+                                </small>
+                            </div>
+                            
+                            <!-- Scheduled Date -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Scheduled Date <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.scheduled_date class="form-control" type="datetime-local" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    When the maintenance should be performed
+                                </small>
+                            </div>
+                            
+                            <!-- Priority -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Priority <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.priority class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Urgency level of this maintenance
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Problem & Actions -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-clipboard-list text-success me-2"></i>
+                            Problem & Actions
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Problem Description -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    Problem Description <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.problem_description class="form-control" rows="4" placeholder="Describe the problem or reason for maintenance..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Detailed description of the issue or maintenance reason
+                                </small>
+                            </div>
+                            
+                            <!-- Action Taken -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-tasks text-info me-1"></i>
+                                    Action Taken (Optional)
+                                </label>
+                                {% render_field form.action_taken class="form-control" rows="3" placeholder="Describe actions taken to resolve the issue..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Will be filled during maintenance completion
+                                </small>
+                            </div>
+                            
+                            <!-- Technician Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-sticky-note text-warning me-1"></i>
+                                    Technician Notes (Optional)
+                                </label>
+                                {% render_field form.technician_notes class="form-control" rows="3" placeholder="Additional notes or observations..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Any additional important information
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Cost Information -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-money-bill-wave text-success me-2"></i>
+                            Cost Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Labor Cost (Rp)</label>
+                                {% render_field form.labor_cost class="form-control" placeholder="0" %}
+                                <small class="form-text text-muted">Labor/technician cost</small>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Parts Cost (Rp)</label>
+                                {% render_field form.parts_cost class="form-control" placeholder="0" %}
+                                <small class="form-text text-muted">Spare parts cost</small>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Other Cost (Rp)</label>
+                                {% render_field form.other_cost class="form-control" placeholder="0" %}
+                                <small class="form-text text-muted">Additional expenses</small>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3 mb-0" style="background-color: rgba(41, 156, 219, 0.1); border-color: rgba(41, 156, 219, 0.3);">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <small>Cost information can be updated later during or after maintenance completion</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Photo Attachments -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-camera text-info me-2"></i>
+                            Photo Documentation
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-camera me-1"></i>
+                                    Before Photo
+                                </label>
+                                <div class="input-group">
+                                    {% render_field form.before_photo class="form-control" %}
+                                </div>
+                                {% if is_edit and log.before_photo %}
+                                <div class="mt-2">
+                                    <img src="{{ log.before_photo.url }}" class="img-thumbnail" style="max-height: 100px;">
+                                    <small class="d-block text-muted mt-1">Current photo</small>
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">
+                                    Photo before maintenance starts
+                                </small>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-camera me-1"></i>
+                                    After Photo
+                                </label>
+                                <div class="input-group">
+                                    {% render_field form.after_photo class="form-control" %}
+                                </div>
+                                {% if is_edit and log.after_photo %}
+                                <div class="mt-2">
+                                    <img src="{{ log.after_photo.url }}" class="img-thumbnail" style="max-height: 100px;">
+                                    <small class="d-block text-muted mt-1">Current photo</small>
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">
+                                    Photo after maintenance completion
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% if is_edit %}Update{% else %}Create{% endif %} Maintenance Log
+                        </button>
+                        <a href="{% if is_edit %}{% url 'maintenance:maintenance_detail' log.id %}{% else %}{% url 'maintenance:maintenance_history' %}{% endif %}" class="btn btn-light">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        {% if is_edit %}
+                        <button type="reset" class="btn btn-secondary ms-auto">
+                            <i class="fas fa-undo me-2"></i>Reset Changes
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-question-circle text-info me-2"></i>
+                    Maintenance Log Guidelines
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li class="mb-2">
+                        <strong>Machine Selection:</strong> Choose the specific machine requiring maintenance
+                    </li>
+                    <li class="mb-2">
+                        <strong>Maintenance Type:</strong> Select appropriate type (Preventive, Corrective, or Breakdown)
+                    </li>
+                    <li class="mb-2">
+                        <strong>Priority Levels:</strong> Critical (immediate), High (within 24h), Medium (within week), Low (scheduled)
+                    </li>
+                    <li class="mb-2">
+                        <strong>Documentation:</strong> Provide detailed problem description for future reference
+                    </li>
+                    <li>
+                        <strong>Photos:</strong> Before/after photos help track maintenance effectiveness
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-calculate total cost (optional feature)
+    const laborCost = document.querySelector('input[name="labor_cost"]');
+    const partsCost = document.querySelector('input[name="parts_cost"]');
+    const otherCost = document.querySelector('input[name="other_cost"]');
+    
+    function formatRupiah(value) {
+        return new Intl.NumberFormat('id-ID').format(value);
+    }
+    
+    // Set default values to 0 if empty
+    [laborCost, partsCost, otherCost].forEach(input => {
+        if (input) {
+            if (!input.value) {
+                input.value = '0';
+            }
+        }
+    });
+</script>
+{% endblock %}

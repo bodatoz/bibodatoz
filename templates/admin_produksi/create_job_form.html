@@ -1,0 +1,531 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Create Job for {{ product.name }} - Admin Produksi{% endblock %}
+{% block page_title %}Create Job - {{ product.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Product Category Colors */
+    .cat-book { --color: #60a5fa; --bg: rgba(59,130,246,0.1); --border: rgba(59,130,246,0.3); }
+    .cat-brochure { --color: #34d399; --bg: rgba(16,185,129,0.1); --border: rgba(16,185,129,0.3); }
+    .cat-banner { --color: #a78bfa; --bg: rgba(168,85,247,0.1); --border: rgba(168,85,247,0.3); }
+    .cat-sticker { --color: #fb923c; --bg: rgba(249,115,22,0.1); --border: rgba(249,115,22,0.3); }
+    
+    .product-badge-inline {
+        background: var(--bg);
+        color: var(--color);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(8px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.125rem 0.625rem;
+        border-radius: 0.375rem;
+        font-size: 0.625rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    @keyframes fade-in-down {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-fade-in-down {
+        animation: fade-in-down 0.3s ease-out;
+    }
+
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+        transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: var(--text-muted);
+    }
+
+    .glass-input:disabled,
+    .glass-input:read-only {
+        background: rgba(71, 85, 105, 0.2);
+        color: rgba(148, 163, 184, 0.8);
+        cursor: not-allowed;
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .section-number {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.625rem;
+        font-weight: 700;
+    }
+
+    .alert-box {
+        backdrop-filter: blur(12px);
+        border: 1px solid;
+    }
+
+    details summary {
+        list-style: none;
+    }
+    details summary::-webkit-details-marker {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:create_jobs' %}" class="inline-flex items-center text-slate-400 hover:text-cyan-400 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Create Jobs
+        </a>
+    </div>
+
+    <!-- Header -->
+    <div class="glass-card rounded-2xl p-6">
+        <h2 class="text-2xl font-bold text-slate-100 mb-2 flex items-center gap-2">
+            <i class="fas fa-folder-plus" style="color: #0ea5a4;"></i>
+            Create Job for <span style="color: #0ea5a4;">{{ product.name }}</span>
+        </h2>
+        
+        <!-- Auto-fill Alert -->
+        {% if selected_supervisor_job %}
+        <div class="mt-4 alert-box p-4 rounded-xl flex items-start gap-3 animate-fade-in-down
+            {% if selected_supervisor_job.product_category == 'book' %}cat-book
+            {% elif selected_supervisor_job.product_category == 'brochure' %}cat-brochure
+            {% elif selected_supervisor_job.product_category == 'banner' %}cat-banner
+            {% else %}cat-sticker{% endif %}"
+            style="background: var(--bg); border-color: var(--border);">
+            <div class="p-2 rounded-full" style="background: rgba(0,0,0,0.1); color: var(--color);">
+                <i class="fas fa-magic text-sm"></i>
+            </div>
+            <div>
+                <p class="font-bold text-sm mb-2 flex items-center gap-2" style="color: var(--color);">
+                    <span>Auto-filling form from Supervisor Request</span>
+                    {% if selected_supervisor_job.product_category == 'book' %}
+                        <span class="product-badge-inline cat-book">
+                            <i class="fas fa-book"></i> Book
+                        </span>
+                    {% elif selected_supervisor_job.product_category == 'brochure' %}
+                        <span class="product-badge-inline cat-brochure">
+                            <i class="fas fa-file-alt"></i> Brochure
+                        </span>
+                    {% elif selected_supervisor_job.product_category == 'banner' %}
+                        <span class="product-badge-inline cat-banner">
+                            <i class="fas fa-flag"></i> Banner
+                        </span>
+                    {% endif %}
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm" style="color: var(--color);">
+                    <div>
+                        <strong>Job Number:</strong> 
+                        <span class="font-mono px-2 py-0.5 rounded border" style="background: rgba(0,0,0,0.2); border-color: var(--border);">{{ selected_supervisor_job.job_number }}</span>
+                    </div>
+                    <div>
+                        <strong>Product:</strong> {{ selected_supervisor_job.product_name|truncatewords:5 }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-slate-400 text-sm">Fill in the form below to create a new production job manually</p>
+        {% endif %}
+    </div>
+
+    <!-- Pending Supervisor Jobs Selector -->
+    {% if pending_supervisor_jobs %}
+    <details class="group glass-card rounded-2xl overflow-hidden" style="border-color: rgba(245, 158, 11, 0.2);" {% if not selected_supervisor_job %}open{% endif %}>
+        <summary class="px-6 py-4 cursor-pointer hover:bg-white/5 transition flex items-center justify-between select-none" style="background: rgba(245, 158, 11, 0.08);">
+            <div class="flex items-center gap-3">
+                <div class="p-1.5 rounded-lg" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <span class="font-bold text-slate-100">
+                    Pending Supervisor Jobs
+                    <span class="ml-2 px-2.5 py-0.5 text-xs rounded-full shadow-sm" style="background: #f59e0b; color: white;">{{ pending_supervisor_jobs.count }}</span>
+                </span>
+            </div>
+            <i class="fas fa-chevron-down text-slate-500 transition-transform group-open:rotate-180"></i>
+        </summary>
+        
+        <div class="p-0" style="border-top: 1px solid rgba(245, 158, 11, 0.15);">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead style="background: rgba(30, 41, 59, 0.4); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                        <tr class="text-slate-400 font-semibold">
+                            <th class="py-3 px-6">Type</th>
+                            <th class="py-3 px-6">Job Number</th>
+                            <th class="py-3 px-6">Product Name</th>
+                            <th class="py-3 px-6">Specs</th>
+                            <th class="py-3 px-6 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody style="border-color: rgba(255, 255, 255, 0.03);">
+                        {% for job in pending_supervisor_jobs %}
+                        <tr class="hover:bg-white/5 transition-colors"
+                            style="border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+                            {% if job.product_category == 'book' %}--color: #60a5fa; --bg: rgba(59,130,246,0.1); --border: rgba(59,130,246,0.3);
+                            {% elif job.product_category == 'brochure' %}--color: #34d399; --bg: rgba(16,185,129,0.1); --border: rgba(16,185,129,0.3);
+                            {% elif job.product_category == 'banner' %}--color: #a78bfa; --bg: rgba(168,85,247,0.1); --border: rgba(168,85,247,0.3);
+                            {% else %}--color: #fb923c; --bg: rgba(249,115,22,0.1); --border: rgba(249,115,22,0.3);{% endif %}">
+                            
+                            <td class="py-3 px-6">
+                                {% if job.product_category == 'book' %}
+                                    <span class="product-badge-inline" style="background: var(--bg); color: var(--color); border-color: var(--border);">
+                                        <i class="fas fa-book"></i> Book
+                                    </span>
+                                {% elif job.product_category == 'brochure' %}
+                                    <span class="product-badge-inline" style="background: var(--bg); color: var(--color); border-color: var(--border);">
+                                        <i class="fas fa-file-alt"></i> Brochure
+                                    </span>
+                                {% elif job.product_category == 'banner' %}
+                                    <span class="product-badge-inline" style="background: var(--bg); color: var(--color); border-color: var(--border);">
+                                        <i class="fas fa-flag"></i> Banner
+                                    </span>
+                                {% else %}
+                                    <span class="product-badge-inline" style="background: var(--bg); color: var(--color); border-color: var(--border);">
+                                        <i class="fas fa-sticky-note"></i> Sticker
+                                    </span>
+                                {% endif %}
+                            </td>
+                            
+                            <td class="py-3 px-6">
+                                <p class="font-bold text-slate-100">{{ job.job_number }}</p>
+                                <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(71, 85, 105, 0.3); color: rgba(203, 213, 225, 0.7);">
+                                    {{ job.product_type|default:"N/A" }}
+                                </span>
+                            </td>
+                            
+                            <td class="py-3 px-6">
+                                <p class="font-medium text-slate-200 line-clamp-1" title="{{ job.product_name }}">
+                                    {{ job.product_name }}
+                                </p>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    Size: {{ job.product_size|default:"N/A" }}
+                                </p>
+                            </td>
+                            
+                            <td class="py-3 px-6 text-slate-400">
+                                <div class="flex flex-col text-xs gap-1">
+                                    {% if job.product_category == 'book' %}
+                                        {% if job.total_pages %}
+                                        <span><i class="fas fa-file w-4" style="color: #60a5fa;"></i> {{ job.total_pages }} pages</span>
+                                        {% endif %}
+                                        {% if job.signature_count %}
+                                        <span><i class="fas fa-layer-group w-4" style="color: #818cf8;"></i> {{ job.signature_count }} sig</span>
+                                        {% endif %}
+                                    {% elif job.product_category == 'brochure' %}
+                                        {% if job.plano_capacity %}
+                                        <span><i class="fas fa-th w-4" style="color: #34d399;"></i> {{ job.plano_capacity }}/plano</span>
+                                        {% endif %}
+                                    {% endif %}
+                                    <span><i class="fas fa-copy w-4"></i> {{ job.total_order|intcomma }} Order</span>
+                                    <span><i class="fas fa-industry w-4"></i> {{ job.oplagh|intcomma }} Oplagh</span>
+                                </div>
+                            </td>
+                            
+                            <td class="py-3 px-6 text-right">
+                                <a href="?from_supervisor={{ job.job_number }}"
+                                   class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg transition shadow-sm"
+                                   style="border: 2px solid var(--border); color: var(--color); background: var(--bg);">
+                                    <i class="fas fa-check mr-1.5"></i> Use Data
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+    {% endif %}
+
+    <!-- Job Creation Form -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="font-bold text-slate-100">New Job Details</h3>
+        </div>
+
+        <form method="POST" action="{% url 'admin_produksi:create_job_form' product.id %}" id="jobForm" class="p-8">
+            {% csrf_token %}
+            
+            {% if selected_supervisor_job %}
+            <input type="hidden" name="from_supervisor_job" value="{{ selected_supervisor_job.job_number }}">
+            {% endif %}
+            
+            <!-- Section 1: Standard Information -->
+            <div class="mb-8">
+                <h4 class="text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: rgba(148, 163, 184, 0.8);">
+                    <span class="section-number" style="background: rgba(14, 165, 164, 0.15); color: #0ea5a4;">1</span>
+                    Standard Information
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Job Number -->
+                    <div>
+                        <label for="job_number" class="block text-sm font-bold text-slate-200 mb-2">
+                            Job Number <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="text" name="job_number" id="job_number" required
+                               value="{% if selected_supervisor_job %}{{ selected_supervisor_job.job_number }}{% endif %}"
+                               {% if selected_supervisor_job %}readonly{% endif %}
+                               class="glass-input w-full px-4 py-2.5 rounded-xl font-mono"
+                               placeholder="e.g., JOB-2025-001">
+                    </div>
+
+                    <!-- Item Name -->
+                    <div>
+                        <label for="item_name" class="block text-sm font-bold text-slate-200 mb-2">
+                            Item Name / Nama Barang <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="text" name="item_name" id="item_name" required
+                               value="{% if selected_supervisor_job %}{{ selected_supervisor_job.product_name }}{% endif %}"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl"
+                               placeholder="e.g., Company Profile Brochure 2025">
+                    </div>
+
+                    <!-- Period Type -->
+                    <div>
+                        <label for="period_type" class="block text-sm font-bold text-slate-200 mb-2">
+                            Period Type / Tipe Periode <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <select name="period_type" id="period_type" required
+                                    class="glass-select w-full px-4 py-2.5 rounded-xl appearance-none cursor-pointer">
+                                <option value="">-- Select Period Type --</option>
+                                <option value="periodik">Periodik</option>
+                                <option value="non_periodik" selected>Non Periodik</option>
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                            <i class="fas fa-info-circle"></i> Pilih apakah produksi ini bersifat periodik atau non-periodik
+                        </p>
+                    </div>
+
+                    <!-- Orders -->
+                    <div>
+                        <label for="orders" class="block text-sm font-bold text-slate-200 mb-2">
+                            Orders (Qty) <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="number" name="orders" id="orders" required min="1"
+                               value="{% if selected_supervisor_job %}{{ selected_supervisor_job.total_order }}{% endif %}"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl"
+                               placeholder="0">
+                    </div>
+
+                    <!-- Oplagh -->
+                    <div>
+                        <label for="oplagh" class="block text-sm font-bold text-slate-200 mb-2">
+                            Oplagh
+                            <span class="text-xs text-slate-500 font-normal ml-1">(Optional)</span>
+                        </label>
+                        <input type="number" name="oplagh" id="oplagh" min="1"
+                               value="{% if selected_supervisor_job %}{{ selected_supervisor_job.oplagh }}{% endif %}"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl"
+                               placeholder="0">
+                    </div>
+
+                    <!-- Deadline -->
+                    <div>
+                        <label for="deadline" class="block text-sm font-bold text-slate-200 mb-2">
+                            Deadline
+                            <span class="text-xs text-slate-500 font-normal ml-1">(Optional)</span>
+                        </label>
+                        <input type="date" name="deadline" id="deadline"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Product Specifications -->
+            {% if product_fields %}
+            <div class="pt-6" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                <h4 class="text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2" style="color: rgba(148, 163, 184, 0.8);">
+                    <span class="section-number" style="background: rgba(168, 85, 247, 0.15); color: #a78bfa;">2</span>
+                    Product Specifications
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {% for field in product_fields %}
+                    <div class="{% if field.field_type == 'textarea' %}md:col-span-2{% endif %}">
+                        <label for="dynamic_{{ field.field_name }}" class="block text-sm font-bold text-slate-200 mb-2">
+                            {{ field.field_label }}
+                            {% if field.is_required %}<span class="text-rose-400">*</span>{% endif %}
+                        </label>
+                        
+                        {% if field.field_type == 'text' %}
+                            <input type="text" name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}"
+                                   {% if field.is_required %}required{% endif %}
+                                   class="glass-input w-full px-4 py-2.5 rounded-xl">
+                        
+                        {% elif field.field_type == 'textarea' %}
+                            <textarea name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}" rows="3"
+                                      {% if field.is_required %}required{% endif %}
+                                      class="glass-input w-full px-4 py-2.5 rounded-xl resize-none"></textarea>
+                        
+                        {% elif field.field_type == 'integer' or field.field_type == 'decimal' %}
+                            <input type="number" step="{% if field.field_type == 'decimal' %}0.01{% else %}1{% endif %}"
+                                   name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}"
+                                   {% if field.is_required %}required{% endif %}
+                                   class="glass-input w-full px-4 py-2.5 rounded-xl">
+                        
+                        {% elif field.field_type == 'boolean' %}
+                            <select name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}"
+                                    {% if field.is_required %}required{% endif %}
+                                    class="glass-select w-full px-4 py-2.5 rounded-xl appearance-none cursor-pointer">
+                                <option value="">Select...</option>
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        
+                        {% elif field.field_type == 'choice' %}
+                            <div class="relative">
+                                <select name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}"
+                                        {% if field.is_required %}required{% endif %}
+                                        class="glass-select w-full px-4 py-2.5 rounded-xl appearance-none cursor-pointer">
+                                    <option value="">Select {{ field.field_label }}</option>
+                                    {% for choice in field.get_choices_list %}
+                                        <option value="{{ choice }}">{{ choice }}</option>
+                                    {% endfor %}
+                                </select>
+                                <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                            </div>
+                        
+                        {% elif field.field_type == 'date' %}
+                            <input type="date" name="dynamic_{{ field.field_name }}" id="dynamic_{{ field.field_name }}"
+                                   {% if field.is_required %}required{% endif %}
+                                   class="glass-input w-full px-4 py-2.5 rounded-xl">
+                        {% endif %}
+                        
+                        {% if field.help_text %}
+                            <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                                <i class="fas fa-info-circle"></i> {{ field.help_text }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Form Actions -->
+            <div class="mt-8 flex justify-end gap-4">
+                <a href="{% url 'admin_produksi:create_jobs' %}" class="btn-secondary px-6 py-3 font-bold rounded-xl transition">
+                    Cancel
+                </a>
+                <button type="submit" class="btn-primary px-8 py-3 text-white font-bold rounded-xl flex items-center gap-2">
+                    <i class="fas fa-check-circle"></i>
+                    Create Job
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Recent Jobs List -->
+    {% if jobs %}
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="font-bold text-slate-100">Recent Jobs for {{ product.name }}</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead style="background: rgba(30, 41, 59, 0.4); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <tr class="text-slate-400">
+                        <th class="px-6 py-3 font-semibold">Job Number</th>
+                        <th class="px-6 py-3 font-semibold">Item Name</th>
+                        <th class="px-6 py-3 font-semibold">Orders</th>
+                        <th class="px-6 py-3 font-semibold">Status</th>
+                        <th class="px-6 py-3 font-semibold">Date</th>
+                    </tr>
+                </thead>
+                <tbody class="text-slate-300">
+                    {% for job in jobs|slice:":5" %}
+                    <tr class="hover:bg-white/5 transition" style="border-bottom: 1px solid rgba(255, 255, 255, 0.03);">
+                        <td class="px-6 py-3 font-mono font-medium" style="color: #0ea5a4;">{{ job.job_number }}</td>
+                        <td class="px-6 py-3 font-medium text-slate-200">{{ job.item_name }}</td>
+                        <td class="px-6 py-3">{{ job.orders|intcomma }}</td>
+                        <td class="px-6 py-3">
+                            <span class="px-2 py-0.5 rounded text-xs font-bold 
+                                {% if job.status == 'ONGOING' %}bg-blue-500/20 text-blue-400 border border-blue-500/30
+                                {% elif job.status == 'IDLE' %}bg-slate-500/20 text-slate-400 border border-slate-500/30
+                                {% else %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30{% endif %}">
+                                {{ job.status }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-3 text-slate-500">{{ job.created_at|date:"d M Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

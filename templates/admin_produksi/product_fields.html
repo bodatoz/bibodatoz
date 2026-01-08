@@ -1,0 +1,443 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Product Fields - {{ product.name }} - Admin Produksi{% endblock %}
+{% block page_title %}Configure Fields - {{ product.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Animation */
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-down {
+        animation: fadeInDown 0.3s ease forwards;
+    }
+
+    /* Glass Card */
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Field Card */
+    .field-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .field-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(14, 165, 164, 0.3);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.12);
+    }
+
+    /* Input Styling */
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+        transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: var(--text-muted);
+    }
+
+    /* Select Styling */
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    /* Toggle Switch */
+    .toggle-switch {
+        background: rgba(71, 85, 105, 0.4);
+        transition: all 0.3s ease;
+    }
+
+    .toggle-switch.checked {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+    }
+
+    /* Badge Styling */
+    .badge {
+        backdrop-filter: blur(8px);
+        border: 1px solid;
+    }
+
+    .badge-primary {
+        background: rgba(14, 165, 164, 0.15);
+        border-color: rgba(14, 165, 164, 0.3);
+        color: #0ea5a4;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.15);
+        border-color: rgba(16, 185, 129, 0.3);
+        color: #34d399;
+    }
+
+    .badge-warning {
+        background: rgba(245, 158, 11, 0.15);
+        border-color: rgba(245, 158, 11, 0.3);
+        color: #fbbf24;
+    }
+
+    .badge-danger {
+        background: rgba(239, 68, 68, 0.15);
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #f87171;
+    }
+
+    .badge-muted {
+        background: rgba(71, 85, 105, 0.15);
+        border-color: rgba(71, 85, 105, 0.2);
+        color: rgba(203, 213, 225, 0.8);
+    }
+
+    /* Code Tag */
+    .code-tag {
+        background: rgba(30, 41, 59, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(14, 165, 164, 0.9);
+        font-family: 'Courier New', monospace;
+    }
+
+    /* Choice Pills */
+    .choice-pill {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    /* Button Styles */
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+        background: linear-gradient(135deg, #10b8b7, #0ea5a4);
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Info Box */
+    .info-box {
+        background: rgba(14, 165, 164, 0.08);
+        border: 1px solid rgba(14, 165, 164, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Back Button & Status -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <a href="{% url 'admin_produksi:products' %}" class="inline-flex items-center text-slate-400 hover:text-cyan-400 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Products
+        </a>
+        
+        {% if product.status == 'draft' %}
+        <div class="badge badge-warning flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold">
+            <i class="fas fa-pencil-alt"></i> Draft Mode - Fields Editable
+        </div>
+        {% else %}
+        <div class="badge badge-success flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold">
+            <i class="fas fa-lock"></i> Published - View Only
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Header Card -->
+    <div class="glass-card rounded-2xl p-6">
+        <div class="flex items-start gap-4">
+            <div class="p-3 rounded-xl shadow-lg" style="background: rgba(14, 165, 164, 0.15); border: 1px solid rgba(14, 165, 164, 0.3);">
+                <i class="fas fa-cogs text-2xl" style="color: #0ea5a4;"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-slate-100 mb-1">
+                    Configure Fields for <span style="color: #0ea5a4;">{{ product.name }}</span>
+                </h2>
+                <p class="text-slate-400 text-sm">Tentukan custom fields yang akan muncul saat membuat Job Order baru untuk produk ini.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Field Form -->
+    {% if product.can_edit_fields %}
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b" style="border-color: rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-plus-circle" style="color: #0ea5a4;"></i>
+                Add New Field
+            </h3>
+        </div>
+        
+        <div class="p-6">
+            <form method="POST" action="{% url 'admin_produksi:product_fields' product.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_field">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Field Label -->
+                    <div>
+                        <label for="field_label" class="block text-sm font-bold text-slate-200 mb-2">
+                            Field Label <span class="text-rose-400">*</span>
+                            <span class="text-xs text-slate-500 font-normal ml-1">(Judul yang dilihat user)</span>
+                        </label>
+                        <input type="text" name="field_label" id="field_label" required
+                            class="glass-input w-full px-4 py-2.5 rounded-xl"
+                            placeholder="Contoh: Ukuran Buku, Jenis Cover, Opsi Warna">
+                    </div>
+
+                    <!-- Field Name -->
+                    <div>
+                        <label for="field_name" class="block text-sm font-bold text-slate-200 mb-2">
+                            Field Name <span class="text-rose-400">*</span>
+                            <span class="text-xs text-slate-500 font-normal ml-1">(Internal ID: lowercase, no spaces)</span>
+                        </label>
+                        <input type="text" name="field_name" id="field_name" required pattern="[a-z_]+"
+                            class="glass-input w-full px-4 py-2.5 rounded-xl font-mono text-sm"
+                            placeholder="contoh: ukuran_buku, jenis_cover">
+                    </div>
+
+                    <!-- Field Type -->
+                    <div>
+                        <label for="field_type" class="block text-sm font-bold text-slate-200 mb-2">
+                            Field Type <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <select name="field_type" id="field_type" required onchange="toggleChoicesField()"
+                                    class="glass-select w-full pl-4 pr-10 py-2.5 rounded-xl appearance-none cursor-pointer">
+                                <option value="">-- Pilih Tipe Field --</option>
+                                <option value="text">Text (Pendek)</option>
+                                <option value="textarea">Text Area (Panjang)</option>
+                                <option value="integer">Angka Bulat (Integer)</option>
+                                <option value="decimal">Angka Desimal</option>
+                                <option value="boolean">Yes / No</option>
+                                <option value="choice">Dropdown Pilihan</option>
+                                <option value="date">Tanggal</option>
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <!-- Help Text -->
+                    <div>
+                        <label for="help_text" class="block text-sm font-bold text-slate-200 mb-2">
+                            Help Text <span class="text-xs text-slate-500 font-normal ml-1">(Optional hint)</span>
+                        </label>
+                        <input type="text" name="help_text" id="help_text"
+                            class="glass-input w-full px-4 py-2.5 rounded-xl"
+                            placeholder="Contoh: Masukkan ukuran dalam cm (e.g., 21x29.7)">
+                    </div>
+
+                    <!-- Choices (for dropdown) -->
+                    <div class="md:col-span-2 p-4 rounded-xl" id="choices_container" style="display: none; background: rgba(14, 165, 164, 0.08); border: 1px solid rgba(14, 165, 164, 0.2);">
+                        <label for="choices" class="block text-sm font-bold mb-2" style="color: #0ea5a4;">
+                            Dropdown Options <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="text" name="choices" id="choices"
+                            class="glass-input w-full px-4 py-2.5 rounded-xl"
+                            placeholder="Option 1, Option 2, Option 3">
+                        <p class="text-xs mt-1.5" style="color: rgba(14, 165, 164, 0.8);">
+                            <i class="fas fa-info-circle mr-1"></i> Pisahkan setiap pilihan dengan koma (,)
+                        </p>
+                    </div>
+
+                    <!-- Required Toggle -->
+                    <div class="md:col-span-2">
+                        <label class="flex items-center cursor-pointer group w-fit">
+                            <div class="relative">
+                                <input type="checkbox" name="is_required" checked
+                                       class="peer sr-only" onchange="this.parentElement.querySelector('.toggle-switch').classList.toggle('checked', this.checked)">
+                                <div class="toggle-switch checked block w-10 h-6 rounded-full transition-colors"></div>
+                                <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform peer-checked:translate-x-4 shadow-sm"></div>
+                            </div>
+                            <span class="ml-3 text-sm font-bold text-slate-200 group-hover:text-cyan-400 transition">Wajib Diisi (Required)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tips Box -->
+                <div class="mt-6 flex items-start gap-3 p-4 rounded-xl text-sm info-box">
+                    <i class="fas fa-lightbulb text-lg mt-0.5" style="color: #fbbf24;"></i>
+                    <div>
+                        <p class="font-bold text-slate-100 mb-1">Tips Tipe Field:</p>
+                        <ul class="list-disc list-inside space-y-0.5 ml-1 text-slate-400">
+                            <li>Gunakan <strong class="text-slate-300">Text</strong> untuk nama atau kode pendek.</li>
+                            <li>Gunakan <strong class="text-slate-300">Integer</strong> untuk jumlah halaman atau oplagh.</li>
+                            <li>Gunakan <strong class="text-slate-300">Choice</strong> jika user harus memilih dari opsi yang sudah ditentukan.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-6 flex justify-end">
+                    <button type="submit" class="btn-primary px-8 py-2.5 text-white rounded-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Tambahkan Field</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Configured Fields List -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b flex justify-between items-center" style="border-color: rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-list-ul text-slate-400"></i>
+                Configured Fields ({{ fields.count }})
+            </h3>
+        </div>
+        
+        {% if fields %}
+        <div class="p-6 space-y-4">
+            {% for field in fields %}
+            <div class="field-card group rounded-xl p-5">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center flex-wrap gap-3 mb-2">
+                            <h4 class="text-lg font-bold text-slate-100">{{ field.field_label }}</h4>
+                            
+                            <span class="badge badge-primary px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide">
+                                {{ field.get_field_type_display }}
+                            </span>
+                            
+                            {% if field.is_required %}
+                            <span class="badge badge-danger px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide">
+                                Required
+                            </span>
+                            {% else %}
+                            <span class="badge badge-muted px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide">
+                                Optional
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="text-sm space-y-1">
+                            <p class="code-tag inline-block px-2 py-0.5 rounded text-xs">ID: {{ field.field_name }}</p>
+                            
+                            {% if field.help_text %}
+                            <p class="flex items-center gap-1.5 text-slate-400 mt-1">
+                                <i class="fas fa-question-circle"></i> {{ field.help_text }}
+                            </p>
+                            {% endif %}
+                            
+                            {% if field.field_type == 'choice' and field.choices %}
+                            <div class="mt-2 flex flex-wrap gap-1">
+                                {% for choice in field.get_choices_list %}
+                                    <span class="choice-pill inline-block px-2 py-1 rounded text-xs">{{ choice }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if product.can_edit_fields %}
+                    <div class="flex-shrink-0 pt-1">
+                        <form method="POST" action="{% url 'admin_produksi:delete_product_field' field.id %}" 
+                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus field {{ field.field_label }}? Data terkait di Job Order lama mungkin hilang tampilannya.');">
+                            {% csrf_token %}
+                            <button type="submit" class="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition" title="Hapus Field">
+                                <i class="fas fa-trash-alt text-lg"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-16 text-center">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full border mb-4" style="background: rgba(30, 41, 59, 0.4); border-color: rgba(255, 255, 255, 0.1);">
+                <i class="fas fa-tasks text-3xl text-slate-500"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-100 mb-1">Belum Ada Field</h3>
+            <p class="text-slate-400">Tambahkan field pertama Anda menggunakan form di atas.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Publish Button -->
+    <div class="flex justify-end gap-4 pt-4">
+        {% if product.status == 'draft' and fields %}
+            <form method="POST" action="{% url 'admin_produksi:publish_product' product.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-success px-6 py-3 text-white rounded-xl font-bold transition flex items-center gap-2">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Publish Product</span>
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+function toggleChoicesField() {
+    const fieldType = document.getElementById('field_type').value;
+    const choicesContainer = document.getElementById('choices_container');
+    const choicesInput = document.getElementById('choices');
+    
+    if (fieldType === 'choice') {
+        choicesContainer.style.display = 'block';
+        choicesInput.required = true;
+        choicesContainer.classList.add('animate-fade-in-down');
+    } else {
+        choicesContainer.style.display = 'none';
+        choicesInput.required = false;
+        choicesContainer.classList.remove('animate-fade-in-down');
+    }
+}
+
+// Initialize toggle switches on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+    checkboxes.forEach(cb => {
+        const toggle = cb.parentElement.querySelector('.toggle-switch');
+        if (toggle && cb.checked) {
+            toggle.classList.add('checked');
+        }
+    });
+});
+</script>
+{% endblock %}

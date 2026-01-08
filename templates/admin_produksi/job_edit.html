@@ -1,0 +1,240 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Edit Job - {{ job.job_number }}{% endblock %}
+{% block page_title %}Edit Job{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .modal-backdrop {
+        background: rgba(15, 23, 42, 0.75);
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.95));
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <a href="{% url 'admin_produksi:job_detail' job.job_number %}" class="font-medium flex items-center gap-2 transition hover:text-cyan-400" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left"></i> Cancel Edit
+        </a>
+    </div>
+
+    <div class="glass-card rounded-2xl overflow-hidden">
+        
+        <div class="header-gradient px-6 py-5 sm:px-8">
+            <div class="flex items-center gap-4">
+                <div class="p-2 rounded-lg" style="background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px);">
+                    <i class="fas fa-pencil-alt text-white text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Edit Job Information</h2>
+                    <p class="text-blue-100 text-sm">Update details for Job #{{ job.job_number }}</p>
+                </div>
+            </div>
+        </div>
+
+        <form id="editForm" method="POST" class="p-6 sm:p-8 space-y-8">
+            {% csrf_token %}
+            
+            <div>
+                <h3 class="text-sm font-bold uppercase tracking-wider mb-4 pb-2 flex items-center gap-2 text-slate-100" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <i class="fas fa-cube" style="color: #60a5fa;"></i> Basic Information
+                </h3>
+                <div class="grid grid-cols-1 gap-6">
+                    <div class="group">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">
+                            Item Name <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" name="item_name" value="{{ job.item_name }}" required 
+                                class="glass-input w-full pl-10 pr-4 py-3 rounded-xl transition font-medium">
+                            <i class="fas fa-tag absolute left-3.5 top-3.5 text-slate-500 group-focus-within:text-blue-400 transition"></i>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1 ml-1">The specific name of the item being produced.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-sm font-bold uppercase tracking-wider mb-4 pb-2 flex items-center gap-2 text-slate-100" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <i class="fas fa-clipboard-list" style="color: #a78bfa;"></i> Production Details
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="group">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">
+                            Total Orders <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" name="orders" value="{{ job.orders }}" required min="1"
+                                class="glass-input w-full pl-10 pr-12 py-3 rounded-xl transition font-medium">
+                            <i class="fas fa-hashtag absolute left-3.5 top-3.5 text-slate-500 group-focus-within:text-blue-400 transition"></i>
+                            <span class="absolute right-4 top-3.5 text-slate-500 text-sm font-bold">Pcs</span>
+                        </div>
+                    </div>
+
+                    <div class="group">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">
+                            Oplagh (Print Run)
+                        </label>
+                        <div class="relative">
+                            <input type="number" name="oplagh" value="{{ job.oplagh|default:'' }}" min="0"
+                                class="glass-input w-full pl-10 pr-12 py-3 rounded-xl transition font-medium" placeholder="Optional">
+                            <i class="fas fa-copy absolute left-3.5 top-3.5 text-slate-500 group-focus-within:text-blue-400 transition"></i>
+                            <span class="absolute right-4 top-3.5 text-slate-500 text-sm font-bold">Set</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1 ml-1">Jumlah cetak kotor/bersih (opsional).</p>
+                    </div>
+
+                    <div class="group">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">
+                            Period Type
+                        </label>
+                        <div class="relative">
+                            <select name="period_type" class="glass-select w-full pl-10 pr-10 py-3 rounded-xl transition appearance-none font-medium cursor-pointer">
+                                <option value="non_periodik" {% if job.period_type == 'non_periodik' %}selected{% endif %}>Non Periodik</option>
+                                <option value="periodik" {% if job.period_type == 'periodik' %}selected{% endif %}>Periodik</option>
+                            </select>
+                            <i class="fas fa-sync-alt absolute left-3.5 top-3.5 text-slate-500 group-focus-within:text-blue-400 transition"></i>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-sm font-bold uppercase tracking-wider mb-4 pb-2 flex items-center gap-2 text-slate-100" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <i class="fas fa-calendar-alt" style="color: #f87171;"></i> Scheduling
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="group">
+                        <label class="block text-sm font-bold text-slate-200 mb-2">
+                            Production Deadline
+                        </label>
+                        <div class="relative">
+                            <input type="date" name="deadline" value="{{ job.deadline|date:'Y-m-d' }}" 
+                                class="glass-input w-full pl-10 pr-4 py-3 rounded-xl transition font-medium cursor-pointer">
+                            <i class="far fa-calendar absolute left-3.5 top-3.5 text-slate-500 group-focus-within:text-blue-400 transition"></i>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1 ml-1">Leave blank if not determined yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 flex items-center justify-end gap-3" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                <a href="{% url 'admin_produksi:job_detail' job.job_number %}" 
+                   class="btn-secondary px-6 py-2.5 font-bold rounded-xl transition">
+                    Cancel
+                </a>
+                <button type="button" onclick="openSaveModal()" 
+                        class="btn-primary px-8 py-2.5 text-white font-bold rounded-xl transition transform hover:-translate-y-0.5">
+                    <i class="fas fa-save mr-2"></i> Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="saveModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <div class="modal-backdrop fixed inset-0 transition-opacity" onclick="closeSaveModal()"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+        <div class="modal-content inline-block align-bottom rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full">
+            <div class="px-4 pt-5 pb-4 sm:p-6">
+                <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full sm:h-10 sm:w-10" style="background: rgba(59, 130, 246, 0.15);">
+                        <i class="fas fa-save" style="color: #60a5fa;"></i>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:text-left">
+                        <h3 class="text-lg leading-6 font-bold text-slate-100 mb-2">Save Changes?</h3>
+                        <p class="text-sm text-slate-400">Are you sure you want to update this job information? This will affect the production data.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse" style="background: rgba(15, 23, 42, 0.3); border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                <button type="button" onclick="submitForm()" class="w-full inline-flex justify-center rounded-xl px-4 py-2 text-base font-medium text-white sm:ml-3 sm:w-auto sm:text-sm transition" style="background: linear-gradient(135deg, #3b82f6, #2563eb); border: 1px solid rgba(59, 130, 246, 0.3); box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2);">
+                    Yes, Save
+                </button>
+                <button type="button" onclick="closeSaveModal()" class="mt-3 w-full inline-flex justify-center rounded-xl px-4 py-2 text-base font-medium sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openSaveModal() { document.getElementById('saveModal').classList.remove('hidden'); }
+    function closeSaveModal() { document.getElementById('saveModal').classList.add('hidden'); }
+    function submitForm() { document.getElementById('editForm').submit(); }
+</script>
+{% endblock %}

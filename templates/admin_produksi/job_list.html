@@ -1,0 +1,476 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Job List - Admin Produksi{% endblock %}
+{% block page_title %}Job List{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cat-book {
+        --cat-color: #60a5fa;
+        --cat-bg: rgba(59,130,246,0.1);
+        --cat-border: rgba(59,130,246,0.3);
+    }
+    .cat-brochure {
+        --cat-color: #34d399;
+        --cat-bg: rgba(16,185,129,0.1);
+        --cat-border: rgba(16,185,129,0.3);
+    }
+    .cat-banner {
+        --cat-color: #a78bfa;
+        --cat-bg: rgba(168,85,247,0.1);
+        --cat-border: rgba(168,85,247,0.3);
+    }
+    .cat-sticker {
+        --cat-color: #fb923c;
+        --cat-bg: rgba(249,115,22,0.1);
+        --cat-border: rgba(249,115,22,0.3);
+    }
+    
+    .category-badge {
+        background: var(--cat-bg);
+        color: var(--cat-color);
+        border: 1px solid var(--cat-border);
+        backdrop-filter: blur(8px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.625rem;
+        border-radius: 0.375rem;
+        font-size: 0.625rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+        transition: all 0.3s ease;
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .filter-chip {
+        transition: all 0.3s ease;
+    }
+
+    .filter-chip.active {
+        background: var(--cat-color) !important;
+        color: white !important;
+        border-color: var(--cat-color) !important;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: linear-gradient(135deg, rgba(14, 165, 164, 0.15), rgba(6, 95, 70, 0.1));
+        border-bottom: 1px solid rgba(14, 165, 164, 0.2);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .modal-panel {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.98));
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <div class="glass-card rounded-2xl p-6 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-cyan-500/5 to-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="p-2 rounded-lg shadow-lg" style="background: linear-gradient(135deg, rgba(14,165,164,0.3), rgba(6,95,70,0.2)); box-shadow: 0 4px 15px rgba(14,165,164,0.2);">
+                        <i class="fas fa-list text-white"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-100">Production Jobs</h2>
+                </div>
+                <p class="text-slate-400 text-sm ml-1">
+                    Managing <span class="font-bold text-slate-200">{{ total_jobs }}</span> production jobs
+                    {% if jobs %}<span style="color: rgba(148, 163, 184, 0.6);">•</span> Showing {{ jobs.count }} results{% endif %}
+                </p>
+            </div>
+            <a href="{% url 'admin_produksi:create_jobs' %}" 
+               class="btn-primary px-6 py-2.5 text-white rounded-xl font-bold flex items-center gap-2 w-fit">
+                <i class="fas fa-plus-circle"></i>
+                <span>Create New Job</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6">
+        <form method="GET" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-5">
+                    <label class="text-xs font-bold uppercase tracking-wider mb-1 block" style="color: rgba(148, 163, 184, 0.8);">Search</label>
+                    <div class="relative">
+                        <input type="text" name="search" value="{{ search_query }}" 
+                               placeholder="Search Job Number, Item Name..." 
+                               class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl">
+                        <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-500"></i>
+                    </div>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="text-xs font-bold uppercase tracking-wider mb-1 block" style="color: rgba(148, 163, 184, 0.8);">Status</label>
+                    <div class="relative">
+                        <select name="status" class="glass-select w-full pl-3 pr-10 py-2.5 rounded-xl appearance-none cursor-pointer">
+                            <option value="">All Status</option>
+                            <option value="IDLE" {% if status_filter == 'IDLE' %}selected{% endif %}>IDLE</option>
+                            <option value="ONGOING" {% if status_filter == 'ONGOING' %}selected{% endif %}>ONGOING</option>
+                            <option value="FINISH" {% if status_filter == 'FINISH' %}selected{% endif %}>FINISH</option>
+                        </select>
+                        <i class="fas fa-chevron-down absolute right-3 top-3.5 text-slate-500 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="text-xs font-bold uppercase tracking-wider mb-1 block" style="color: rgba(148, 163, 184, 0.8);">Product Template</label>
+                    <div class="relative">
+                        <select name="product" class="glass-select w-full pl-3 pr-10 py-2.5 rounded-xl appearance-none cursor-pointer">
+                            <option value="">All Products</option>
+                            {% for product in products %}
+                            <option value="{{ product.id }}" {% if product_filter == product.id|stringformat:"s" %}selected{% endif %}>{{ product.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <i class="fas fa-chevron-down absolute right-3 top-3.5 text-slate-500 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <div class="md:col-span-1 flex items-end">
+                    <button type="submit" class="w-full py-2.5 rounded-xl font-bold transition shadow-md flex items-center justify-center" style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-primary);">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                <label class="text-xs font-bold uppercase tracking-wider mb-2 block" style="color: rgba(148, 163, 184, 0.8);">Product Category</label>
+                <div class="flex flex-wrap gap-2">
+                    <a href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if product_filter %}product={{ product_filter }}{% endif %}"
+                       class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold border-2 {% if not category_filter %}active{% endif %}"
+                       style="{% if not category_filter %}background: linear-gradient(135deg, #0ea5a4, #0d9392); color: white; border-color: #0ea5a4;{% else %}background: rgba(30, 41, 59, 0.4); color: var(--text-secondary); border-color: rgba(255, 255, 255, 0.1);{% endif %}">
+                        <i class="fas fa-th-large mr-1"></i> All Categories
+                    </a>
+                    
+                    <a href="?category=book{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if product_filter %}&product={{ product_filter }}{% endif %}"
+                       class="cat-book filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold border-2 {% if category_filter == 'book' %}active{% endif %}"
+                       style="{% if category_filter == 'book' %}background: var(--cat-color); color: white; border-color: var(--cat-color);{% else %}background: var(--cat-bg); color: var(--cat-color); border-color: var(--cat-border);{% endif %}">
+                        <i class="fas fa-book mr-1"></i> Books
+                    </a>
+                    
+                    <a href="?category=brochure{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if product_filter %}&product={{ product_filter }}{% endif %}"
+                       class="cat-brochure filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold border-2 {% if category_filter == 'brochure' %}active{% endif %}"
+                       style="{% if category_filter == 'brochure' %}background: var(--cat-color); color: white; border-color: var(--cat-color);{% else %}background: var(--cat-bg); color: var(--cat-color); border-color: var(--cat-border);{% endif %}">
+                        <i class="fas fa-file-alt mr-1"></i> Brochures
+                    </a>
+                    
+                    <a href="?category=banner{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if product_filter %}&product={{ product_filter }}{% endif %}"
+                       class="cat-banner filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold border-2 {% if category_filter == 'banner' %}active{% endif %}"
+                       style="{% if category_filter == 'banner' %}background: var(--cat-color); color: white; border-color: var(--cat-color);{% else %}background: var(--cat-bg); color: var(--cat-color); border-color: var(--cat-border);{% endif %}">
+                        <i class="fas fa-flag mr-1"></i> Banners
+                    </a>
+                    
+                    <a href="?category=sticker{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if product_filter %}&product={{ product_filter }}{% endif %}"
+                       class="cat-sticker filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold border-2 {% if category_filter == 'sticker' %}active{% endif %}"
+                       style="{% if category_filter == 'sticker' %}background: var(--cat-color); color: white; border-color: var(--cat-color);{% else %}background: var(--cat-bg); color: var(--cat-color); border-color: var(--cat-border);{% endif %}">
+                        <i class="fas fa-sticky-note mr-1"></i> Stickers
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="data-table rounded-2xl overflow-hidden">
+        {% if jobs %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(14, 165, 164, 0.9);">
+                        <th class="px-6 py-4">Product Type</th>
+                        <th class="px-6 py-4">Job Info</th>
+                        <th class="px-6 py-4">Production Specs</th>
+                        <th class="px-6 py-4 text-center">Status</th>
+                        <th class="px-6 py-4">Timeline</th>
+                        <th class="px-6 py-4 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for job in jobs %}
+                    <tr class="group">
+                        
+                        <td class="px-6 py-4 align-middle">
+                            {% if job.product_category == 'book' or 'book' in job.get_product_name|lower %}
+                                <span class="category-badge cat-book">
+                                    <i class="fas fa-book"></i> Book
+                                </span>
+                            {% elif job.product_category == 'brochure' or 'brochure' in job.get_product_name|lower or 'brosur' in job.get_product_name|lower %}
+                                <span class="category-badge cat-brochure">
+                                    <i class="fas fa-file-alt"></i> Brochure
+                                </span>
+                            {% elif job.product_category == 'banner' or 'banner' in job.get_product_name|lower %}
+                                <span class="category-badge cat-banner">
+                                    <i class="fas fa-flag"></i> Banner
+                                </span>
+                            {% elif job.product_category == 'sticker' or 'sticker' in job.get_product_name|lower %}
+                                <span class="category-badge cat-sticker">
+                                    <i class="fas fa-sticky-note"></i> Sticker
+                                </span>
+                            {% else %}
+                                <span class="category-badge" style="--cat-color: rgba(148, 163, 184, 0.9); --cat-bg: rgba(71, 85, 105, 0.15); --cat-border: rgba(71, 85, 105, 0.2);">
+                                    <i class="fas fa-box"></i> Product
+                                </span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="px-6 py-4 align-middle">
+                            <div class="flex flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded text-xs" style="background: rgba(14, 165, 164, 0.15); border: 1px solid rgba(14, 165, 164, 0.3); color: #0ea5a4;">
+                                        {{ job.job_number }}
+                                    </span>
+                                    {% if job.period_type == 'periodik' %}
+                                        <span class="text-[10px] font-bold px-1.5 rounded" title="Periodik" style="background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #a78bfa;">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <p class="font-bold text-slate-100 text-base leading-snug mt-1">{{ job.item_name }}</p>
+                                <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                                    <i class="fas fa-box-open"></i> {{ job.get_product_name }}
+                                </p>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4 align-middle">
+                            <div class="flex flex-col gap-3">
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider mb-0.5" style="color: rgba(148, 163, 184, 0.7);">Orders</p>
+                                    <p class="font-bold text-slate-200 text-base">
+                                        {{ job.orders|intcomma }} <span class="text-xs font-normal text-slate-500">pcs</span>
+                                    </p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider mb-0.5" style="color: rgba(148, 163, 184, 0.7);">Oplagh</p>
+                                    {% if job.oplagh %}
+                                        <p class="font-bold text-slate-200 text-base">
+                                            {{ job.oplagh|intcomma }} <span class="text-xs font-normal text-slate-500">set</span>
+                                        </p>
+                                    {% else %}
+                                        <p class="text-slate-500 italic text-xs">-</p>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if job.dynamic_data %}
+                                    {% for key, value in job.dynamic_data.items|slice:":2" %}
+                                        {% if value %}
+                                        <div>
+                                            <p class="text-[10px] font-bold uppercase tracking-wider mb-0.5" style="color: rgba(148, 163, 184, 0.7);">{{ key|title }}</p>
+                                            <p class="text-xs text-slate-400">{{ value }}</p>
+                                        </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4 align-middle text-center">
+                            {% if job.status == 'IDLE' %}
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold" style="background: rgba(71, 85, 105, 0.15); color: rgba(203, 213, 225, 0.9); border: 1px solid rgba(71, 85, 105, 0.25);">
+                                    <i class="fas fa-pause-circle"></i> IDLE
+                                </span>
+                            {% elif job.status == 'ONGOING' %}
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                                    <span class="relative flex h-2 w-2">
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background: #60a5fa;"></span>
+                                        <span class="relative inline-flex rounded-full h-2 w-2" style="background: #60a5fa;"></span>
+                                    </span>
+                                    ONGOING
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                    <i class="fas fa-check-circle"></i> FINISH
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="px-6 py-4 align-middle">
+                            <div class="flex flex-col gap-2">
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span class="w-5 text-center text-slate-500"><i class="far fa-calendar-plus"></i></span>
+                                    <span class="text-slate-400">{{ job.created_at|date:"d M Y" }}</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span class="w-5 text-center" style="color: #fb7185;"><i class="far fa-calendar-check"></i></span>
+                                    {% if job.deadline %}
+                                        <span class="font-bold px-1.5 rounded text-[10px]" style="background: rgba(251, 113, 133, 0.15); border: 1px solid rgba(251, 113, 133, 0.3); color: #fb7185;">
+                                            {{ job.deadline|date:"d M Y" }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-slate-500 italic">No deadline</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4 align-middle text-center">
+                            <div class="flex items-center justify-center gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                                <a href="{% url 'admin_produksi:job_detail' job.job_number %}" 
+                                   class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-cyan-400 transition shadow-sm" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);"
+                                   title="View Detail">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+
+                                {% if job.status == 'IDLE' %}
+                                <button onclick="openDeleteModal('{{ job.job_number }}', '{{ job.item_name|escapejs }}')" 
+                                        class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-400 transition shadow-sm" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);"
+                                        title="Delete Job">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-20">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <i class="fas fa-search text-4xl text-slate-500"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-100 mb-2">No Jobs Found</h3>
+            <p class="text-slate-400 mb-6 max-w-md mx-auto">
+                We couldn't find any jobs matching your filters. Try adjusting them or create a new one.
+            </p>
+            <a href="{% url 'admin_produksi:create_jobs' %}" 
+               class="btn-primary inline-flex items-center px-6 py-3 text-white font-bold rounded-xl">
+                <i class="fas fa-plus-circle mr-2"></i>
+                Create New Job
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="deleteModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeDeleteModal()"></div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+        <div class="modal-panel inline-block align-bottom rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full sm:mx-0 sm:h-10 sm:w-10" style="background: rgba(239, 68, 68, 0.15);">
+                        <i class="fas fa-exclamation-triangle" style="color: #f87171;"></i>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                        <h3 class="text-lg leading-6 font-bold text-slate-100" id="modal-title">Delete Job Confirmation</h3>
+                        <div class="mt-2">
+                            <p class="text-sm text-slate-400">
+                                Are you sure you want to delete job <span id="modalJobNumber" class="font-mono font-bold text-slate-200"></span> (<span id="modalItemName"></span>)?
+                            </p>
+                            <p class="text-sm font-medium mt-2 p-2 rounded" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #f87171;">
+                                <i class="fas fa-info-circle mr-1"></i> This action cannot be undone.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse" style="background: rgba(30, 41, 59, 0.3); border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                <form id="deleteForm" method="POST" action="">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full inline-flex justify-center rounded-xl shadow-sm px-4 py-2 text-base font-medium text-white transition sm:ml-3 sm:w-auto sm:text-sm" style="background: linear-gradient(135deg, #ef4444, #dc2626); border: 1px solid rgba(239, 68, 68, 0.3);">
+                        Yes, Delete Job
+                    </button>
+                </form>
+                <button type="button" onclick="closeDeleteModal()" class="mt-3 w-full inline-flex justify-center rounded-xl shadow-sm px-4 py-2 text-base font-medium transition sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openDeleteModal(jobNumber, itemName) {
+        const modal = document.getElementById('deleteModal');
+        const form = document.getElementById('deleteForm');
+        
+        document.getElementById('modalJobNumber').textContent = jobNumber;
+        document.getElementById('modalItemName').textContent = itemName;
+        
+        let url = "{% url 'admin_produksi:delete_job' 'JOB_PLACEHOLDER' %}";
+        form.action = url.replace('JOB_PLACEHOLDER', jobNumber);
+        
+        modal.classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+    
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeDeleteModal();
+        }
+    });
+</script>
+{% endblock %}

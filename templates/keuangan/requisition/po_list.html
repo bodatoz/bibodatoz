@@ -1,0 +1,176 @@
+{% extends 'keuangan/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Purchase Orders{% endblock %}
+{% block page_title %}Purchase Orders{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <span>Purchase Orders</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Manage purchase orders from approved GRs</p>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
+            <div class="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                <div class="text-xs text-slate-500 font-medium mb-1">Total</div>
+                <div class="text-2xl font-bold text-slate-800">{{ stats.total }}</div>
+            </div>
+            <div class="bg-amber-50 rounded-lg p-4 border border-amber-200">
+                <div class="text-xs text-amber-600 font-medium mb-1">Draft</div>
+                <div class="text-2xl font-bold text-amber-700">{{ stats.draft }}</div>
+            </div>
+            <div class="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                <div class="text-xs text-yellow-600 font-medium mb-1">Pending</div>
+                <div class="text-2xl font-bold text-yellow-700">{{ stats.pending }}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-lg p-4 border border-emerald-200">
+                <div class="text-xs text-emerald-600 font-medium mb-1">Approved</div>
+                <div class="text-2xl font-bold text-emerald-700">{{ stats.approved }}</div>
+            </div>
+            <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <div class="text-xs text-blue-600 font-medium mb-1">Partial</div>
+                <div class="text-2xl font-bold text-blue-700">{{ stats.partial }}</div>
+            </div>
+            <div class="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
+                <div class="text-xs text-indigo-600 font-medium mb-1">Completed</div>
+                <div class="text-2xl font-bold text-indigo-700">{{ stats.completed }}</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="text" name="search" placeholder="Search PO Number, GR Number..." 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm">
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                <option value="">All Status</option>
+                {% for value, label in STATUS_CHOICES %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="supplier" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                <option value="">All Suppliers</option>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.code }}" {% if supplier_filter == supplier.code %}selected{% endif %}>{{ supplier.name }}</option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>Filter</span>
+            </button>
+            
+            {% if search_query or status_filter or supplier_filter %}
+            <a href="{% url 'keuangan:po_list' %}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- PO List -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">PO Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">GR Ref</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Supplier</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Total Amount</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Received</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in pos %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ item.po.po_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.po.po_date|date:"d M Y" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'keuangan:gr_detail' item.po.gr.gr_number %}" 
+                               class="text-sm text-emerald-600 hover:text-emerald-800 font-medium">
+                                {{ item.po.gr.gr_number }}
+                            </a>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-800">{{ item.po.supplier.name }}</td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-bold text-slate-700">{{ item.total_items }}</span>
+                            <span class="text-xs text-slate-500">items</span>
+                        </td>
+                        <td class="px-6 py-4 text-right font-bold text-slate-800">
+                            Rp {{ item.total_amount|floatformat:0|intcomma }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <div class="w-24 bg-slate-200 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-emerald-500 to-teal-600 h-2 rounded-full" 
+                                         style="width: {{ item.received_percentage }}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700">{{ item.received_percentage|floatformat:0 }}%</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.po.status == 'draft' %}
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">Draft</span>
+                            {% elif item.po.status == 'pending_approval' %}
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold flex items-center gap-1 w-fit">
+                                Pending
+                                <i class="fas fa-exclamation-circle animate-pulse"></i>
+                            </span>
+                            {% elif item.po.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">Approved</span>
+                            {% elif item.po.status == 'declined' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">Declined</span>
+                            {% elif item.po.status == 'partial' %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Partial</span>
+                            {% elif item.po.status == 'completed' %}
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">Completed</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'keuangan:po_detail' item.po.po_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition-colors text-sm font-medium">
+                                <i class="fas fa-eye mr-1.5"></i>
+                                Detail
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-6 py-12 text-center text-slate-500">
+                            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                            <p class="text-sm">No Purchase Orders found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

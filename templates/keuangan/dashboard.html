@@ -1,0 +1,203 @@
+{% extends 'keuangan/base.html' %}
+{% load keuangan_tags %}
+
+{% block title %}Dashboard Keuangan{% endblock %}
+{% block page_title %}Financial Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Welcome Header -->
+    <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl shadow-xl p-8 text-white">
+        <h1 class="text-3xl font-extrabold mb-2">
+            Selamat Datang, {{ request.user.full_name }}!
+        </h1>
+        <p class="text-emerald-50">
+            Kelola keuangan perusahaan dengan mudah dan efisien
+        </p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Total Employees -->
+        <div class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-lg transition-shadow">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-users text-blue-500 text-xl"></i>
+                </div>
+                <span class="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-bold rounded-full">ACTIVE</span>
+            </div>
+            <div class="text-sm text-slate-500 mb-1">Total Employees</div>
+            <div class="text-3xl font-black text-slate-800">{{ total_employees }}</div>
+        </div>
+
+        <!-- Operators -->
+        <div class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-lg transition-shadow">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-hard-hat text-purple-500 text-xl"></i>
+                </div>
+                <span class="px-3 py-1 bg-purple-50 text-purple-600 text-xs font-bold rounded-full">OPERATORS</span>
+            </div>
+            <div class="text-sm text-slate-500 mb-1">Machine Operators</div>
+            <div class="text-3xl font-black text-slate-800">{{ total_operators }}</div>
+        </div>
+
+        <!-- Total Rate -->
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-xl p-6 text-white">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur">
+                    <i class="fas fa-money-bill-wave text-white text-xl"></i>
+                </div>
+                <span class="px-3 py-1 bg-white/20 text-white text-xs font-bold rounded-full backdrop-blur">RATE</span>
+            </div>
+            <div class="text-sm text-emerald-50 mb-1">Total Hourly Rate</div>
+            <div class="text-3xl font-black">{{ total_rate|rupiah }}</div>
+        </div>
+    </div>
+
+    <!-- Current Month Info -->
+    {% if current_schedule %}
+    <div class="bg-white rounded-xl shadow-md border border-slate-100 p-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 bg-indigo-50 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-calendar-alt text-indigo-500 text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Work Schedule - {{ current_schedule.get_month_display }}</h3>
+                    <p class="text-sm text-slate-500">Konfigurasi jam kerja bulan ini</p>
+                </div>
+            </div>
+            <a href="{% url 'keuangan:work_schedule_list' %}" class="px-4 py-2 bg-indigo-50 text-indigo-600 font-medium rounded-lg hover:bg-indigo-600 hover:text-white transition-all">
+                View Details
+            </a>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6 pt-6 border-t border-slate-100">
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Working Days</div>
+                <div class="text-2xl font-bold text-slate-800">{{ current_schedule.total_working_days }} days</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Hours per Day</div>
+                <div class="text-2xl font-bold text-slate-800">{{ current_schedule.hours_per_day }} hours</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500 mb-1">Total Hours</div>
+                <div class="text-2xl font-bold text-slate-800">{{ current_schedule.total_working_hours }} hours</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500 mb-1">OT Multiplier</div>
+                <div class="text-2xl font-bold text-slate-800">{{ current_schedule.overtime_multiplier }}x</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Salary Stats -->
+    {% if salary_stats.total_count > 0 %}
+    <div class="bg-white rounded-xl shadow-md border border-slate-100 overflow-hidden">
+        <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-file-invoice-dollar mr-2 text-emerald-500"></i>
+                Payroll Summary - {{ current_month }}
+            </h3>
+        </div>
+        
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center p-6 bg-blue-50 rounded-xl">
+                    <div class="text-sm text-blue-600 font-semibold mb-2">Total Payroll</div>
+                    <div class="text-3xl font-black text-blue-700">{{ salary_stats.total_payroll|rupiah }}</div>
+                </div>
+                <div class="text-center p-6 bg-purple-50 rounded-xl">
+                    <div class="text-sm text-purple-600 font-semibold mb-2">Average Salary</div>
+                    <div class="text-3xl font-black text-purple-700">{{ salary_stats.avg_salary|rupiah }}</div>
+                </div>
+                <div class="text-center p-6 bg-emerald-50 rounded-xl">
+                    <div class="text-sm text-emerald-600 font-semibold mb-2">Employees Paid</div>
+                    <div class="text-3xl font-black text-emerald-700">{{ salary_stats.total_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- WIP Report - NEW -->
+        <a href="{% url 'keuangan:wip_report_dashboard' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-purple-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-purple-50 rounded-xl flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                    <i class="fas fa-industry text-purple-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-purple-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Work in Process</h3>
+            <p class="text-sm text-slate-500">Track labor, machine & material costs per job</p>
+        </a>
+
+        <!-- Work Schedule -->
+        <a href="{% url 'keuangan:work_schedule_list' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-indigo-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-indigo-50 rounded-xl flex items-center justify-center group-hover:bg-indigo-100 transition-colors">
+                    <i class="fas fa-calendar-day text-indigo-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Work Schedules</h3>
+            <p class="text-sm text-slate-500">Manage monthly work hours configuration</p>
+        </a>
+
+        <!-- Employee Salaries -->
+        <a href="{% url 'keuangan:employee_salaries' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-emerald-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                    <i class="fas fa-file-invoice-dollar text-emerald-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Employee Salaries</h3>
+            <p class="text-sm text-slate-500">View and manage monthly payroll</p>
+        </a>
+
+        <!-- Salary History -->
+        <a href="{% url 'keuangan:salary_history' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-blue-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                    <i class="fas fa-history text-blue-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Salary History</h3>
+            <p class="text-sm text-slate-500">View salary change audit trail</p>
+        </a>
+
+        <!-- Employee Rates -->
+        <a href="{% url 'keuangan:employee_rates' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-amber-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-amber-50 rounded-xl flex items-center justify-center group-hover:bg-amber-100 transition-colors">
+                    <i class="fas fa-sliders-h text-amber-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-amber-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Employee Rates</h3>
+            <p class="text-sm text-slate-500">Configure hourly rates (legacy)</p>
+        </a>
+
+        <!-- Bulk Salary -->
+        <a href="{% url 'keuangan:salary_bulk_create' %}" class="bg-white rounded-xl shadow-md border border-slate-100 p-6 hover:shadow-xl hover:border-rose-200 transition-all group">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-rose-50 rounded-xl flex items-center justify-center group-hover:bg-rose-100 transition-colors">
+                    <i class="fas fa-users-cog text-rose-500 text-2xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-slate-400 group-hover:text-rose-500 group-hover:translate-x-1 transition-all"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Bulk Create Salary</h3>
+            <p class="text-sm text-slate-500">Create salaries for all employees</p>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

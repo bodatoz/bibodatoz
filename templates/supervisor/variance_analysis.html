@@ -1,0 +1,808 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load supervisor_filters %}
+{% load i18n %}
+{% block title %}{% trans "Variance Analysis" %} - {{ job.job_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== VARIANCE SCORE GAUGE ===== */
+    .score-gauge {
+        position: relative;
+        width: 200px;
+        height: 200px;
+        margin: 0 auto;
+    }
+    
+    .score-gauge-bg {
+        fill: none;
+        stroke: rgba(255,255,255,0.1);
+        stroke-width: 20;
+    }
+    
+    .score-gauge-fill {
+        fill: none;
+        stroke-width: 20;
+        stroke-linecap: round;
+        transform: rotate(-90deg);
+        transform-origin: center;
+        transition: stroke-dashoffset 1s ease;
+    }
+    
+    /* ===== CHART CONTAINER FIX ===== */
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    
+    #breakdownChart,
+    #varianceChart {
+        max-height: 300px !important;
+        width: 100% !important;
+    }
+    
+    /* ===== VARIANCE BAR ===== */
+    .variance-bar {
+        position: relative;
+        height: 40px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .variance-bar-fill {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        transition: all 0.8s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.875rem;
+    }
+    
+    .variance-bar-fill.favorable {
+        background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        left: 50%;
+        border-radius: 0 12px 12px 0;
+    }
+    
+    .variance-bar-fill.unfavorable {
+        background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        right: 50%;
+        border-radius: 12px 0 0 12px;
+    }
+    
+    .variance-bar-fill.neutral {
+        background: linear-gradient(90deg, #6366f1 0%, #4f46e5 100%);
+        left: 0;
+        border-radius: 12px;
+    }
+    
+    .variance-bar-center {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: white;
+        transform: translateX(-50%);
+        z-index: 10;
+    }
+    
+    /* ===== COMPARISON CARD ===== */
+    .comparison-card {
+        background: #18181b;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .comparison-card:hover {
+        border-color: rgba(255,255,255,0.2);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+    }
+    
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-fade-in {
+        animation: fadeInUp 0.6s ease forwards;
+    }
+    
+    .animate-delay-1 { animation-delay: 0.1s; opacity: 0; }
+    .animate-delay-2 { animation-delay: 0.2s; opacity: 0; }
+    .animate-delay-3 { animation-delay: 0.3s; opacity: 0; }
+    .animate-delay-4 { animation-delay: 0.4s; opacity: 0; }
+    
+    /* ===== STATUS BADGES ===== */
+    .status-badge-favorable {
+        background: rgba(16, 185, 129, 0.15);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    
+    .status-badge-unfavorable {
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    
+    .status-badge-neutral {
+        background: rgba(99, 102, 241, 0.15);
+        color: #818cf8;
+        border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    
+    /* ===== PRINT STYLES ===== */
+    @media print {
+        .chart-container {
+            height: 400px;
+            page-break-inside: avoid;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-white/10 pb-6">
+        <div class="flex-1">
+            <div class="flex items-center space-x-3 mb-2">
+                <a href="{% url 'supervisor:saved_jobs_detail' job_number=job.job_number %}" 
+                   class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 class="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+                    {% trans "Variance Analysis" %}
+                    <span class="text-xl font-normal text-gray-500">•</span>
+                    <span class="text-2xl text-gray-300">{{ job.job_number }}</span>
+                </h1>
+            </div>
+            <p class="text-gray-400 ml-11 text-sm">{% trans "Budget vs Actual Cost Analysis" %}</p>
+        </div>
+        
+        <div class="flex gap-2">
+            <button onclick="window.print()" 
+                    class="px-4 py-2.5 bg-white/5 text-gray-300 border border-white/10 rounded-lg font-bold hover:bg-white/10 hover:text-white transition-all flex items-center gap-2">
+                <i class="fas fa-print"></i> {% trans "Print" %}
+            </button>
+        </div>
+    </div>
+    
+    <!-- Overall Performance Score -->
+    <div class="bg-gradient-to-br from-dark-900 to-dark-800 rounded-2xl border border-white/10 overflow-hidden shadow-2xl animate-fade-in">
+        <div class="p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <!-- Score Gauge -->
+                <div class="text-center">
+                    <h3 class="text-xl font-bold text-white mb-6">{% trans "Overall Performance Score" %}</h3>
+                    
+                    <div class="score-gauge mb-4">
+                        <svg viewBox="0 0 200 200" class="w-full h-full">
+                            <circle cx="100" cy="100" r="80" class="score-gauge-bg"></circle>
+                            <circle cx="100" cy="100" r="80" 
+                                    id="scoreGaugeFill"
+                                    class="score-gauge-fill"
+                                    stroke-dasharray="502.4"
+                                    stroke-dashoffset="502.4">
+                            </circle>
+                        </svg>
+                        
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <div class="text-6xl font-black 
+                                        {% if variance.score >= 90 %}text-emerald-400
+                                        {% elif variance.score >= 80 %}text-yellow-400
+                                        {% else %}text-red-400{% endif %}">
+                                {{ variance.score|floatformat:1 }}
+                            </div>
+                            <div class="text-sm text-gray-500 font-bold uppercase tracking-wider">{% trans "out of 100" %}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="inline-flex items-center gap-3 px-6 py-3 rounded-full border
+                                bg-{{ variance.score_color }}-500/10 
+                                border-{{ variance.score_color }}-500/30 
+                                text-{{ variance.score_color }}-400">
+                        <span class="text-3xl font-black">{{ variance.score_grade }}</span>
+                        <div class="w-px h-8 bg-white/20"></div>
+                        <span class="text-sm font-bold uppercase">{% trans "Grade" %}</span>
+                    </div>
+                </div>
+                
+                <!-- Overall Status -->
+                <div>
+                    <div class="bg-black/30 rounded-xl p-6 border border-white/5">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center
+                                        bg-{{ variance.overall_color }}-500/10 
+                                        border border-{{ variance.overall_color }}-500/30">
+                                <i class="fas {{ variance.overall_icon }} text-2xl text-{{ variance.overall_color }}-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 font-bold uppercase">Status</p>
+                                <h4 class="text-xl font-bold text-white">{{ variance.overall_label }}</h4>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mt-6">
+                            <div class="bg-white/5 rounded-lg p-4">
+                                <p class="text-xs text-gray-500 mb-1">{% trans "Total Variance" %}</p>
+                                <p class="text-2xl font-bold 
+                                          {% if variance.variance.total < 0 %}text-emerald-400
+                                          {% elif variance.variance.total > 0 %}text-red-400
+                                          {% else %}text-blue-400{% endif %}">
+                                    {% if variance.variance.total < 0 %}-{% endif %}Rp {{ variance.variance.total|abs_value|floatformat:0|intcomma }}
+                                </p>
+                                <p class="text-xs text-gray-600 mt-1">
+                                    {{ variance.variance_pct.total|floatformat:1 }}%
+                                </p>
+                            </div>
+                            
+                            <div class="bg-white/5 rounded-lg p-4">
+                                <p class="text-xs text-gray-500 mb-1">{% trans "Budget Total" %}</p>
+                                <p class="text-2xl font-bold text-gray-300">
+                                    Rp {{ variance.budget.total|floatformat:0|intcomma }}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        {% if variance.has_critical %}
+                        <div class="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+                            <p class="text-xs font-bold text-red-400 uppercase mb-2 flex items-center gap-2">
+                                <i class="fas fa-exclamation-triangle"></i> {% trans "Critical Variances Detected" %}
+                            </p>
+                            <div class="space-y-1">
+                                {% for item in variance.critical_items %}
+                                <div class="text-xs text-gray-300">
+                                    • {{ item.category }}: <span class="font-bold {% if item.status == 'favorable' %}text-emerald-400{% else %}text-red-400{% endif %}">
+                                        {{ item.variance_pct|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cost Breakdown Comparison -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Labor Cost -->
+        <div class="comparison-card animate-fade-in animate-delay-1">
+            <div class="flex items-center justify-between mb-4">
+                <h4 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-users text-blue-400"></i> {% trans "Labor Cost" %}
+                </h4>
+                <span class="status-badge-{% if variance.variance.labor < 0 %}favorable{% elif variance.variance.labor > 0 %}unfavorable{% else %}neutral{% endif %} px-3 py-1 rounded-full text-xs font-bold">
+                    {{ variance.variance_pct.labor|floatformat:1 }}%
+                </span>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <div class="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>{% trans "Budget" %}</span>
+                        <span class="font-mono">Rp {{ variance.budget.labor|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold">
+                        <span class="text-white">{% trans "Actual" %}</span>
+                        <span class="{% if variance.variance.labor < 0 %}text-emerald-400{% elif variance.variance.labor > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            Rp {{ variance.actual.labor|floatformat:0|intcomma }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="variance-bar">
+                    <div class="variance-bar-center"></div>
+                    {% if variance.variance.labor < 0 %}
+                        <div class="variance-bar-fill favorable" style="width: {{ variance.variance_pct.labor|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">-{{ variance.variance_pct.labor|abs_value|floatformat:1 }}%</span>
+                        </div>
+                    {% elif variance.variance.labor > 0 %}
+                        <div class="variance-bar-fill unfavorable" style="width: {{ variance.variance_pct.labor|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">+{{ variance.variance_pct.labor|floatformat:1 }}%</span>
+                        </div>
+                    {% else %}
+                        <div class="variance-bar-fill neutral" style="width: 100%;">
+                            <span class="text-white text-xs">0%</span>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="text-xs text-center">
+                    <span class="{% if variance.variance.labor < 0 %}text-emerald-400{% elif variance.variance.labor > 0 %}text-red-400{% else %}text-gray-400{% endif %} font-bold">
+                        {% if variance.variance.labor < 0 %}
+                            Rp {{ variance.variance.labor|abs_value|floatformat:0|intcomma }} {% trans "saved" %}
+                        {% elif variance.variance.labor > 0 %}
+                            Rp {{ variance.variance.labor|floatformat:0|intcomma }} {% trans "over budget" %}
+                        {% else %}
+                            {% trans "On target" %}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Material Cost -->
+        <div class="comparison-card animate-fade-in animate-delay-2">
+            <div class="flex items-center justify-between mb-4">
+                <h4 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-boxes text-orange-400"></i> {% trans "Material Cost" %}
+                </h4>
+                <span class="status-badge-{% if variance.variance.material < 0 %}favorable{% elif variance.variance.material > 0 %}unfavorable{% else %}neutral{% endif %} px-3 py-1 rounded-full text-xs font-bold">
+                    {{ variance.variance_pct.material|floatformat:1 }}%
+                </span>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <div class="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>{% trans "Budget" %}</span>
+                        <span class="font-mono">Rp {{ variance.budget.material|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold">
+                        <span class="text-white">{% trans "Actual" %}</span>
+                        <span class="{% if variance.variance.material < 0 %}text-emerald-400{% elif variance.variance.material > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            Rp {{ variance.actual.material|floatformat:0|intcomma }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="variance-bar">
+                    <div class="variance-bar-center"></div>
+                    {% if variance.variance.material < 0 %}
+                        <div class="variance-bar-fill favorable" style="width: {{ variance.variance_pct.material|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">-{{ variance.variance_pct.material|abs_value|floatformat:1 }}%</span>
+                        </div>
+                    {% elif variance.variance.material > 0 %}
+                        <div class="variance-bar-fill unfavorable" style="width: {{ variance.variance_pct.material|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">+{{ variance.variance_pct.material|floatformat:1 }}%</span>
+                        </div>
+                    {% else %}
+                        <div class="variance-bar-fill neutral" style="width: 100%;">
+                            <span class="text-white text-xs">0%</span>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="text-xs text-center">
+                    <span class="{% if variance.variance.material < 0 %}text-emerald-400{% elif variance.variance.material > 0 %}text-red-400{% else %}text-gray-400{% endif %} font-bold">
+                        {% if variance.variance.material < 0 %}
+                            Rp {{ variance.variance.material|abs_value|floatformat:0|intcomma }} {% trans "saved" %}
+                        {% elif variance.variance.material > 0 %}
+                            Rp {{ variance.variance.material|floatformat:0|intcomma }} {% trans "over budget" %}
+                        {% else %}
+                            {% trans "On target" %}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Overhead Cost -->
+        <div class="comparison-card animate-fade-in animate-delay-3">
+            <div class="flex items-center justify-between mb-4">
+                <h4 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-industry text-green-400"></i> {% trans "Overhead Cost" %}
+                </h4>
+                <span class="status-badge-{% if variance.variance.overhead < 0 %}favorable{% elif variance.variance.overhead > 0 %}unfavorable{% else %}neutral{% endif %} px-3 py-1 rounded-full text-xs font-bold">
+                    {{ variance.variance_pct.overhead|floatformat:1 }}%
+                </span>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <div class="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>{% trans "Budget" %}</span>
+                        <span class="font-mono">Rp {{ variance.budget.overhead|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold">
+                        <span class="text-white">{% trans "Actual" %}</span>
+                        <span class="{% if variance.variance.overhead < 0 %}text-emerald-400{% elif variance.variance.overhead > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            Rp {{ variance.actual.overhead|floatformat:0|intcomma }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="variance-bar">
+                    <div class="variance-bar-center"></div>
+                    {% if variance.variance.overhead < 0 %}
+                        <div class="variance-bar-fill favorable" style="width: {{ variance.variance_pct.overhead|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">-{{ variance.variance_pct.overhead|abs_value|floatformat:1 }}%</span>
+                        </div>
+                    {% elif variance.variance.overhead > 0 %}
+                        <div class="variance-bar-fill unfavorable" style="width: {{ variance.variance_pct.overhead|abs_value|floatformat:0 }}%;">
+                            <span class="text-white text-xs">+{{ variance.variance_pct.overhead|floatformat:1 }}%</span>
+                        </div>
+                    {% else %}
+                        <div class="variance-bar-fill neutral" style="width: 100%;">
+                            <span class="text-white text-xs">0%</span>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="text-xs text-center">
+                    <span class="{% if variance.variance.overhead < 0 %}text-emerald-400{% elif variance.variance.overhead > 0 %}text-red-400{% else %}text-gray-400{% endif %} font-bold">
+                        {% if variance.variance.overhead < 0 %}
+                            Rp {{ variance.variance.overhead|abs_value|floatformat:0|intcomma }} {% trans "saved" %}
+                        {% elif variance.variance.overhead > 0 %}
+                            Rp {{ variance.variance.overhead|floatformat:0|intcomma }} {% trans "over budget" %}
+                        {% else %}
+                            {% trans "On target" %}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Cost Breakdown Chart -->
+        <div class="bg-dark-900 rounded-xl border border-white/10 p-6 animate-fade-in animate-delay-4">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <i class="fas fa-chart-pie text-purple-400"></i> {% trans "Cost Breakdown Comparison" %}
+            </h3>
+            <div class="chart-container">
+                <canvas id="breakdownChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Variance Chart -->
+        <div class="bg-dark-900 rounded-xl border border-white/10 p-6 animate-fade-in animate-delay-4">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <i class="fas fa-chart-bar text-indigo-400"></i> {% trans "Variance Percentage" %}
+            </h3>
+            <div class="chart-container">
+                <canvas id="varianceChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detailed Comparison Table -->
+    <div class="bg-dark-900 rounded-xl border border-white/10 overflow-hidden">
+        <div class="px-6 py-4 bg-white/[0.02] border-b border-white/5">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fas fa-table text-gray-400"></i> {% trans "Detailed Comparison" %}
+            </h3>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-white/[0.02] border-b border-white/5">
+                    <tr class="text-xs uppercase text-gray-500 font-bold">
+                        <th class="py-3 px-6 text-left">{% trans "Cost Category" %}</th>
+                        <th class="py-3 px-6 text-right">{% trans "Budget" %}</th>
+                        <th class="py-3 px-6 text-right">{% trans "Actual" %}</th>
+                        <th class="py-3 px-6 text-right">{% trans "Variance (Rp)" %}</th>
+                        <th class="py-3 px-6 text-right">{% trans "Variance (%)" %}</th>
+                        <th class="py-3 px-6 text-center">{% trans "Status" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    <tr class="hover:bg-white/[0.02] transition-colors">
+                        <td class="py-4 px-6 font-bold text-white">{% trans "Labor Cost" %}</td>
+                        <td class="py-4 px-6 text-right text-gray-300 font-mono">Rp {{ variance.budget.labor|floatformat:0|intcomma }}</td>
+                        <td class="py-4 px-6 text-right text-white font-mono font-bold">Rp {{ variance.actual.labor|floatformat:0|intcomma }}</td>
+                        <!-- Labor Row -->
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.labor < 0 %}text-emerald-400{% elif variance.variance.labor > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {% if variance.variance.labor < 0 %}-{% endif %}Rp {{ variance.variance.labor|abs_value|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.labor < 0 %}text-emerald-400{% elif variance.variance.labor > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {{ variance.variance_pct.labor|floatformat:1 }}%
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            {% if variance.variance.labor < 0 %}
+                                <span class="status-badge-favorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-down mr-1"></i> {% trans "Favorable" %}</span>
+                            {% elif variance.variance.labor > 0 %}
+                                <span class="status-badge-unfavorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-up mr-1"></i> {% trans "Unfavorable" %}</span>
+                            {% else %}
+                                <span class="status-badge-neutral px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-check mr-1"></i> {% trans "On Target" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-white/[0.02] transition-colors">
+                        <td class="py-4 px-6 font-bold text-white">{% trans "Material Cost" %}</td>
+                        <td class="py-4 px-6 text-right text-gray-300 font-mono">Rp {{ variance.budget.material|floatformat:0|intcomma }}</td>
+                        <td class="py-4 px-6 text-right text-white font-mono font-bold">Rp {{ variance.actual.material|floatformat:0|intcomma }}</td>
+                        <!-- Material Row -->
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.material < 0 %}text-emerald-400{% elif variance.variance.material > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {% if variance.variance.material < 0 %}-{% endif %}Rp {{ variance.variance.material|abs_value|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.material < 0 %}text-emerald-400{% elif variance.variance.material > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {{ variance.variance_pct.material|floatformat:1 }}%
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            {% if variance.variance.material < 0 %}
+                                <span class="status-badge-favorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-down mr-1"></i> {% trans "Favorable" %}</span>
+                            {% elif variance.variance.material > 0 %}
+                                <span class="status-badge-unfavorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-up mr-1"></i> {% trans "Unfavorable" %}</span>
+                            {% else %}
+                                <span class="status-badge-neutral px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-check mr-1"></i> {% trans "On Target" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-white/[0.02] transition-colors">
+                        <td class="py-4 px-6 font-bold text-white">{% trans "Overhead Cost" %}</td>
+                        <td class="py-4 px-6 text-right text-gray-300 font-mono">Rp {{ variance.budget.overhead|floatformat:0|intcomma }}</td>
+                        <td class="py-4 px-6 text-right text-white font-mono font-bold">Rp {{ variance.actual.overhead|floatformat:0|intcomma }}</td>
+                        <!-- Overhead Row -->
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.overhead < 0 %}text-emerald-400{% elif variance.variance.overhead > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {% if variance.variance.overhead < 0 %}-{% endif %}Rp {{ variance.variance.overhead|abs_value|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6 text-right font-mono font-bold {% if variance.variance.overhead < 0 %}text-emerald-400{% elif variance.variance.overhead > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {{ variance.variance_pct.overhead|floatformat:1 }}%
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            {% if variance.variance.overhead < 0 %}
+                                <span class="status-badge-favorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-down mr-1"></i> {% trans "Favorable" %}</span>
+                            {% elif variance.variance.overhead > 0 %}
+                                <span class="status-badge-unfavorable px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-arrow-up mr-1"></i> {% trans "Unfavorable" %}</span>
+                            {% else %}
+                                <span class="status-badge-neutral px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-check mr-1"></i> {% trans "On Target" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <tr class="bg-white/[0.05] font-bold">
+                        <td class="py-4 px-6 text-white text-lg">{% trans "TOTAL HPP" %}</td>
+                        <td class="py-4 px-6 text-right text-gray-300 font-mono text-lg">Rp {{ variance.budget.total|floatformat:0|intcomma }}</td>
+                        <td class="py-4 px-6 text-right text-white font-mono text-lg">Rp {{ variance.actual.total|floatformat:0|intcomma }}</td>
+                        <!-- Total Row -->
+                        <td class="py-4 px-6 text-right font-mono text-lg {% if variance.variance.total < 0 %}text-emerald-400{% elif variance.variance.total > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {% if variance.variance.total < 0 %}-{% endif %}Rp {{ variance.variance.total|abs_value|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6 text-right font-mono text-lg {% if variance.variance.total < 0 %}text-emerald-400{% elif variance.variance.total > 0 %}text-red-400{% else %}text-blue-400{% endif %}">
+                            {{ variance.variance_pct.total|floatformat:1 }}%
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            {% if variance.variance.total < 0 %}
+                                <span class="status-badge-favorable px-4 py-2 rounded-full text-sm font-bold"><i class="fas fa-arrow-down mr-1"></i> {% trans "Favorable" %}</span>
+                            {% elif variance.variance.total > 0 %}
+                                <span class="status-badge-unfavorable px-4 py-2 rounded-full text-sm font-bold"><i class="fas fa-arrow-up mr-1"></i> {% trans "Unfavorable" %}</span>
+                            {% else %}
+                                <span class="status-badge-neutral px-4 py-2 rounded-full text-sm font-bold"><i class="fas fa-check mr-1"></i> {% trans "On Target" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+</div>
+
+<script>
+// ===== 1. Score Gauge Animation =====
+document.addEventListener('DOMContentLoaded', function() {
+    const scoreGaugeFill = document.getElementById('scoreGaugeFill');
+    if (!scoreGaugeFill) {
+        console.error('Score gauge element not found');
+        return;
+    }
+    
+    const score = parseFloat('{{ variance.score|floatformat:2 }}'.replace(',', '.'));
+    
+    // Calculate stroke color based on score
+    let strokeColor;
+    if (score >= 90) {
+        strokeColor = '#10b981'; // emerald-500
+    } else if (score >= 80) {
+        strokeColor = '#eab308'; // yellow-500
+    } else {
+        strokeColor = '#ef4444'; // red-500
+    }
+    
+    // Set stroke color
+    scoreGaugeFill.setAttribute('stroke', strokeColor);
+    
+    // Calculate stroke-dashoffset (502.4 is circumference)
+    const circumference = 502.4;
+    const offset = circumference - (circumference * score / 100);
+    
+    // Animate the gauge
+    setTimeout(() => {
+        scoreGaugeFill.style.strokeDashoffset = offset;
+    }, 300);
+});
+
+// ===== 2. Chart.js Setup =====
+window.addEventListener('load', function() {
+    const ctx1 = document.getElementById('breakdownChart');
+    const ctx2 = document.getElementById('varianceChart');
+    
+    if (!ctx1 || !ctx2) {
+        console.error('Chart canvas elements not found');
+        return;
+    }
+    
+    // Parse data safely from Django template
+    const budgetData = {
+        labor: parseFloat('{{ variance.budget.labor|floatformat:0 }}'.replace(/,/g, '')),
+        material: parseFloat('{{ variance.budget.material|floatformat:0 }}'.replace(/,/g, '')),
+        overhead: parseFloat('{{ variance.budget.overhead|floatformat:0 }}'.replace(/,/g, '')),
+        total: parseFloat('{{ variance.budget.total|floatformat:0 }}'.replace(/,/g, ''))
+    };
+    
+    const actualData = {
+        labor: parseFloat('{{ variance.actual.labor|floatformat:0 }}'.replace(/,/g, '')),
+        material: parseFloat('{{ variance.actual.material|floatformat:0 }}'.replace(/,/g, '')),
+        overhead: parseFloat('{{ variance.actual.overhead|floatformat:0 }}'.replace(/,/g, '')),
+        total: parseFloat('{{ variance.actual.total|floatformat:0 }}'.replace(/,/g, ''))
+    };
+    
+    const variancePct = {
+        labor: parseFloat('{{ variance.variance_pct.labor|floatformat:2 }}'.replace(',', '.')),
+        material: parseFloat('{{ variance.variance_pct.material|floatformat:2 }}'.replace(',', '.')),
+        overhead: parseFloat('{{ variance.variance_pct.overhead|floatformat:2 }}'.replace(',', '.')),
+        total: parseFloat('{{ variance.variance_pct.total|floatformat:2 }}'.replace(',', '.'))
+    };
+    
+    console.log('Parsed data:', { budgetData, actualData, variancePct });
+    
+    // Breakdown Chart
+    new Chart(ctx1.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['Labor', 'Material', 'Overhead', 'Total'],
+            datasets: [
+                {
+                    label: 'Budget',
+                    data: [
+                        budgetData.labor,
+                        budgetData.material,
+                        budgetData.overhead,
+                        budgetData.total
+                    ],
+                    backgroundColor: 'rgba(249, 253, 1, 0.86)',
+                    borderColor: 'rgba(210, 212, 79, 1)',
+                    borderWidth: 2
+                },
+                {
+                    label: 'Actual',
+                    data: [
+                        actualData.labor,
+                        actualData.material,
+                        actualData.overhead,
+                        actualData.total
+                    ],
+                    backgroundColor: 'rgba(20, 238, 227, 1)',
+                    borderColor: 'rgba(96, 255, 247, 1)',
+                    borderWidth: 2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff' }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            label += 'Rp ' + context.parsed.y.toLocaleString('id-ID');
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { 
+                        color: '#9ca3af',
+                        callback: function(value) {
+                            return 'Rp ' + (value / 1000000).toFixed(0) + 'M';
+                        }
+                    },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                x: {
+                    ticks: { color: '#9ca3af' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+    
+    // Variance Chart
+    const varianceData = [
+        variancePct.labor,
+        variancePct.material,
+        variancePct.overhead,
+        variancePct.total
+    ];
+    
+    const varianceColors = varianceData.map(value => {
+        if (value < 0) return 'rgba(11, 226, 21, 1)';
+        if (value > 0) return 'rgba(239, 68, 68, 0.5)';
+        return 'rgba(99, 102, 241, 0.5)';
+    });
+    
+    const varianceBorderColors = varianceData.map(value => {
+        if (value < 0) return '#2dcc05ff';
+        if (value > 0) return '#ef4444';
+        return '#6366f1';
+    });
+    
+    new Chart(ctx2.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['Labor', 'Material', 'Overhead', 'Total'],
+            datasets: [{
+                label: 'Variance %',
+                data: varianceData,
+                backgroundColor: varianceColors,
+                borderColor: varianceBorderColors,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff' }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed.y;
+                            const status = value < 0 ? 'Favorable' : value > 0 ? 'Unfavorable' : 'On Target';
+                            return `Variance: ${value.toFixed(1)}% (${status})`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: { 
+                        color: '#9ca3af',
+                        callback: function(value) {
+                            return value.toFixed(1) + '%';
+                        }
+                    },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                x: {
+                    ticks: { color: '#9ca3af' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+    
+    console.log('✅ Charts initialized successfully');
+});
+</script>
+{% endblock %}

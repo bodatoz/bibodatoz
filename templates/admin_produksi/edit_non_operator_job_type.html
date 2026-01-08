@@ -1,0 +1,160 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Edit Job Type - Admin Produksi{% endblock %}
+{% block page_title %}Edit Job Type{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(167, 139, 250, 0.5);
+        box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .info-box {
+        background: rgba(167, 139, 250, 0.1);
+        border: 1px solid rgba(167, 139, 250, 0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+        border: 1px solid rgba(167, 139, 250, 0.3);
+        box-shadow: 0 4px 15px rgba(167, 139, 250, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(167, 139, 250, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    
+    <div>
+        <a href="{% url 'admin_produksi:non_operator_job_types' %}" class="inline-flex items-center transition font-medium group hover:text-cyan-400" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Job Types
+        </a>
+    </div>
+
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 flex items-center gap-3" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3);">
+                <i class="fas fa-edit"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-100">Edit Job Type</h3>
+                <p class="text-sm text-slate-400">Update job type details and configuration</p>
+            </div>
+        </div>
+
+        <div class="p-8">
+            <form method="POST" class="space-y-8">
+                {% csrf_token %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="md:col-span-2">
+                        <label for="job_type_name" class="block text-sm font-bold text-slate-200 mb-2">
+                            Job Type Name <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-briefcase text-slate-500"></i>
+                            </div>
+                            <input type="text" name="job_type_name" id="job_type_name" required
+                                   value="{{ job_type.job_type_name }}"
+                                   class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition"
+                                   placeholder="Enter job type name">
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="description" class="block text-sm font-bold text-slate-200 mb-2">
+                            Description <span class="text-xs text-slate-500 font-normal ml-1">(Optional)</span>
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-align-left text-slate-500"></i>
+                            </div>
+                            <input type="text" name="description" id="description"
+                                   value="{{ job_type.description }}"
+                                   class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition"
+                                   placeholder="Brief description of the activity">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="average_speed_rate" class="block text-sm font-bold text-slate-200 mb-2">
+                            Avg Speed (per hour) <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-tachometer-alt text-slate-500"></i>
+                            </div>
+                            <input type="number" name="average_speed_rate" id="average_speed_rate" required step="0.01" min="0"
+                                   value="{{ job_type.average_speed_rate }}"
+                                   class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition"
+                                   placeholder="e.g. 500">
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1.5">Standard output per hour for calculation.</p>
+                    </div>
+                </div>
+
+                <div class="info-box rounded-xl p-4 flex gap-3 items-start">
+                    <i class="fas fa-info-circle text-lg mt-0.5 flex-shrink-0" style="color: #a78bfa;"></i>
+                    <div>
+                        <p class="text-sm font-bold mb-1" style="color: #a78bfa;">System Note:</p>
+                        <ul class="text-sm space-y-1 list-disc list-inside" style="color: rgba(167, 139, 250, 0.9);">
+                            <li>Job type ini digunakan untuk aktivitas <strong>Non-Mesin</strong>.</li>
+                            <li>Rate biaya diambil dari profil user/pekerja, bukan dari sini.</li>
+                            <li>Perubahan Avg Speed akan mempengaruhi estimasi waktu pada Job Order baru.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-4 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    <a href="{% url 'admin_produksi:non_operator_job_types' %}" 
+                       class="btn-secondary px-6 py-2.5 font-bold rounded-xl transition">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn-primary px-8 py-2.5 text-white font-bold rounded-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+                        <i class="fas fa-save"></i>
+                        <span>Save Changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

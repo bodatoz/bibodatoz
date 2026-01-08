@@ -1,0 +1,454 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Draft Detail" %} - {{ draft.draft_number }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0 border-b border-white/10 pb-6">
+        <div>
+            <div class="flex items-center space-x-3 mb-2">
+                <a href="{% url 'supervisor:drafts_list' %}" 
+                   class="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 class="text-3xl font-bold text-white flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                        <i class="fas fa-file-invoice"></i>
+                    </span>
+                    {{ draft.draft_number }}
+                </h1>
+                
+                {% if draft.status == 'draft' %}
+                <span class="px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-sm font-bold rounded-lg uppercase tracking-wide shadow-[0_0_10px_rgba(245,158,11,0.2)]">
+                    <i class="fas fa-clock mr-1.5"></i> {% trans "Draft" %}
+                </span>
+                {% elif draft.status == 'approved' %}
+                <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-sm font-bold rounded-lg uppercase tracking-wide shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                    <i class="fas fa-check-circle mr-1.5"></i> {% trans "Approved" %}
+                </span>
+                {% endif %}
+            </div>
+            <p class="text-gray-400 ml-12 pl-2 text-sm flex items-center gap-2">
+                <i class="fas fa-user text-gray-600"></i>
+                {% trans "Created by" %} <span class="text-gray-300 font-medium">{{ draft.created_by.get_full_name }}</span>
+                
+                {% if draft.approved_by %}
+                    <span class="mx-2 text-gray-600">•</span>
+                    <i class="fas fa-check-circle text-emerald-400"></i>
+                    {% trans "Approved by" %} <span class="text-emerald-300 font-medium">{{ draft.approved_by.get_full_name }}</span>
+                    {% trans "on" %} {{ draft.approved_at|date:"d M Y, H:i" }}
+                {% else %}
+                    <span class="mx-2 text-gray-600">•</span>
+                    <i class="fas fa-clock text-amber-400"></i>
+                    {% trans "on" %} {{ draft.created_at|date:"d M Y, H:i" }}
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            {% if draft.status == 'draft' %}
+            <button type="button" 
+                    onclick="openModal('approveModal')"
+                    class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-bold hover:shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:scale-105 transition-all flex items-center space-x-2 border border-emerald-500/50 shadow-lg">
+                <i class="fas fa-check"></i>
+                <span>{% trans "Approve Draft" %}</span>
+            </button>
+            
+            <button type="button"
+                    onclick="openModal('deleteModal')"
+                    class="px-5 py-2.5 bg-rose-500/10 text-rose-400 border border-rose-500/30 rounded-xl font-bold hover:bg-rose-500/20 hover:text-rose-300 transition-all flex items-center space-x-2">
+                <i class="fas fa-trash"></i>
+                <span>{% trans "Delete" %}</span>
+            </button>
+            {% else %}
+            <a href="{% url 'supervisor:saved_jobs_detail' job_number=draft.job_number %}"
+               class="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all flex items-center space-x-2 shadow-lg shadow-blue-500/30">
+                <i class="fas fa-briefcase"></i>
+                <span>{% trans "View Approved Job" %}</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+                <div class="px-6 py-4 bg-gradient-to-r from-blue-900/80 to-cyan-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-cubes mr-3 text-blue-400"></i>
+                        {% trans "Basic Information" %}
+                    </h3>
+                </div>
+                
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8">
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Product Title" %}</label>
+                            <p class="text-lg font-bold text-white">{{ draft.book_title }}</p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Product Size" %}</label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg font-bold text-white">{{ draft.book_size.size_code }} cm</span>
+                                <span class="text-xs bg-white/10 px-2 py-0.5 rounded text-gray-300 border border-white/5">{{ draft.book_size.calculation_model.name }}</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Product Type" %}</label>
+                            <p class="text-base font-semibold text-gray-200">{{ draft.book_type.display_name }}</p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Total Pages" %}</label>
+                            <p class="text-base font-semibold text-gray-200">{{ draft.total_pages }} {% trans "pages" %}</p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Color Printing" %}</label>
+                            <p class="text-base font-semibold text-white">
+                                {% if draft.color_option %}
+                                    <span class="text-pink-400 flex items-center gap-1"><i class="fas fa-palette"></i> {% trans "Color" %}</span>
+                                {% else %}
+                                    <span class="text-gray-400 flex items-center gap-1"><i class="fas fa-adjust"></i> {% trans "Black & White" %}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Oplagh (Print Run)" %}</label>
+                            <p class="text-lg font-mono font-bold text-white">{{ draft.oplagh|intcomma }}</p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Total Order" %}</label>
+                            <p class="text-lg font-mono font-bold text-white">{{ draft.total_order|intcomma }}</p>
+                        </div>
+                        
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">{% trans "Signature Count" %}</label>
+                            <p class="text-lg font-bold text-indigo-400">{{ draft.signature_count }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+                <div class="px-6 py-4 bg-gradient-to-r from-emerald-900/80 to-teal-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-boxes mr-3 text-emerald-400"></i>
+                        {% trans "Materials Used" %}
+                        <span class="ml-3 text-xs font-normal text-emerald-200 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
+                            {{ draft.materials.count }} {% trans "items" %}
+                        </span>
+                    </h3>
+                </div>
+                
+                <div class="p-0">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-white/[0.02] border-b border-white/5 text-xs uppercase text-gray-500 font-bold tracking-wider">
+                                    <th class="text-left py-4 px-6">{% trans "Material" %}</th>
+                                    <th class="text-right py-4 px-6">{% trans "Quantity" %}</th>
+                                    <th class="text-right py-4 px-6">{% trans "Unit Price" %}</th>
+                                    <th class="text-right py-4 px-6">{% trans "Subtotal" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/5">
+                                {% for material in draft.materials.all %}
+                                <tr class="hover:bg-white/[0.02] transition-colors">
+                                    <td class="py-4 px-6">
+                                        <div>
+                                            <p class="font-bold text-gray-200 text-sm">{{ material.material_name }}</p>
+                                            <p class="text-xs text-gray-500 font-mono mt-0.5">{{ material.material_category.display_name }} - {{ material.material_sku }}</p>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <span class="font-bold text-cyan-400">{{ material.quantity|floatformat:2 }}</span>
+                                        <span class="text-xs text-gray-500 ml-1">{{ material.unit }}</span>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <span class="text-sm font-medium text-gray-300">Rp {{ material.unit_price|floatformat:0|intcomma }}</span>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <span class="text-sm font-bold text-white">Rp {{ material.subtotal|floatformat:0|intcomma }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-blue-500/5 border-t border-blue-500/20">
+                                    <td colspan="3" class="py-4 px-6 text-right font-bold text-blue-300 text-sm uppercase tracking-wide">{% trans "Total Material Cost:" %}</td>
+                                    <td class="py-4 px-6 text-right font-bold text-blue-400 text-lg">
+                                        Rp {{ draft.total_material_cost|floatformat:0|intcomma }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg mb-6">
+                <div class="px-6 py-4 bg-gradient-to-r from-violet-900/80 to-purple-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-cog mr-3 text-violet-400"></i>
+                        {% trans "Cost Config" %}
+                    </h3>
+                </div>
+                
+                <div class="p-6">
+                    <div class="grid grid-cols-1 gap-3">
+                        <div class="bg-blue-500/5 rounded-xl p-3 border border-blue-500/20 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">{% trans "Labor Cost" %}</label>
+                                <span class="text-xs text-gray-500">{% trans "Percentage" %}</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-bold text-white">{{ draft.labor_percent }}%</p>
+                                <p class="text-[10px] text-gray-400">Rp {{ draft.labor_cost|floatformat:0|intcomma }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-emerald-500/5 rounded-xl p-3 border border-emerald-500/20 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">{% trans "Overhead" %}</label>
+                                <span class="text-xs text-gray-500">{% trans "Applied" %}</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-bold text-white">{{ draft.aplaid_percent }}%</p>
+                                <p class="text-[10px] text-gray-400">Rp {{ draft.aplaid_cost|floatformat:0|intcomma }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-orange-500/5 rounded-xl p-3 border border-orange-500/20 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] font-bold text-orange-400 uppercase tracking-wider block">{% trans "Editorial" %}</label>
+                                <span class="text-xs text-gray-500">{% trans "Fixed Cost" %}</span>
+                            </div>
+                            <p class="text-lg font-bold text-white">Rp {{ draft.editorial_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                        
+                        <div class="bg-purple-500/5 rounded-xl p-3 border border-purple-500/20 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">{% trans "Divider" %}</label>
+                                <span class="text-xs text-gray-500">{% trans "Method" %}</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-bold text-white">
+                                    {% if draft.final_divider == 'oplagh' %}
+                                        {% trans "Oplagh" %}
+                                    {% else %}
+                                        {% trans "Orders" %}
+                                    {% endif %}
+                                </p>
+                                <p class="text-[10px] text-gray-400">
+                                    {% if draft.final_divider == 'oplagh' %}
+                                        {{ draft.oplagh|intcomma }}
+                                    {% else %}
+                                        {{ draft.total_order|intcomma }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden sticky top-24 shadow-2xl">
+                <div class="px-6 py-4 bg-gradient-to-r from-indigo-900/90 to-purple-900/90 border-b border-white/5 backdrop-blur-md">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-calculator mr-3 text-indigo-400"></i>
+                        {% trans "Summary" %}
+                    </h3>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500">{% trans "Material Cost" %}</span>
+                            <span class="font-bold text-gray-300">Rp {{ draft.total_material_cost|floatformat:0|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500">+ {% trans "Labor" %}</span>
+                            <span class="font-bold text-gray-300">Rp {{ draft.total_after_labor|floatformat:0|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500">+ {% trans "Overhead" %}</span>
+                            <span class="font-bold text-gray-300">Rp {{ draft.total_after_aplaid|floatformat:0|intcomma }}</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center text-sm pb-3 border-b border-white/10">
+                            <span class="text-gray-500">+ {% trans "Editorial" %}</span>
+                            <span class="font-bold text-gray-300">Rp {{ draft.editorial_cost|floatformat:0|intcomma }}</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl p-4 border border-white/10 shadow-lg relative overflow-hidden group">
+                        <div class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-indigo-100 tracking-wider uppercase">{% trans "Grand Total" %}</span>
+                            </div>
+                            <span class="text-2xl font-black text-white block mt-1">Rp {{ draft.grand_total|floatformat:0|intcomma }}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 pt-2">
+                        <div class="bg-white/5 rounded-xl p-3 border border-white/5 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] text-gray-500 uppercase font-bold block">{% trans "HPP per Unit" %}</label>
+                                <span class="text-xs text-gray-600">{% trans "Cost of Goods" %}</span>
+                            </div>
+                            <p class="text-xl font-bold text-white">Rp {{ draft.price_per_unit|floatformat:0|intcomma }}</p>
+                        </div>
+                        
+                        <div class="bg-emerald-500/10 rounded-xl p-3 border border-emerald-500/20 flex justify-between items-center">
+                            <div>
+                                <label class="text-[10px] text-emerald-400 uppercase font-bold block">{% trans "Invoice Est." %}</label>
+                                <span class="text-xs text-emerald-600/70">{% trans "Margin Included" %}</span>
+                            </div>
+                            <p class="text-xl font-bold text-emerald-400">Rp {{ draft.invoice_estimate|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/10 text-xs text-gray-600 text-center">
+                        {% if draft.approved_at %}
+                            Approved on {{ draft.approved_at|date:"d M Y" }}
+                        {% else %}
+                            Draft created on {{ draft.created_at|date:"d M Y" }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="approveModal" class="hidden fixed inset-0 w-screen h-screen bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 transition-opacity">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md m-4 transform scale-100 relative">
+        <div class="px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+            <h3 class="text-lg font-bold text-white flex items-center">
+                <i class="fas fa-check-circle text-emerald-500 mr-3"></i>
+                {% trans "Approve Draft" %}
+            </h3>
+        </div>
+        
+        <form method="POST" action="{% url 'supervisor:draft_approve' pk=draft.id %}">
+            {% csrf_token %}
+            <div class="p-6">
+                <p class="text-gray-300 mb-4 text-sm">{% trans "This will approve the draft and create an official job. Please provide a job number:" %}</p>
+                
+                <div>
+                    <label for="job_number" class="block text-xs font-bold text-gray-500 uppercase mb-2">
+                        {% trans "Job Number" %} <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" 
+                           id="job_number" 
+                           name="job_number" 
+                           required 
+                           class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 outline-none text-white placeholder-gray-600 transition-all font-mono"
+                           placeholder="e.g., JOB-2024-001">
+                    <p class="text-[10px] text-gray-500 mt-2 flex items-center"><i class="fas fa-info-circle mr-1"></i> {% trans "Job number must be unique" %}</p>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 bg-black/20 rounded-b-2xl flex justify-end space-x-3 border-t border-white/5">
+                <button type="button"
+                        onclick="closeModal('approveModal')"
+                        class="px-4 py-2 border border-white/10 text-gray-400 rounded-lg font-medium hover:bg-white/5 hover:text-white transition-all text-sm">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-500 shadow-lg shadow-emerald-500/20 transition-all text-sm">
+                    {% trans "Approve Draft" %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="deleteModal" class="hidden fixed inset-0 w-screen h-screen bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 transition-opacity">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md m-4 transform scale-100 relative">
+        <div class="px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+            <h3 class="text-lg font-bold text-white flex items-center">
+                <i class="fas fa-exclamation-triangle text-rose-500 mr-3"></i>
+                {% trans "Delete Draft" %}
+            </h3>
+        </div>
+        
+        <form method="POST" action="{% url 'supervisor:draft_delete' pk=draft.id %}">
+            {% csrf_token %}
+            <div class="p-6">
+                <p class="text-gray-300 mb-2">
+                    {% trans "Are you sure you want to delete draft:" %} 
+                    <strong id="draftTitle" class="text-white"></strong>?
+                </p>
+                
+                <!-- ✅ ADD: Creator warning -->
+                <p class="text-sm text-amber-400 mt-3 bg-amber-500/10 p-3 rounded border border-amber-500/20">
+                    <i class="fas fa-info-circle mr-1"></i> 
+                    {% trans "This draft was created by" %} <strong>{{ draft.created_by.get_full_name }}</strong>
+                </p>
+                
+                <p class="text-sm text-rose-400 mt-2 bg-rose-500/10 p-2 rounded border border-rose-500/20 inline-block">
+                    <i class="fas fa-exclamation-triangle mr-1"></i> {% trans "This action cannot be undone." %}
+                </p>
+            </div>
+            
+            <div class="px-6 py-4 bg-black/20 rounded-b-2xl flex justify-end space-x-3 border-t border-white/5">
+                <button type="button"
+                        onclick="closeModal('deleteModal')"
+                        class="px-4 py-2 border border-white/10 text-gray-400 rounded-lg font-medium hover:bg-white/5 hover:text-white transition-all text-sm">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-rose-600 text-white rounded-lg font-bold hover:bg-rose-500 shadow-lg shadow-rose-500/20 transition-all text-sm">
+                    {% trans "Delete Draft" %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Pindahkan modal ke body agar position fixed bekerja relatif terhadap viewport (layar)
+        // bukan relatif terhadap container dashboard yang mungkin punya transform/overflow.
+        const modals = ['approveModal', 'deleteModal'];
+        modals.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.parentNode !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+    });
+
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Kunci scroll halaman belakang
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto'; // Buka kunci scroll
+        }
+    }
+</script>
+{% endblock %}

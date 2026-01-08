@@ -1,0 +1,150 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Detail Durasi - {{ operator.full_name }}{% endblock %}
+{% block page_title %}Detail Durasi Kerja{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Back Button & Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'admin_produksi:work_duration_tracking' %}?period={{ period_type }}{% if request.GET.start_date %}&start_date={{ request.GET.start_date }}{% endif %}{% if request.GET.end_date %}&end_date={{ request.GET.end_date }}{% endif %}" 
+               class="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Detail Durasi Kerja</h2>
+                <p class="text-sm text-slate-500 mt-1">{{ date_from|date:"d M Y" }} - {{ date_to|date:"d M Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operator Info Card -->
+    <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-6 text-white shadow-xl">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-white/20 backdrop-blur rounded-full flex items-center justify-center text-2xl font-bold border-2 border-white/30">
+                {{ operator.full_name|slice:":1"|upper }}
+            </div>
+            <div class="flex-1">
+                <h3 class="text-2xl font-bold">{{ operator.full_name }}</h3>
+                <p class="text-blue-100 text-sm">@{{ operator.username }} • Operator</p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-blue-100 mb-1">Compliance Rate</p>
+                <p class="text-4xl font-bold">{{ compliance_percentage|floatformat:1 }}%</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold text-slate-500">Jam Normal</p>
+                <i class="fas fa-clock text-blue-500"></i>
+            </div>
+            <p class="text-3xl font-bold text-slate-800">{{ normal_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam kerja</p>
+        </div>
+
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold text-slate-500">Jam Lembur</p>
+                <i class="fas fa-moon text-amber-500"></i>
+            </div>
+            <p class="text-3xl font-bold text-amber-600">{{ overtime_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam overtime</p>
+        </div>
+
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold text-slate-500">Target</p>
+                <i class="fas fa-bullseye text-slate-500"></i>
+            </div>
+            <p class="text-3xl font-bold text-slate-800">{{ target_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam target</p>
+        </div>
+
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold text-slate-500">Selisih</p>
+                <i class="fas fa-chart-line {% if hours_difference >= 0 %}text-emerald-500{% else %}text-rose-500{% endif %}"></i>
+            </div>
+            <p class="text-3xl font-bold {% if hours_difference >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                {{ hours_difference|stringformat:"+.1f" }}
+            </p>
+            <p class="text-xs text-slate-500 mt-1">jam dari target</p>
+        </div>
+    </div>
+
+    <!-- Detailed Reports Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-lg font-bold text-slate-800">Riwayat Laporan Kerja</h3>
+            <p class="text-sm text-slate-500 mt-1">Total {{ detailed_reports|length }} laporan</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-slate-700 uppercase">No</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-slate-700 uppercase">Tanggal</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-slate-700 uppercase">Job Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-slate-700 uppercase">Role</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold text-slate-700 uppercase">Jam Kerja</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold text-slate-700 uppercase">Durasi</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold text-slate-700 uppercase">Tipe</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in detailed_reports %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4 text-sm text-slate-600">{{ forloop.counter }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-700">
+                            <div>
+                                <p class="font-semibold">{{ item.report.end_time|date:"d M Y" }}</p>
+                                <p class="text-xs text-slate-500">{{ item.report.start_time|time:"H:i" }} - {{ item.report.end_time|time:"H:i" }}</p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-mono font-semibold text-blue-600">{{ item.report.job_number }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-semibold 
+                                {% if item.role == 'Operator Utama' %}bg-blue-100 text-blue-700{% else %}bg-purple-100 text-purple-700{% endif %}">
+                                {{ item.role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold text-slate-700">{{ item.duration_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-xs text-slate-500">{{ item.report.durasi }} menit</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold
+                                {% if item.is_overtime %}bg-amber-100 text-amber-700 border border-amber-200{% else %}bg-emerald-100 text-emerald-700 border border-emerald-200{% endif %}">
+                                {% if item.is_overtime %}Lembur{% else %}Normal{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <i class="fas fa-inbox text-5xl text-slate-300"></i>
+                                <p class="text-slate-500 font-medium">Tidak ada laporan untuk periode ini</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

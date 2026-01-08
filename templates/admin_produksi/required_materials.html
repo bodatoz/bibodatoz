@@ -1,0 +1,380 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Required Materials - Admin Produksi{% endblock %}
+{% block page_title %}Material Requests{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Product Category Color Schemes */
+    .cat-book { --cat-color: #3b82f6; --cat-bg: #eff6ff; --cat-border: #bfdbfe; }
+    .cat-brochure { --cat-color: #10b981; --cat-bg: #ecfdf5; --cat-border: #a7f3d0; }
+    .cat-banner { --cat-color: #8b5cf6; --cat-bg: #f5f3ff; --cat-border: #ddd6fe; }
+    .cat-sticker { --cat-color: #f97316; --cat-bg: #fff7ed; --cat-border: #fed7aa; }
+    
+    .category-badge-sm {
+        background: var(--cat-bg);
+        color: var(--cat-color);
+        border: 1px solid var(--cat-border);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.125rem 0.5rem;
+        border-radius: 0.375rem;
+        font-size: 0.625rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Stats Overview -->
+    <div class="bg-gradient-to-r from-indigo-600 to-blue-600 rounded-2xl p-6 shadow-lg relative overflow-hidden">
+        <div class="absolute top-0 right-0 opacity-10">
+            <i class="fas fa-cubes text-9xl transform translate-x-10 -translate-y-10"></i>
+        </div>
+        
+        <h2 class="text-2xl font-bold text-white mb-6 relative z-10 flex items-center gap-2">
+            <i class="fas fa-chart-pie"></i>
+            Material Request Overview
+        </h2>
+        
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 relative z-10">
+            <!-- Draft -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/20 text-center hover:bg-white/20 transition-all cursor-pointer group">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <i class="fas fa-file-alt text-slate-200 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-white font-bold text-xl">{{ draft_count }}</span>
+                </div>
+                <span class="text-indigo-100 text-xs uppercase font-bold tracking-wide">Draft</span>
+            </div>
+            
+            <!-- Sent -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/20 text-center hover:bg-white/20 transition-all cursor-pointer group">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <i class="fas fa-paper-plane text-yellow-300 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-white font-bold text-xl">{{ sent_count }}</span>
+                </div>
+                <span class="text-indigo-100 text-xs uppercase font-bold tracking-wide">Terkirim</span>
+            </div>
+            
+            <!-- Received -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/20 text-center hover:bg-white/20 transition-all cursor-pointer group">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <i class="fas fa-inbox text-blue-300 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-white font-bold text-xl">{{ received_count }}</span>
+                </div>
+                <span class="text-indigo-100 text-xs uppercase font-bold tracking-wide">Diterima</span>
+            </div>
+            
+            <!-- Preparing -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/20 text-center hover:bg-white/20 transition-all cursor-pointer group">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <i class="fas fa-cogs text-purple-300 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-white font-bold text-xl">{{ preparing_count }}</span>
+                </div>
+                <span class="text-indigo-100 text-xs uppercase font-bold tracking-wide">Disiapkan</span>
+            </div>
+            
+            <!-- Ready -->
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/20 text-center hover:bg-white/20 transition-all cursor-pointer group">
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <i class="fas fa-check-circle text-emerald-300 group-hover:scale-110 transition-transform"></i>
+                    <span class="text-white font-bold text-xl">{{ ready_count }}</span>
+                </div>
+                <span class="text-indigo-100 text-xs uppercase font-bold tracking-wide">Selesai</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Search -->
+            <div>
+                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">Search</label>
+                <div class="relative">
+                    <input type="text" name="search" value="{{ search_query }}" 
+                           placeholder="Request #, Job Number, Product Name..." 
+                           class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition outline-none">
+                    <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-400"></i>
+                </div>
+            </div>
+            
+            <!-- Status Filter -->
+            <div>
+                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">Status</label>
+                <div class="relative">
+                    <select name="status" 
+                            class="w-full pl-4 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition outline-none appearance-none cursor-pointer">
+                        <option value="">All Status</option>
+                        {% for status_code, status_label in STATUS_CHOICES %}
+                        <option value="{{ status_code }}" {% if status_filter == status_code %}selected{% endif %}>
+                            {{ status_label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex gap-2 items-end">
+                <button type="submit" 
+                        class="flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+                <a href="{% url 'admin_produksi:required_materials' %}" 
+                   class="px-4 py-2.5 bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-xl font-bold transition shadow-sm">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Requests Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <i class="fas fa-list text-slate-400"></i> 
+                Material Requests
+            </h3>
+            <span class="bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full text-xs font-bold border border-slate-200">
+                {{ total_requests }} Total
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="px-6 py-3">Request Info</th>
+                        <th class="px-6 py-3">Product Type</th>
+                        <th class="px-6 py-3">Job Number</th>
+                        <th class="px-6 py-3">Product Details</th>
+                        <th class="px-6 py-3 text-center">Items</th>
+                        <th class="px-6 py-3 text-center">Status</th>
+                        <th class="px-6 py-3">Created</th>
+                        <th class="px-6 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                    {% for req in material_requests %}
+                    {% with status_info=req.get_status_display_with_icon %}
+                    <tr class="hover:bg-slate-50 transition-colors duration-150 group">
+                        <!-- Request Info -->
+                        <td class="px-6 py-4 align-top">
+                            <span class="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 text-xs block w-fit mb-1">
+                                {{ req.request_number }}
+                            </span>
+                            <div class="text-xs text-slate-400 flex items-center gap-1">
+                                <i class="fas fa-user-circle"></i> 
+                                <span>{{ req.created_by.get_full_name|truncatewords:2 }}</span>
+                            </div>
+                        </td>
+
+                        <!-- Product Type Badge (NEW) -->
+                        <td class="px-6 py-4 align-top">
+                            {% comment %} Determine product category from BookBudget {% endcomment %}
+                            {% if req.book_budget.product_category == 'book' %}
+                                <span class="category-badge-sm cat-book">
+                                    <i class="fas fa-book"></i> Book
+                                </span>
+                            {% elif req.book_budget.product_category == 'brochure' %}
+                                <span class="category-badge-sm cat-brochure">
+                                    <i class="fas fa-file-alt"></i> Brochure
+                                </span>
+                            {% elif req.book_budget.product_category == 'banner' %}
+                                <span class="category-badge-sm cat-banner">
+                                    <i class="fas fa-flag"></i> Banner
+                                </span>
+                            {% elif req.book_budget.product_category == 'sticker' %}
+                                <span class="category-badge-sm cat-sticker">
+                                    <i class="fas fa-sticky-note"></i> Sticker
+                                </span>
+                            {% else %}
+                                <span class="category-badge-sm" style="--cat-color: #64748b; --cat-bg: #f1f5f9; --cat-border: #cbd5e1">
+                                    <i class="fas fa-box"></i> Product
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Job Number -->
+                        <td class="px-6 py-4 align-top">
+                            <p class="font-bold text-slate-800 font-mono text-xs bg-slate-50 px-2 py-0.5 rounded border border-slate-200 w-fit">
+                                {{ req.job_number }}
+                            </p>
+                        </td>
+
+                        <!-- Product Details (UPDATED FIELD NAMES) -->
+                        <td class="px-6 py-4 align-top">
+                            <p class="font-bold text-slate-800 line-clamp-1 mb-1" title="{{ req.book_budget.product_name }}">
+                                {{ req.book_budget.product_name|truncatewords:5 }}
+                            </p>
+                            <div class="flex flex-wrap gap-1 text-xs text-slate-500">
+                                {% if req.book_budget.product_size %}
+                                <span class="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                    <i class="fas fa-ruler-combined text-slate-400 mr-0.5"></i>
+                                    {{ req.book_budget.product_size }}
+                                </span>
+                                {% endif %}
+                                {% if req.book_budget.product_type %}
+                                <span class="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                                    {{ req.book_budget.product_type }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Product-Specific Info -->
+                            <div class="mt-1.5 flex flex-wrap gap-1 text-[10px] text-slate-500">
+                                {% if req.book_budget.product_category == 'book' %}
+                                    {% if req.book_budget.total_pages %}
+                                    <span class="flex items-center gap-0.5">
+                                        <i class="fas fa-file text-blue-400"></i>
+                                        {{ req.book_budget.total_pages }}p
+                                    </span>
+                                    {% endif %}
+                                {% elif req.book_budget.product_category == 'brochure' %}
+                                    {% if req.book_budget.plano_capacity %}
+                                    <span class="flex items-center gap-0.5">
+                                        <i class="fas fa-th text-green-400"></i>
+                                        {{ req.book_budget.plano_capacity }}/plano
+                                    </span>
+                                    {% endif %}
+                                {% endif %}
+                                
+                                {% if req.book_budget.total_order %}
+                                <span class="flex items-center gap-0.5">
+                                    <i class="fas fa-boxes text-slate-400"></i>
+                                    {{ req.book_budget.total_order|intcomma }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Items Count -->
+                        <td class="px-6 py-4 align-top text-center">
+                            {% with materials_count=req.materials_data.materials|length %}
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200">
+                                {{ materials_count }}
+                            </span>
+                            {% endwith %}
+                        </td>
+
+                        <!-- Status -->
+                        <td class="px-6 py-4 align-top text-center">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border shadow-sm
+                                bg-{{ status_info.color }}-50 text-{{ status_info.color }}-700 border-{{ status_info.color }}-200">
+                                <i class="fas {{ status_info.icon }}"></i>
+                                {{ status_info.text }}
+                            </span>
+                            
+                            {% if req.status == 'draft' %}
+                                <p class="text-[10px] text-amber-600 mt-1 font-medium flex items-center justify-center gap-1 animate-pulse">
+                                    <i class="fas fa-pen"></i> Review
+                                </p>
+                            {% elif req.status == 'ready' %}
+                                <p class="text-[10px] text-emerald-600 mt-1 font-medium flex items-center justify-center gap-1">
+                                    <i class="fas fa-dolly"></i> Ready
+                                </p>
+                            {% endif %}
+                        </td>
+
+                        <!-- Created Date -->
+                        <td class="px-6 py-4 align-top">
+                            <p class="text-xs text-slate-500 font-medium">{{ req.created_at|date:"d M Y" }}</p>
+                            <p class="text-[10px] text-slate-400">{{ req.created_at|date:"H:i" }}</p>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="px-6 py-4 align-middle text-right">
+                            <a href="{% url 'admin_produksi:required_materials_detail' request_number=req.request_number %}"
+                               class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm border
+                               {% if req.status == 'draft' %}
+                                   bg-amber-500 border-amber-600 text-white hover:bg-amber-600 hover:shadow-md
+                               {% else %}
+                                   bg-white border-slate-300 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200
+                               {% endif %}">
+                                {% if req.status == 'draft' %}
+                                    <i class="fas fa-edit mr-1.5"></i> Review
+                                {% else %}
+                                    <i class="fas fa-eye mr-1.5"></i> Detail
+                                {% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-6 py-16 text-center">
+                            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-50 border border-slate-100 mb-4">
+                                <i class="fas fa-inbox text-3xl text-slate-300"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-1">No Material Requests</h3>
+                            <p class="text-slate-500 text-sm">There are no material requests matching your filters.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Draft Alert -->
+    {% if draft_count > 0 %}
+    <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 flex items-start gap-3 shadow-sm">
+        <div class="flex-shrink-0 w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+            <i class="fas fa-info-circle text-amber-600 text-lg"></i>
+        </div>
+        <div>
+            <p class="text-sm font-bold text-amber-800 mb-1">📋 Draft Requests Pending</p>
+            <p class="text-sm text-amber-700">
+                You have <strong class="font-bold">{{ draft_count }} draft request{{ draft_count|pluralize }}</strong>. 
+                Please review and send to warehouse for material preparation.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Workflow Info -->
+    {% if total_requests > 0 %}
+    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <i class="fas fa-route text-blue-600"></i>
+            Material Request Workflow
+        </p>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span class="px-2.5 py-1.5 bg-white rounded border border-slate-200 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 bg-slate-400 rounded-full"></span>
+                Draft
+            </span>
+            <i class="fas fa-arrow-right text-slate-300"></i>
+            <span class="px-2.5 py-1.5 bg-yellow-100 text-yellow-700 rounded border border-yellow-200 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                Terkirim
+            </span>
+            <i class="fas fa-arrow-right text-slate-300"></i>
+            <span class="px-2.5 py-1.5 bg-blue-100 text-blue-700 rounded border border-blue-200 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                Diterima
+            </span>
+            <i class="fas fa-arrow-right text-slate-300"></i>
+            <span class="px-2.5 py-1.5 bg-indigo-100 text-indigo-700 rounded border border-indigo-200 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                Disiapkan
+            </span>
+            <i class="fas fa-arrow-right text-slate-300"></i>
+            <span class="px-2.5 py-1.5 bg-emerald-100 text-emerald-700 rounded border border-emerald-200 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full"></span>
+                Selesai
+            </span>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

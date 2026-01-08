@@ -1,0 +1,326 @@
+<!-- templates/maintenance/profile_edit.html -->
+{% extends 'maintenance/base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile{% endblock %}
+{% block page_title %}Edit Profile{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:dashboard' %}">ManuTrack</a></li>
+<li class="breadcrumb-item"><a href="{% url 'maintenance:profile_view' %}">My Profile</a></li>
+<li class="breadcrumb-item active">Edit</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:profile_view' %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back to Profile
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs nav-tabs-custom mb-3" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#profile-tab" role="tab">
+                    <i class="fas fa-user-edit me-2"></i>Edit Profile
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#password-tab" role="tab">
+                    <i class="fas fa-key me-2"></i>Change Password
+                </a>
+            </li>
+        </ul>
+        
+        <!-- Tab Content -->
+        <div class="tab-content">
+            
+            <!-- Edit Profile Tab -->
+            <div class="tab-pane active" id="profile-tab" role="tabpanel">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Profile Images</h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Cover Image -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Cover Image</label>
+                                <div class="position-relative rounded overflow-hidden mb-2" 
+                                     style="height: 200px; background: linear-gradient(135deg, #405189, #0ab39c); cursor: pointer;"
+                                     onclick="document.getElementById('cover-input').click()">
+                                    {% if form.instance.cover_image %}
+                                        <img src="{{ form.instance.cover_image.url }}" 
+                                             id="cover-preview"
+                                             alt="Cover" 
+                                             class="w-100 h-100 object-fit-cover"
+                                             style="opacity: 0.8;">
+                                    {% else %}
+                                        <img id="cover-preview" alt="Cover Preview" class="w-100 h-100 object-fit-cover d-none">
+                                    {% endif %}
+                                    <div class="position-absolute top-50 start-50 translate-middle text-center text-white">
+                                        <i class="fas fa-camera fs-1 mb-2"></i>
+                                        <p class="mb-0 fw-semibold">Click to change cover image</p>
+                                        <small>Max 3MB • 1200x400px recommended</small>
+                                    </div>
+                                </div>
+                                {{ form.cover_image }}
+                            </div>
+                            
+                            <!-- Avatar -->
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <label class="form-label fw-semibold">Profile Picture</label>
+                                    <div class="position-relative" style="cursor: pointer;" 
+                                         onclick="document.getElementById('avatar-input').click()">
+                                        {% if form.instance.avatar %}
+                                            <img src="{{ form.instance.avatar.url }}" 
+                                                 id="avatar-preview"
+                                                 alt="Avatar" 
+                                                 class="rounded-circle border border-3 border-light shadow"
+                                                 style="width: 100px; height: 100px; object-fit: cover;">
+                                        {% else %}
+                                            <div id="avatar-preview-placeholder" 
+                                                 class="rounded-circle border border-3 border-light shadow d-flex align-items-center justify-center text-white fw-bold"
+                                                 style="width: 100px; height: 100px; background: linear-gradient(135deg, #405189, #0ab39c); font-size: 2rem;">
+                                                {{ form.instance.full_name|slice:":1"|upper }}
+                                            </div>
+                                            <img id="avatar-preview" alt="Avatar Preview" 
+                                                 class="rounded-circle border border-3 border-light shadow d-none"
+                                                 style="width: 100px; height: 100px; object-fit: cover;">
+                                        {% endif %}
+                                        <div class="position-absolute bottom-0 end-0 bg-primary rounded-circle p-2">
+                                            <i class="fas fa-camera text-white"></i>
+                                        </div>
+                                    </div>
+                                    {{ form.avatar }}
+                                </div>
+                                <div class="col">
+                                    <p class="text-muted mb-1 fw-semibold">Upload new picture</p>
+                                    <p class="text-muted font-size-12 mb-0">Max 2MB • JPG, PNG</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Personal Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Gender</label>
+                                    {{ form.gender }}
+                                    {% if form.gender.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.gender.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Email</label>
+                                    {{ form.email }}
+                                    {% if form.email.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.email.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Phone</label>
+                                    {{ form.phone }}
+                                    {% if form.phone.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.phone.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-12 mb-3">
+                                    <label class="form-label">Bio</label>
+                                    {{ form.bio }}
+                                    {% if form.bio.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.bio.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Location</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label">Address</label>
+                                    {{ form.address }}
+                                    {% if form.address.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.address.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">City</label>
+                                    {{ form.city }}
+                                    {% if form.city.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.city.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Country</label>
+                                    {{ form.country }}
+                                    {% if form.country.errors %}
+                                        <div class="text-danger font-size-12 mt-1">{{ form.country.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Skills & Expertise</h5>
+                        </div>
+                        <div class="card-body">
+                            <label class="form-label">Skills</label>
+                            {{ form.skills_text }}
+                            <small class="text-muted">{{ form.skills_text.help_text }}</small>
+                            {% if form.skills_text.errors %}
+                                <div class="text-danger font-size-12 mt-1">{{ form.skills_text.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="text-end">
+                        <a href="{% url 'maintenance:profile_view' %}" class="btn btn-light me-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Change Password Tab -->
+            <div class="tab-pane" id="password-tab" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="alert alert-info mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Password Requirements:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Minimum 5 characters</li>
+                                <li>Enter your current password first</li>
+                            </ul>
+                        </div>
+                        
+                        <form method="POST" action="{% url 'maintenance:change_password' %}" class="mx-auto" style="max-width: 500px;">
+                            {% csrf_token %}
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Current Password *</label>
+                                <div class="position-relative">
+                                    <input type="password" name="old_password" id="old_password" class="form-control" required minlength="5"
+                                           placeholder="Enter your current password">
+                                    <button type="button" class="btn btn-link position-absolute end-0 top-0 text-muted" 
+                                            onclick="togglePassword('old_password')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">New Password *</label>
+                                <div class="position-relative">
+                                    <input type="password" name="new_password" id="new_password" class="form-control" required minlength="5"
+                                           placeholder="Enter new password (min. 5 characters)">
+                                    <button type="button" class="btn btn-link position-absolute end-0 top-0 text-muted" 
+                                            onclick="togglePassword('new_password')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">Confirm New Password *</label>
+                                <div class="position-relative">
+                                    <input type="password" name="confirm_password" id="confirm_password" class="form-control" required minlength="5"
+                                           placeholder="Confirm new password">
+                                    <button type="button" class="btn btn-link position-absolute end-0 top-0 text-muted" 
+                                            onclick="togglePassword('confirm_password')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-key me-2"></i>Change Password
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image Preview for Avatar
+    document.getElementById('avatar-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('avatar-preview');
+                const placeholder = document.getElementById('avatar-preview-placeholder');
+                
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                
+                if (placeholder) {
+                    placeholder.classList.add('d-none');
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Image Preview for Cover
+    document.getElementById('cover-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('cover-preview');
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Toggle Password Visibility
+    function togglePassword(fieldId) {
+        const field = document.getElementById(fieldId);
+        const icon = field.nextElementSibling.querySelector('i');
+        
+        if (field.type === 'password') {
+            field.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            field.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends 'keuangan/base.html' %}
+{% load humanize %}
+{% block title %}Employee Salaries - Admin Keuangan{% endblock %}
+
+{% block page_title %}Employee Salaries{% endblock %}
+{% block page_subtitle %}Kelola gaji karyawan dan hourly rate{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Actions -->
+    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">Daftar Salary Karyawan</h2>
+            <p class="text-sm text-gray-500 mt-1">Filter: {{ month_filter|default:"Semua Bulan" }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'keuangan:salary_bulk_create' %}?month={{ month_filter }}" 
+               class="px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+                <i class="fas fa-users"></i>
+                <span>Bulk Create</span>
+            </a>
+            <a href="{% url 'keuangan:salary_create' %}" 
+               class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+                <i class="fas fa-plus"></i>
+                <span>Tambah Salary</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    {% if stats.total_count > 0 %}
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="glass-effect rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-users text-blue-600 text-xl"></i>
+                </div>
+            </div>
+            <h3 class="text-3xl font-bold text-gray-900">{{ stats.total_count }}</h3>
+            <p class="text-sm text-gray-500 font-medium">Total Karyawan</p>
+        </div>
+
+        <div class="glass-effect rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-money-bill-wave text-green-600 text-xl"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900">Rp {{ stats.total_payroll|floatformat:0|intcomma }}</h3>
+            <p class="text-sm text-gray-500 font-medium">Total Payroll</p>
+        </div>
+
+        <div class="glass-effect rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900">Rp {{ stats.avg_salary|floatformat:0|intcomma }}</h3>
+            <p class="text-sm text-gray-500 font-medium">Avg Salary</p>
+        </div>
+
+        <div class="glass-effect rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-clock text-orange-600 text-xl"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-900">Rp {{ stats.avg_hourly_rate|floatformat:0|intcomma }}</h3>
+            <p class="text-sm text-gray-500 font-medium">Avg Hourly Rate</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filters -->
+    <div class="glass-effect rounded-2xl p-6">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Month Filter -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Bulan</label>
+                <select name="month" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="">Semua Bulan</option>
+                    {% for month in available_months %}
+                    <option value="{{ month }}" {% if month_filter == month %}selected{% endif %}>{{ month }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Employee Search -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Cari Karyawan</label>
+                <input type="text" name="employee" value="{{ employee_filter }}"
+                       placeholder="Nama atau username..."
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Status</label>
+                <select name="status" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-end">
+                <button type="submit" 
+                        class="w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl transition-all">
+                    <i class="fas fa-search mr-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Salaries Table -->
+    <div class="glass-effect rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <i class="fas fa-table text-green-600"></i>
+                Daftar Salary
+            </h3>
+        </div>
+
+        {% if salaries %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Karyawan</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Bulan</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Gaji Pokok</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Total Gaji</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase">Jam Kerja</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Hourly Rate</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">OT Rate</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for salary in salaries %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white font-semibold text-sm">{{ salary.employee.full_name|slice:":1"|upper }}</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-gray-900">{{ salary.employee.full_name }}</p>
+                                    <p class="text-xs text-gray-500">{{ salary.employee.get_role_display }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
+                                {{ salary.get_month_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-semibold text-gray-900">Rp {{ salary.base_salary|floatformat:0|intcomma }}</p>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-bold text-green-600">Rp {{ salary.total_salary|floatformat:0|intcomma }}</p>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-xs font-semibold">
+                                {{ salary.total_working_hours }} jam
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-bold text-blue-600">Rp {{ salary.hourly_rate|floatformat:0|intcomma }}</p>
+                            <p class="text-xs text-gray-500">/jam</p>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-bold text-orange-600">Rp {{ salary.overtime_rate|floatformat:0|intcomma }}</p>
+                            <p class="text-xs text-gray-500">/jam</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center justify-center gap-2">
+                                <a href="{% url 'keuangan:salary_edit' salary.id %}" 
+                                   class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold rounded-lg transition-all">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button onclick="confirmDelete({{ salary.id }}, '{{ salary.employee.full_name }}', '{{ salary.get_month_display }}')"
+                                        class="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-semibold rounded-lg transition-all">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-12 text-center">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-money-bill-wave text-gray-400 text-4xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Belum Ada Salary</h3>
+            <p class="text-gray-500 mb-6">Mulai tambahkan salary untuk karyawan</p>
+            <div class="flex items-center justify-center gap-2">
+                <a href="{% url 'keuangan:salary_bulk_create' %}" 
+                   class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+                    <i class="fas fa-users mr-2"></i>Bulk Create
+                </a>
+                <a href="{% url 'keuangan:salary_create' %}" 
+                   class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+                    <i class="fas fa-plus mr-2"></i>Tambah Salary
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Delete Confirmation Form -->
+<form id="deleteForm" method="POST" style="display: none;">
+    {% csrf_token %}
+</form>
+
+<script>
+function confirmDelete(salaryId, employeeName, month) {
+    if (confirm(`Apakah Anda yakin ingin menghapus salary untuk:\n\n${employeeName}\nBulan: ${month}`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/keuangan/salaries/delete/${salaryId}/`;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

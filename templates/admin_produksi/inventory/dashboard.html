@@ -1,0 +1,308 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Inventory Produksi{% endblock %}
+{% block page_title %}Inventory Produksi{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+        border-color: rgba(14, 165, 164, 0.3);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Total Items -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Items</p>
+                    <h3 class="text-3xl font-bold text-slate-100 mt-2">{{ total_items }}</h3>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                    <i class="fas fa-boxes text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- In Stock -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">In Stock</p>
+                    <h3 class="text-3xl font-bold mt-2" style="color: #34d399;">{{ items_in_stock }}</h3>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                    <i class="fas fa-check-circle text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Out of Stock -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Out of Stock</p>
+                    <h3 class="text-3xl font-bold mt-2" style="color: #f87171;">{{ items_out_of_stock }}</h3>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+                    <i class="fas fa-exclamation-triangle text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Value -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Value</p>
+                    <h3 class="text-2xl font-bold text-slate-100 mt-2">Rp {{ total_value|floatformat:0|default:"0"|intcomma }}</h3>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                    <i class="fas fa-coins text-2xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-wrap gap-3">
+        <a href="{% url 'admin_produksi:stock_out_form' %}" class="btn-primary inline-flex items-center px-5 py-2.5 text-white rounded-lg transition-all font-medium">
+            <i class="fas fa-arrow-down mr-2"></i>
+            Pengambilan Barang
+        </a>
+
+        <a href="{% url 'admin_produksi:stock_out_history' %}" class="btn-secondary inline-flex items-center px-5 py-2.5 rounded-lg transition-all font-medium">
+            <i class="fas fa-history mr-2"></i>
+            History Pengambilan
+        </a>
+
+        <a href="{% url 'admin_produksi:inventory_reports' %}" class="btn-secondary inline-flex items-center px-5 py-2.5 rounded-lg transition-all font-medium">
+            <i class="fas fa-file-alt mr-2"></i>
+            Laporan
+        </a>
+
+        {% if request.user.role == 'admin' or request.user.role == 'superadmin' %}
+        <a href="{% url 'admin_produksi:sync_inventory_from_jobs' %}" class="inline-flex items-center px-5 py-2.5 text-white rounded-lg transition-all font-medium ml-auto" style="background: linear-gradient(135deg, #10b981, #059669); border: 1px solid rgba(16, 185, 129, 0.3); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);" onclick="return confirm('Sinkronisasi inventory dari semua Job FINISH?')">
+            <i class="fas fa-sync mr-2"></i>
+            Sync dari Jobs
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="glass-card rounded-xl p-6">
+        <form method="get" class="flex flex-wrap gap-4">
+            <!-- Search -->
+            <div class="flex-1 min-w-[250px]">
+                <div class="relative">
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Cari Job Number, Item, Product, atau Lokasi..." class="glass-input w-full pl-10 pr-4 py-2.5 rounded-lg">
+                    <i class="fas fa-search absolute left-3 top-3.5 text-slate-500"></i>
+                </div>
+            </div>
+
+            <!-- Status Filter -->
+            <select name="status" class="glass-select px-4 py-2.5 rounded-lg">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Semua Status</option>
+                <option value="in_stock" {% if status_filter == 'in_stock' %}selected{% endif %}>In Stock</option>
+                <option value="out_of_stock" {% if status_filter == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+                <option value="no_hpp" {% if status_filter == 'no_hpp' %}selected{% endif %}>Belum Ada HPP</option>
+            </select>
+
+            <button type="submit" class="btn-primary px-6 py-2.5 text-white rounded-lg transition-colors font-medium">
+                <i class="fas fa-filter mr-2"></i>Filter
+            </button>
+
+            {% if search_query or status_filter != 'all' %}
+            <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="btn-secondary px-6 py-2.5 rounded-lg transition-colors font-medium">
+                <i class="fas fa-times mr-2"></i>Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="data-table rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-4 text-left">Job Number</th>
+                        <th class="px-6 py-4 text-left">Item Name</th>
+                        <th class="px-6 py-4 text-left">Product</th>
+                        <th class="px-6 py-4 text-center">Initial Qty</th>
+                        <th class="px-6 py-4 text-center">Current Stock</th>
+                        <th class="px-6 py-4 text-right">Unit Price</th>
+                        <th class="px-6 py-4 text-right">Total Value</th>
+                        <th class="px-6 py-4 text-left">Location</th>
+                        <th class="px-6 py-4 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for item in inventory_items %}
+                    <tr>
+                        <td class="px-6 py-4">
+                            <span class="font-mono text-sm font-bold" style="color: #0ea5a4;">{{ item.job.job_number }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-medium text-slate-100">{{ item.item_name }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm text-slate-400">{{ item.product_name|default:"-" }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-medium text-slate-200">{{ item.initial_quantity|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.current_stock > 0 %}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                    {{ item.current_stock|floatformat:0 }} pcs
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                                    0 pcs
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            {% if item.unit_price %}
+                                <span class="text-sm font-medium text-slate-200">Rp {{ item.unit_price|floatformat:0|intcomma }}</span>
+                            {% else %}
+                                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">
+                                    <i class="fas fa-exclamation-circle mr-1"></i>No HPP
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <span class="text-sm font-bold text-slate-100">Rp {{ item.total_value|floatformat:0|default:"0"|intcomma }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.storage_location %}
+                                <span class="text-sm text-slate-400">{{ item.storage_location }}</span>
+                            {% else %}
+                                <span class="text-xs text-slate-600 italic">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="{% url 'admin_produksi:inventory_item_detail' item.job.job_number %}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;" title="Detail">
+                                    <i class="fas fa-eye text-sm"></i>
+                                </a>
+                                
+                                {% if request.user.role == 'admin' or request.user.role == 'superadmin' %}
+                                <a href="{% url 'admin_produksi:update_inventory_location' item.job.job_number %}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors" style="background: rgba(71, 85, 105, 0.2); color: var(--text-secondary);" title="Update Lokasi">
+                                    <i class="fas fa-map-marker-alt text-sm"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center justify-center">
+                                <i class="fas fa-box-open text-6xl mb-4" style="color: rgba(71, 85, 105, 0.4);"></i>
+                                <p class="text-slate-400 font-medium">Tidak ada data inventory</p>
+                                {% if request.user.role == 'admin' or request.user.role == 'superadmin' %}
+                                <a href="{% url 'admin_produksi:sync_inventory_from_jobs' %}" class="btn-primary mt-4 inline-flex items-center px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium">
+                                    <i class="fas fa-sync mr-2"></i>Sync dari Jobs
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

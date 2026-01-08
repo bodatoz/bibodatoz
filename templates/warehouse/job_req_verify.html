@@ -1,0 +1,190 @@
+<!-- apps/warehouse/templates/warehouse/job_req_verify.html -->
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Verification - {{ req.req_number }}{% endblock %}
+{% block page_title %}Job Requisition Verification{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl shadow-lg p-8 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold mb-2 flex items-center space-x-3">
+                    <i class="fas fa-shield-check"></i>
+                    <span>Document Verification</span>
+                </h1>
+                <p class="text-purple-100">Job Requisition: <span class="font-bold">{{ req.req_number }}</span></p>
+            </div>
+            <div class="text-right">
+                <div class="text-sm text-purple-100">Verified by</div>
+                <div class="font-bold text-lg">{{ verifier.get_full_name }}</div>
+                <div class="text-xs text-purple-200">{{ verification_time|date:"d M Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Status -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-info-circle text-blue-500"></i>
+            <span>Document Information</span>
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Requisition Number</div>
+                <div class="text-lg font-bold text-slate-800">{{ req.req_number }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Job Number</div>
+                <div class="text-lg font-bold text-purple-600">{{ req.get_job_reference }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Status</div>
+                {% if req.status == 'approved' %}
+                <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-bold">
+                    <i class="fas fa-check-double"></i> Approved
+                </span>
+                {% elif req.status == 'pending_manager' %}
+                <span class="inline-block px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-bold">
+                    <i class="fas fa-user-tie"></i> Pending Manager
+                </span>
+                {% elif req.status == 'pending_supervisor' %}
+                <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-bold">
+                    <i class="fas fa-user-check"></i> Pending Supervisor
+                </span>
+                {% elif req.status == 'rejected' %}
+                <span class="inline-block px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-bold">
+                    <i class="fas fa-ban"></i> Rejected
+                </span>
+                {% else %}
+                <span class="inline-block px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-bold">
+                    {{ req.get_status_display }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Signature Verification -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-6 flex items-center space-x-2">
+            <i class="fas fa-signature text-purple-500"></i>
+            <span>Digital Signatures Verification</span>
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Submitter Signature -->
+            <div class="border border-slate-200 rounded-lg p-4">
+                <div class="text-center mb-3">
+                    <div class="text-xs text-slate-500 font-medium mb-1">REQUESTED BY</div>
+                    <div class="font-bold text-slate-800">{{ signature_data.submitter.user.full_name }}</div>
+                    <div class="text-xs text-slate-500">{{ signature_data.submitter.timestamp|date:"d M Y H:i" }}</div>
+                </div>
+                
+                {% if signature_data.submitter.exists %}
+                <div class="bg-slate-50 rounded p-3 mb-3" style="min-height: 100px;">
+                    <img src="{{ req.submitter_signature }}" alt="Submitter Signature" class="max-w-full h-auto mx-auto">
+                </div>
+                <div class="flex items-center justify-center text-emerald-600 text-sm font-medium">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span>Signature Verified</span>
+                </div>
+                {% else %}
+                <div class="bg-slate-50 rounded p-3 mb-3 flex items-center justify-center" style="min-height: 100px;">
+                    <span class="text-slate-400">No Signature</span>
+                </div>
+                <div class="flex items-center justify-center text-slate-400 text-sm">
+                    <i class="fas fa-times-circle mr-2"></i>
+                    <span>Not Signed</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Supervisor Signature -->
+            <div class="border border-slate-200 rounded-lg p-4">
+                <div class="text-center mb-3">
+                    <div class="text-xs text-slate-500 font-medium mb-1">SUPERVISOR</div>
+                    {% if signature_data.supervisor.user %}
+                    <div class="font-bold text-slate-800">{{ signature_data.supervisor.user.full_name }}</div>
+                    <div class="text-xs text-slate-500">{{ signature_data.supervisor.timestamp|date:"d M Y H:i" }}</div>
+                    {% else %}
+                    <div class="font-bold text-slate-400">Pending</div>
+                    {% endif %}
+                </div>
+                
+                {% if signature_data.supervisor.exists %}
+                <div class="bg-slate-50 rounded p-3 mb-3" style="min-height: 100px;">
+                    <img src="{{ req.supervisor_signature }}" alt="Supervisor Signature" class="max-w-full h-auto mx-auto">
+                </div>
+                <div class="flex items-center justify-center text-emerald-600 text-sm font-medium">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span>Signature Verified</span>
+                </div>
+                {% else %}
+                <div class="bg-slate-50 rounded p-3 mb-3 flex items-center justify-center" style="min-height: 100px;">
+                    <span class="text-slate-400">No Signature</span>
+                </div>
+                <div class="flex items-center justify-center text-slate-400 text-sm">
+                    <i class="fas fa-times-circle mr-2"></i>
+                    <span>Not Signed</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Manager Signature -->
+            <div class="border border-slate-200 rounded-lg p-4">
+                <div class="text-center mb-3">
+                    <div class="text-xs text-slate-500 font-medium mb-1">MANAGER</div>
+                    {% if signature_data.manager.user %}
+                    <div class="font-bold text-slate-800">{{ signature_data.manager.user.full_name }}</div>
+                    <div class="text-xs text-slate-500">{{ signature_data.manager.timestamp|date:"d M Y H:i" }}</div>
+                    {% else %}
+                    <div class="font-bold text-slate-400">Pending</div>
+                    {% endif %}
+                </div>
+                
+                {% if signature_data.manager.exists %}
+                <div class="bg-slate-50 rounded p-3 mb-3" style="min-height: 100px;">
+                    <img src="{{ req.manager_signature }}" alt="Manager Signature" class="max-w-full h-auto mx-auto">
+                </div>
+                <div class="flex items-center justify-center text-emerald-600 text-sm font-medium">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span>Signature Verified</span>
+                </div>
+                {% else %}
+                <div class="bg-slate-50 rounded p-3 mb-3 flex items-center justify-center" style="min-height: 100px;">
+                    <span class="text-slate-400">No Signature</span>
+                </div>
+                <div class="flex items-center justify-center text-slate-400 text-sm">
+                    <i class="fas fa-times-circle mr-2"></i>
+                    <span>Not Signed</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-center space-x-4">
+        <a href="{% url 'warehouse:job_requisition_detail' req.req_number %}" 
+           class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium flex items-center space-x-2">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Requisition</span>
+        </a>
+        
+        <a href="{% url 'warehouse:job_requisition_pdf' req.req_number %}" 
+           target="_blank"
+           class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+            <i class="fas fa-file-pdf"></i>
+            <span>View PDF</span>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

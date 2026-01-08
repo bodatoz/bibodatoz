@@ -1,0 +1,195 @@
+{% extends 'operators/base.html' %}
+{% load static %}
+
+{% block title %}Laporan Tertunda - Operator Panel{% endblock %}
+{% block page_title %}Laporan Tertunda{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Info -->
+    <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-6">
+        <div class="flex items-start gap-4">
+            <div class="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-exclamation-triangle text-white text-xl"></i>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-bold text-amber-900 mb-1">Laporan Tertunda</h3>
+                <p class="text-sm text-amber-700 leading-relaxed">
+                    Terdapat <strong>{{ total_orphaned }}</strong> laporan yang belum dikirim. Laporan ini terjadi ketika Anda logout atau keluar dari halaman saat sedang mengisi form laporan.
+                    Silakan selesaikan atau hapus laporan-laporan ini.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {% if sessions %}
+        <!-- Sessions List -->
+        <div class="space-y-4">
+            {% for session in sessions %}
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-lg transition-all">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-4 pb-4 border-b border-slate-100">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-lg text-xs font-bold">
+                                TERTUNDA
+                            </span>
+                            {% if session.is_operator_job %}
+                                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold">
+                                    <i class="fas fa-cog mr-1"></i>{{ session.machine.machine_name }}
+                                </span>
+                            {% else %}
+                                <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-xs font-bold">
+                                    <i class="fas fa-tasks mr-1"></i>{{ session.non_operator_job_type.job_type_name }}
+                                </span>
+                            {% endif %}
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800">{{ session.job.job_number }}</h3>
+                        <p class="text-sm text-slate-500 mt-1">{{ session.job.item_name }}</p>
+                    </div>
+                </div>
+
+                <!-- Info Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div class="bg-slate-50 rounded-xl p-4">
+                        <div class="text-xs text-slate-500 mb-1">Mulai</div>
+                        <div class="font-semibold text-slate-800">
+                            {{ session.start_time|date:"d M Y, H:i" }}
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-4">
+                        <div class="text-xs text-slate-500 mb-1">Selesai</div>
+                        <div class="font-semibold text-slate-800">
+                            {% if session.end_time %}
+                                {{ session.end_time|date:"d M Y, H:i" }}
+                            {% else %}
+                                <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-4">
+                        <div class="text-xs text-slate-500 mb-1">Durasi</div>
+                        <div class="font-semibold text-slate-800">
+                            {{ session.get_duration_display }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Preview (if exists) -->
+                {% if session.result %}
+                <div class="bg-emerald-50 rounded-xl p-4 mb-4">
+                    <div class="text-xs text-emerald-600 font-bold mb-1">HASIL PEKERJAAN</div>
+                    <div class="text-lg font-bold text-emerald-900">
+                        {{ session.get_hasil_display }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Assistants (if any) -->
+                {% if session.assistants.all %}
+                <div class="mb-4">
+                    <div class="text-xs text-slate-500 mb-2">Dibantu oleh:</div>
+                    <div class="flex flex-wrap gap-2">
+                        {% for asst in session.assistants.all %}
+                        <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium">
+                            <i class="fas fa-user mr-1"></i>{{ asst.assistant.full_name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Actions -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-100">
+                    <a href="{% url 'operators:edit_report' session.id %}" 
+                       class="flex-1 btn-primary text-center py-3 rounded-xl font-bold hover:shadow-lg transition-all">
+                        <i class="fas fa-edit mr-2"></i>Lanjutkan & Edit
+                    </a>
+                    <button onclick="deleteReport({{ session.id }}, '{% url 'operators:delete_report' session.id %}')"
+                            class="flex-1 bg-rose-50 text-rose-600 hover:bg-rose-100 py-3 rounded-xl font-bold transition-all">
+                        <i class="fas fa-trash mr-2"></i>Hapus
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <!-- Empty State -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-check-circle text-slate-400 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Tidak Ada Laporan Tertunda</h3>
+            <p class="text-slate-500">Semua laporan Anda sudah terkirim dengan baik.</p>
+            <a href="{% url 'operators:dashboard' %}" 
+               class="inline-block mt-4 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i>Kembali ke Dashboard
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function deleteReport(sessionId, deleteUrl) {
+    if (!confirm('Apakah Anda yakin ingin menghapus laporan ini? Data tidak dapat dikembalikan.')) {
+        return;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    fetch(deleteUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            alert(data.message || 'Laporan berhasil dihapus!');
+            // Reload or redirect
+            if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+            } else {
+                window.location.reload();
+            }
+        } else {
+            alert('Error: ' + (data.error || 'Terjadi kesalahan'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Terjadi kesalahan saat menghapus laporan.');
+    });
+}
+</script>
+
+<style>
+.btn-primary {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+}
+</style>
+{% endblock %}

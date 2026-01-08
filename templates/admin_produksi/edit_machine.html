@@ -1,0 +1,958 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Edit Machine - CCTV Configuration{% endblock %}
+{% block page_title %}Edit Machine{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(99, 102, 241, 0.9));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .section-card {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .cctv-section {
+        background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(59, 130, 246, 0.1));
+        border: 2px solid rgba(167, 139, 250, 0.3);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-textarea {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-textarea:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .brand-card {
+        background: rgba(30, 41, 59, 0.3);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .brand-card:hover {
+        border-color: rgba(167, 139, 250, 0.4);
+    }
+
+    .brand-card input:checked + div {
+        border-color: rgba(167, 139, 250, 0.6);
+        background: rgba(167, 139, 250, 0.1);
+    }
+
+    .toggle-switch {
+        width: 4rem;
+        height: 2rem;
+        background: rgba(71, 85, 105, 0.5);
+    }
+
+    .toggle-switch.checked {
+        background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .warning-box {
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .success-box {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .error-box {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-test {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-test:hover {
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6 pb-10">
+    
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:machines' %}" 
+           class="inline-flex items-center transition font-medium group hover:text-cyan-400" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Machines
+        </a>
+    </div>
+
+    <!-- Main Form Card -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        
+        <!-- Header -->
+        <div class="header-gradient px-6 py-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-3 rounded-xl" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px);">
+                        <i class="fas fa-cog text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white">{{ machine.machine_name }}</h3>
+                        <p class="text-blue-100 text-sm">Machine Configuration & CCTV Setup</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    {% if machine.status == 'ACTIVE' %}
+                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-md" style="background: #10b981; color: white;">
+                            <i class="fas fa-power-off mr-1"></i>Active
+                        </span>
+                    {% elif machine.status == 'MAINTENANCE' %}
+                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-md" style="background: #f59e0b; color: white;">
+                            <i class="fas fa-wrench mr-1"></i>Maintenance
+                        </span>
+                    {% else %}
+                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-md" style="background: #ef4444; color: white;">
+                            <i class="fas fa-power-off mr-1"></i>Inactive
+                        </span>
+                    {% endif %}
+                    
+                    {% if machine.has_cctv %}
+                    <span class="px-3 py-1.5 rounded-lg text-xs font-bold shadow-md" style="background: #a78bfa; color: white;">
+                        <i class="fas fa-video mr-1"></i>CCTV Active
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Body -->
+        <div class="p-8">
+            <form method="POST" class="space-y-8" id="machineForm">
+                {% csrf_token %}
+                
+                <!-- ==================== SECTION 1: BASIC CONFIGURATION ==================== -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                            1
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-slate-100">Basic Machine Settings</h4>
+                            <p class="text-sm text-slate-400">Configure machine name and operational rates</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pl-0 md:pl-13">
+                        <div class="md:col-span-3">
+                            <label class="block text-sm font-bold text-slate-200 mb-2">
+                                Machine Name <span style="color: #f87171;">*</span>
+                            </label>
+                            <input type="text" name="machine_name" required
+                                   value="{{ machine.machine_name }}"
+                                   class="glass-input w-full px-4 py-3 rounded-xl transition"
+                                   placeholder="e.g., Offset Printing Machine 1">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-200 mb-2">
+                                Machine Rate (Rp/hour) <span style="color: #f87171;">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-3.5 text-slate-400 font-bold">Rp</span>
+                                <input type="number" name="machine_rates" required step="0.01" min="0"
+                                       value="{{ machine.machine_rates }}"
+                                       class="glass-input w-full pl-12 pr-4 py-3 rounded-xl transition"
+                                       placeholder="50000">
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-slate-200 mb-2">
+                                Average Speed (units/hour) <span style="color: #f87171;">*</span>
+                            </label>
+                            <input type="number" name="average_speed_rate" required step="0.01" min="0"
+                                   value="{{ machine.average_speed_rate }}"
+                                   class="glass-input w-full px-4 py-3 rounded-xl transition"
+                                   placeholder="5000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== SECTION 2: CCTV INTEGRATION ==================== -->
+                <div style="border-top: 1px solid rgba(255, 255, 255, 0.05);" class="pt-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3);">
+                                2
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-bold text-slate-100">CCTV Live Monitoring (Optional)</h4>
+                                <p class="text-sm text-slate-400">Link DVR/Camera untuk real-time visual monitoring</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Enable CCTV Toggle -->
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="cctv_enabled" id="cctvToggle" class="sr-only peer" 
+                                   {% if machine.cctv_enabled %}checked{% endif %} 
+                                   onchange="toggleCCTVSection()">
+                            <div class="relative w-16 h-8 bg-slate-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-500/30 rounded-full peer peer-checked:after:translate-x-8 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-7 after:w-7 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-purple-600 peer-checked:to-purple-500"></div>
+                            <span class="ml-3 text-sm font-bold text-slate-200">Enable CCTV</span>
+                        </label>
+                    </div>
+
+                    <!-- CCTV Configuration Section -->
+                    <div id="cctvSection" class="{% if not machine.cctv_enabled %}hidden{% endif %} space-y-6 cctv-section p-8 rounded-2xl">
+                        
+                        <!-- Step 1: Brand Selection -->
+                        <div class="section-card rounded-xl p-6">
+                            <div class="flex items-start gap-4 mb-5">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background: rgba(167, 139, 250, 0.2); color: #a78bfa;">
+                                    2.1
+                                </div>
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-slate-100 mb-1">Pilih Brand DVR/Camera</h5>
+                                    <p class="text-xs text-slate-400">Brand menentukan format URL RTSP yang digunakan</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="dahua" 
+                                           {% if machine.cctv_brand == 'dahua' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('dahua')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-camera text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">Dahua</p>
+                                    </div>
+                                </label>
+
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="hikvision" 
+                                           {% if machine.cctv_brand == 'hikvision' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('hikvision')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-video text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">Hikvision</p>
+                                    </div>
+                                </label>
+
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="tp-link" 
+                                           {% if machine.cctv_brand == 'tp-link' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('tp-link')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-network-wired text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">TP-Link</p>
+                                    </div>
+                                </label>
+
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="xiaomi" 
+                                           {% if machine.cctv_brand == 'xiaomi' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('xiaomi')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-mobile-alt text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">Xiaomi/Yi</p>
+                                    </div>
+                                </label>
+
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="generic" 
+                                           {% if machine.cctv_brand == 'generic' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('generic')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-question-circle text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">Generic</p>
+                                    </div>
+                                </label>
+
+                                <label class="relative cursor-pointer">
+                                    <input type="radio" name="cctv_brand" value="manual" 
+                                           {% if machine.cctv_brand == 'manual' %}checked{% endif %}
+                                           class="peer sr-only" onchange="updateBrandGuide('manual')">
+                                    <div class="brand-card p-4 rounded-xl hover:border-purple-400 transition-all text-center">
+                                        <i class="fas fa-code text-2xl mb-2" style="color: rgba(148, 163, 184, 0.5);"></i>
+                                        <p class="font-bold text-sm text-slate-200">Manual</p>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Brand Guide Dynamic Display -->
+                            <div id="brandGuide" class="info-box rounded-lg p-4 text-xs">
+                                <p class="font-bold mb-2" style="color: #60a5fa;"><i class="fas fa-info-circle mr-1"></i> Tips untuk Brand Ini:</p>
+                                <ul class="text-slate-300 space-y-1 list-disc list-inside" id="brandGuideTips">
+                                    <li>Pilih brand DVR/Camera Anda</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Connection Method -->
+                        <div class="section-card rounded-xl p-6">
+                            <div class="flex items-start gap-4 mb-5">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background: rgba(167, 139, 250, 0.2); color: #a78bfa;">
+                                    2.2
+                                </div>
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-slate-100 mb-1">Metode Koneksi</h5>
+                                    <p class="text-xs text-slate-400">Bagaimana server terhubung ke DVR?</p>
+                                </div>
+                            </div>
+
+                            <select name="connection_method" 
+                                    class="glass-select w-full px-4 py-3 rounded-xl transition">
+                                <option value="local" {% if machine.connection_method == 'local' %}selected{% endif %}>
+                                    🏠 Local Network - DVR dan Server dalam WiFi/LAN yang sama
+                                </option>
+                                <option value="public_ip" {% if machine.connection_method == 'public_ip' %}selected{% endif %}>
+                                    🌐 Public IP - DVR punya IP publik dengan port forwarding
+                                </option>
+                                <option value="vpn" {% if machine.connection_method == 'vpn' %}selected{% endif %}>
+                                    🔒 VPN - Koneksi melalui VPN tunnel
+                                </option>
+                            </select>
+
+                            <div class="warning-box mt-3 rounded-lg p-3 text-xs" style="color: #fbbf24;">
+                                <strong>⚠️ Penting:</strong> Untuk testing dan production, server Django <strong>HARUS</strong> bisa reach IP DVR. 
+                                Jika Local Network, pastikan satu subnet (192.168.x.x).
+                            </div>
+                        </div>
+
+                        <!-- Step 3: DVR Connection Details -->
+                        <div class="section-card rounded-xl p-6">
+                            <div class="flex items-start gap-4 mb-5">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background: rgba(167, 139, 250, 0.2); color: #a78bfa;">
+                                    2.3
+                                </div>
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-slate-100 mb-1">DVR Connection Details</h5>
+                                    <p class="text-xs text-slate-400">Informasi akses ke DVR/NVR Anda</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                            DVR IP Address <span style="color: #f87171;">*</span>
+                                        </label>
+                                        <input type="text" name="dvr_ip" id="dvrIp" 
+                                               value="{% if machine.dvr_ip %}{{ machine.dvr_ip }}{% endif %}"
+                                               class="glass-input w-full px-4 py-3 rounded-xl transition font-mono"
+                                               placeholder="192.168.1.100 or dvr.company.com">
+                                        <p class="text-xs text-slate-500 mt-1.5">Contoh: 192.168.1.100 (Local) atau 123.45.67.89 (Public)</p>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                            RTSP Port
+                                        </label>
+                                        <input type="number" name="dvr_port" id="dvrPort" 
+                                               value="{{ machine.dvr_port }}"
+                                               class="glass-input w-full px-4 py-3 rounded-xl transition"
+                                               placeholder="554">
+                                        <p class="text-xs text-slate-500 mt-1.5">Default: 554</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                            <i class="fas fa-user mr-1" style="color: #a78bfa;"></i> DVR Username <span style="color: #f87171;">*</span>
+                                        </label>
+                                        <input type="text" 
+                                            name="cctv_username" 
+                                            id="cctvUsername" 
+                                            value="{% if machine.cctv_username %}{{ machine.cctv_username }}{% endif %}"
+                                            class="glass-input w-full px-4 py-3 rounded-xl transition"
+                                            placeholder="admin"
+                                            autocomplete="off">
+                                    </div>
+
+                                    <!-- ========== FIXED PASSWORD FIELD ========== -->
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                            <i class="fas fa-lock mr-1" style="color: #a78bfa;"></i> 
+                                            DVR Password
+                                            {% if machine.cctv_password %}
+                                                <span class="text-xs font-normal ml-2 px-2 py-0.5 rounded" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">
+                                                    ✓ Tersimpan
+                                                </span>
+                                            {% else %}
+                                                <span class="ml-1" style="color: #f87171;">*</span>
+                                            {% endif %}
+                                        </label>
+                                        
+                                        <div class="relative">
+                                            <input type="password" 
+                                                name="cctv_password" 
+                                                id="cctvPassword" 
+                                                value=""
+                                                class="glass-input w-full px-4 py-3 rounded-xl transition pr-12"
+                                                placeholder="{% if machine.cctv_password %}Kosongkan untuk keep existing{% else %}Masukkan password DVR{% endif %}"
+                                                autocomplete="new-password"
+                                                data-has-existing="{% if machine.cctv_password %}true{% else %}false{% endif %}">
+                                            <button type="button" 
+                                                    onclick="togglePassword()" 
+                                                    class="absolute right-3 top-3 text-slate-500 hover:text-slate-300 transition">
+                                                <i class="fas fa-eye" id="passwordIcon"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        {% if machine.cctv_password %}
+                                            <!-- HAS EXISTING PASSWORD -->
+                                            <div class="mt-2 p-3 rounded-lg" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                                                <p class="text-xs flex items-start gap-2" style="color: #34d399;">
+                                                    <i class="fas fa-shield-alt mt-0.5 flex-shrink-0"></i>
+                                                    <span>
+                                                        <strong class="block mb-1">Password sudah tersimpan di database (encrypted)</strong>
+                                                        • <strong>Leave blank</strong> untuk keep password existing<br>
+                                                        • <strong>Isi baru</strong> untuk update password<br>
+                                                        • <strong>Untuk test connection:</strong> wajib isi ulang password yang sama
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        {% else %}
+                                            <!-- NO PASSWORD YET -->
+                                            <div class="mt-2 p-3 rounded-lg" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2);">
+                                                <p class="text-xs flex items-start gap-2" style="color: #f87171;">
+                                                    <i class="fas fa-exclamation-triangle mt-0.5 flex-shrink-0"></i>
+                                                    <span>
+                                                        <strong class="block mb-1">Password WAJIB diisi untuk konfigurasi CCTV baru!</strong>
+                                                        Gunakan password yang sama dengan login DVR Anda.
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <!-- ========== END FIXED PASSWORD FIELD ========== -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Camera Channel & Quality -->
+                        <div class="section-card rounded-xl p-6">
+                            <div class="flex items-start gap-4 mb-5">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background: rgba(167, 139, 250, 0.2); color: #a78bfa;">
+                                    2.4
+                                </div>
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-slate-100 mb-1">Camera Channel & Stream Quality</h5>
+                                    <p class="text-xs text-slate-400">Pilih channel kamera dan kualitas stream</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                        Camera Channel Number
+                                    </label>
+                                    <input type="number" name="camera_channel" 
+                                           value="{{ machine.camera_channel }}" 
+                                           min="1" max="64"
+                                           class="glass-input w-full px-4 py-3 rounded-xl transition">
+                                    <p class="text-xs text-slate-500 mt-1.5">Channel 1, 2, 3, dst sesuai DVR</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                                        Stream Quality
+                                    </label>
+                                    <select name="stream_quality" 
+                                            class="glass-select w-full px-4 py-3 rounded-xl transition">
+                                        <option value="sub" {% if machine.stream_quality == 'sub' %}selected{% endif %}>
+                                            Sub Stream (Low Bandwidth - Recommended)
+                                        </option>
+                                        <option value="main" {% if machine.stream_quality == 'main' %}selected{% endif %}>
+                                            Main Stream (High Quality)
+                                        </option>
+                                    </select>
+                                    <p class="text-xs text-slate-500 mt-1.5">💡 Sub stream lebih stabil untuk dashboard</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 5: Connection Test -->
+                        <div class="section-card rounded-xl p-6">
+                            <div class="flex items-start gap-4 mb-5">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background: rgba(167, 139, 250, 0.2); color: #a78bfa;">
+                                    2.5
+                                </div>
+                                <div class="flex-1">
+                                    <h5 class="font-bold text-slate-100 mb-1">Test Connection</h5>
+                                    <p class="text-xs text-slate-400">Verify DVR dapat dijangkau sebelum save</p>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="testConnection()" 
+                                    class="btn-test w-full px-6 py-3 text-white rounded-xl font-bold transition flex items-center justify-center gap-2">
+                                <i class="fas fa-plug"></i>
+                                <span>Test Connection to DVR</span>
+                            </button>
+
+                            <!-- Test Result Display -->
+                            <div id="testResult" class="hidden mt-4"></div>
+                        </div>
+
+                        <!-- Advanced: Custom RTSP URL -->
+                        <div class="section-card rounded-xl p-6">
+                            <details class="group">
+                                <summary class="cursor-pointer flex items-center justify-between font-bold text-slate-200 text-sm">
+                                    <span><i class="fas fa-code text-slate-500 mr-2"></i>Advanced: Custom RTSP URL (Optional)</span>
+                                    <i class="fas fa-chevron-down group-open:rotate-180 transition-transform text-slate-500"></i>
+                                </summary>
+                                <div class="mt-4 space-y-3">
+                                    <p class="text-xs text-slate-400">Override auto-generated URL jika format DVR Anda berbeda</p>
+                                    <input type="text" name="custom_rtsp_url" 
+                                           value="{% if machine.custom_rtsp_url %}{{ machine.custom_rtsp_url }}{% endif %}"
+                                           class="glass-input w-full px-4 py-3 rounded-xl transition font-mono text-xs"
+                                           placeholder="rtsp://username:password@ip:port/custom/path">
+                                </div>
+                            </details>
+                        </div>
+
+                        <!-- Technical Notes -->
+                        <div class="section-card rounded-xl p-6">
+                            <label class="block text-sm font-bold text-slate-200 mb-2">
+                                <i class="fas fa-clipboard-list text-slate-500 mr-1"></i> Technical Notes (Optional)
+                            </label>
+                            <textarea name="cctv_notes" rows="3"
+                                      class="glass-textarea w-full px-4 py-3 rounded-xl transition resize-none text-sm"
+                                      placeholder="Catatan: Codec, Resolution, Troubleshooting steps, dll">{% if machine.cctv_notes %}{{ machine.cctv_notes }}{% endif %}</textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between pt-6" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    <a href="{% url 'admin_produksi:machines' %}" 
+                       class="btn-secondary px-6 py-3 font-bold rounded-xl transition">
+                        <i class="fas fa-times mr-2"></i>Cancel
+                    </a>
+                    <button type="submit" 
+                            class="btn-primary px-10 py-3 text-white font-bold rounded-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-3">
+                        <i class="fas fa-save text-lg"></i>
+                        <span>Save All Changes</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- ========== JAVASCRIPT SECTION - ENHANCED VERSION ========== -->
+<script>
+// ==================== PASSWORD TOGGLE ====================
+function togglePassword() {
+    const input = document.getElementById('cctvPassword');
+    const icon = document.getElementById('passwordIcon');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+// ==================== CCTV SECTION TOGGLE ====================
+function toggleCCTVSection() {
+    const toggle = document.getElementById('cctvToggle');
+    const section = document.getElementById('cctvSection');
+    
+    if (toggle.checked) {
+        section.classList.remove('hidden');
+    } else {
+        section.classList.add('hidden');
+    }
+}
+
+// ==================== BRAND GUIDE UPDATE ====================
+const brandGuides = {
+    dahua: [
+        '📌 Port default: RTSP 554, HTTP 80',
+        '🔐 Default login: admin/admin (harap diganti)',
+        '📺 Channel dimulai dari 1 (bukan 0)',
+        '💡 Sub Stream (subtype=1) direkomendasikan',
+        '🔗 Format: rtsp://ip:554/cam/realmonitor?channel=X&subtype=Y'
+    ],
+    hikvision: [
+        '📌 Port default: RTSP 554, HTTP 80',
+        '🔐 Default login: admin/12345 (harap diganti)',
+        '📺 Format channel: X01 (main) atau X02 (sub)',
+        '💡 Sub Stream lebih stabil untuk monitoring',
+        '🔗 Format: rtsp://ip:554/Streaming/Channels/X0Y'
+    ],
+    'tp-link': [
+        '📌 Port default: RTSP 554',
+        '🔐 Setup di Tapo/Vigi App dulu',
+        '📺 stream1 = main, stream2 = sub',
+        '💡 Aktifkan RTSP di app settings',
+        '🔗 Format: rtsp://ip:554/stream1 atau stream2'
+    ],
+    xiaomi: [
+        '📌 RTSP harus diaktifkan di app Xiaomi Home',
+        '📺 Channel dimulai dari ch00 (bukan ch01)',
+        '💡 Xiaomi Yi Camera support RTSP',
+        '🔗 Format: rtsp://ip/live/ch00_0 (main) atau ch00_1 (sub)'
+    ],
+    generic: [
+        '📌 ONVIF compatible camera',
+        '📺 Gunakan profile1 (main) atau profile2 (sub)',
+        '💡 Check manual DVR untuk URL format',
+        '🔗 Format: rtsp://ip:port/profile1'
+    ],
+    manual: [
+        '⚙️ Mode Advanced untuk expert user',
+        '📝 Anda harus tahu RTSP URL lengkap',
+        '💡 Gunakan Custom RTSP URL di section Advanced',
+        '🔗 Contoh: rtsp://user:pass@ip:port/custom/path'
+    ]
+};
+
+function updateBrandGuide(brand) {
+    const guideList = document.getElementById('brandGuideTips');
+    const tips = brandGuides[brand] || ['Pilih brand untuk melihat tips'];
+    
+    guideList.innerHTML = tips.map(tip => `<li>${tip}</li>`).join('');
+}
+
+// ==================== CONNECTION TESTER - ENHANCED VERSION ====================
+function testConnection() {
+    const btn = event.target.closest('button');
+    const originalHTML = btn.innerHTML;
+    
+    // Get form data - READ CURRENT VALUES
+    const dvr_ip = document.getElementById('dvrIp').value.trim();
+    const dvr_port = document.getElementById('dvrPort').value || '554';
+    const username = document.getElementById('cctvUsername').value.trim();
+    const password = document.getElementById('cctvPassword').value.trim();
+    const brand = document.querySelector('input[name="cctv_brand"]:checked')?.value || 'dahua';
+    const channel = document.querySelector('input[name="camera_channel"]').value || '1';
+    const quality = document.querySelector('select[name="stream_quality"]').value || 'sub';
+
+    // ========== DEBUG CONSOLE LOG ==========
+    console.log('========================================');
+    console.log('TEST CONNECTION - Parameters:');
+    console.log('========================================');
+    console.log('DVR IP:', dvr_ip);
+    console.log('Port:', dvr_port);
+    console.log('Username:', username);
+    console.log('Password:', password ? `YES (length: ${password.length})` : 'NO (empty)');
+    console.log('Brand:', brand);
+    console.log('Channel:', channel);
+    console.log('Quality:', quality);
+    console.log('========================================');
+
+    // ========== VALIDATION ==========
+    if (!dvr_ip) {
+        showTestResult('error', '❌ DVR IP tidak boleh kosong!');
+        return;
+    }
+    
+    if (!username) {
+        showTestResult('error', '❌ Username tidak boleh kosong!');
+        return;
+    }
+    
+    // CRITICAL: PASSWORD VALIDATION
+    if (!password) {
+        const hasExisting = document.getElementById('cctvPassword').dataset.hasExisting === 'true';
+        
+        showTestResult('warning', '⚠️ Password diperlukan untuk test connection!', {
+            recommendations: hasExisting ? [
+                '🔒 <strong>Password tidak ditampilkan</strong> di browser untuk keamanan',
+                '📝 Silakan <strong>ISI ULANG</strong> password DVR untuk test',
+                '✅ Gunakan password yang <strong>SAMA</strong> dengan saat login ke DVR',
+                '💾 Password akan tersimpan otomatis saat klik <strong>Save All Changes</strong>'
+            ] : [
+                '❌ Ini adalah konfigurasi CCTV <strong>BARU</strong>',
+                '📝 Password <strong>WAJIB</strong> diisi',
+                '✅ Gunakan password yang sama dengan login ke DVR Anda'
+            ]
+        });
+        return;
+    }
+
+    // Show loading state
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing Connection...';
+    btn.disabled = true;
+
+    // ========== AJAX REQUEST ==========
+    fetch("{% url 'admin_produksi:test_cctv_connection' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: new URLSearchParams({
+            dvr_ip: dvr_ip,
+            dvr_port: dvr_port,
+            username: username,
+            password: password,
+            brand: brand,
+            channel: channel,
+            stream_quality: quality
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Restore button
+        btn.innerHTML = originalHTML;
+        btn.disabled = false;
+
+        if (data.success) {
+            console.log('✅ Test Connection SUCCESS!');
+            showTestResult('success', '✅ Connection BERHASIL!', data.details);
+            
+            // ========== CRITICAL: REMIND USER TO SAVE ==========
+            setTimeout(() => {
+                const hasExisting = document.getElementById('cctvPassword').dataset.hasExisting === 'true';
+                
+                if (hasExisting) {
+                    // Editing existing config
+                    alert(
+                        '✅ TEST CONNECTION BERHASIL!\n\n' +
+                        '💡 Catatan:\n' +
+                        '• Password yang Anda masukkan VALID\n' +
+                        '• Password ini belum tersimpan (hanya untuk test)\n' +
+                        '• Jika ingin UPDATE password, klik "Save All Changes"\n' +
+                        '• Jika tidak ada perubahan, bisa skip (password lama tetap dipakai)'
+                    );
+                } else {
+                    // New config
+                    alert(
+                        '✅ TEST CONNECTION BERHASIL!\n\n' +
+                        '⚠️ PENTING - JANGAN LUPA:\n\n' +
+                        '1️⃣ Password ini BELUM tersimpan di database\n' +
+                        '2️⃣ WAJIB klik "Save All Changes" untuk menyimpan\n' +
+                        '3️⃣ Tanpa Save, streaming akan GAGAL (401 Unauthorized)\n' +
+                        '4️⃣ Setelah Save, streaming langsung bisa digunakan\n\n' +
+                        '💾 Klik "Save All Changes" sekarang!'
+                    );
+                }
+            }, 500);
+        } else {
+            console.error('❌ Test Connection FAILED:', data.error);
+            showTestResult('error', '❌ Connection GAGAL!', {
+                error: data.error,
+                ...data.details
+            });
+        }
+    })
+    .catch(error => {
+        // Restore button
+        btn.innerHTML = originalHTML;
+        btn.disabled = false;
+        
+        console.error('❌ Network error:', error);
+        showTestResult('error', '❌ Network error: ' + error.message);
+    });
+}
+
+// ==================== SHOW TEST RESULT - ENHANCED VERSION ====================
+function showTestResult(type, message, details = null) {
+    const resultDiv = document.getElementById('testResult');
+    resultDiv.classList.remove('hidden');
+    
+    // Determine styling based on type
+    let boxClass, textColor, borderColor, icon;
+    
+    if (type === 'success') {
+        boxClass = 'success-box';
+        textColor = '#34d399';
+        borderColor = 'rgba(16, 185, 129, 0.3)';
+        icon = 'fa-check-circle';
+    } else if (type === 'warning') {
+        boxClass = 'warning-box';
+        textColor = '#fbbf24';
+        borderColor = 'rgba(245, 158, 11, 0.3)';
+        icon = 'fa-exclamation-triangle';
+    } else {
+        boxClass = 'error-box';
+        textColor = '#f87171';
+        borderColor = 'rgba(239, 68, 68, 0.3)';
+        icon = 'fa-times-circle';
+    }
+    
+    // Build HTML
+    let html = `
+        <div class="${boxClass} rounded-xl p-5 border-2" style="border-color: ${borderColor};">
+            <div class="flex items-start gap-3">
+                <i class="fas ${icon} text-3xl mt-1" style="color: ${textColor};"></i>
+                <div class="flex-1">
+                    <p class="font-bold text-base mb-3 text-slate-100">${message}</p>
+    `;
+    
+    if (details) {
+        html += '<div class="text-sm space-y-2 text-slate-300">';
+        
+        // Network reachability
+        if (details.reachable !== undefined) {
+            const reachIcon = details.reachable ? '✅' : '❌';
+            html += `<p>${reachIcon} <strong>Network:</strong> ${details.reachable ? 'Reachable' : 'Unreachable'}</p>`;
+        }
+        
+        // Latency
+        if (details.latency) {
+            html += `<p>⚡ <strong>Latency:</strong> ${details.latency}</p>`;
+        }
+        
+        // Port status
+        if (details.port_open !== undefined) {
+            const portIcon = details.port_open ? '✅' : '❌';
+            html += `<p>${portIcon} <strong>Port Status:</strong> ${details.port_open ? 'Open' : 'Closed/Blocked'}</p>`;
+        }
+        
+        // RTSP URL
+        if (details.rtsp_url) {
+            html += `
+                <div class="mt-3">
+                    <p class="font-bold mb-1">🔗 Generated RTSP URL:</p>
+                    <code class="block text-xs px-3 py-2 rounded mt-1" 
+                          style="background: rgba(30, 41, 59, 0.6); 
+                                 border: 1px solid rgba(255, 255, 255, 0.1); 
+                                 color: #60a5fa;
+                                 word-break: break-all;">${details.rtsp_url}</code>
+                </div>
+            `;
+        }
+        
+        // Error message
+        if (details.error) {
+            html += `
+                <div class="mt-3 p-3 rounded" style="background: rgba(239, 68, 68, 0.1);">
+                    <p class="text-xs font-bold mb-1" style="color: #f87171;">Error Details:</p>
+                    <p class="text-xs" style="color: #fca5a5;">${details.error}</p>
+                </div>
+            `;
+        }
+        
+        // Recommendations
+        if (details.recommendations) {
+            html += '<div class="mt-4 pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.1);">';
+            html += '<p class="font-bold mb-2" style="color: ' + textColor + ';"><i class="fas fa-lightbulb mr-1"></i> Recommendations:</p>';
+            html += '<ul class="space-y-1 text-sm">';
+            details.recommendations.forEach(rec => {
+                html += `<li class="flex items-start gap-2">
+                    <span class="text-slate-500">•</span>
+                    <span>${rec}</span>
+                </li>`;
+            });
+            html += '</ul></div>';
+        }
+        
+        html += '</div>';
+    }
+    
+    html += `
+                </div>
+            </div>
+        </div>
+    `;
+    
+    resultDiv.innerHTML = html;
+    
+    // Smooth scroll to result
+    resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    
+    // Auto-hide success message after 10 seconds
+    if (type === 'success') {
+        setTimeout(() => {
+            resultDiv.classList.add('hidden');
+        }, 10000);
+    }
+}
+
+// ==================== INITIALIZE ON PAGE LOAD ====================
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize brand guide
+    const selectedBrand = document.querySelector('input[name="cctv_brand"]:checked');
+    if (selectedBrand) {
+        updateBrandGuide(selectedBrand.value);
+    }
+    
+    console.log('✅ Edit Machine page initialized');
+    console.log('Has existing password:', document.getElementById('cctvPassword')?.dataset.hasExisting === 'true');
+});
+</script>
+{% endblock %}

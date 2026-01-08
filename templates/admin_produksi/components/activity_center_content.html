@@ -1,0 +1,636 @@
+{% load humanize %}
+{% load i18n %}
+
+<!-- ========== QUICK STATS (Active Now & Jobs Today) ========== -->
+<div class="grid grid-cols-2 gap-2 mb-4">
+    <div class="quick-stat-card-small">
+        <div class="stat-label-small">{% trans "Active Now" %}</div>
+        <div class="stat-value-small">{{ active_operators_count }}</div>
+    </div>
+    <div class="quick-stat-card-small">
+        <div class="stat-label-small">{% trans "Jobs Today" %}</div>
+        <div class="stat-value-small">{{ unique_jobs_count }}</div>
+    </div>
+</div>
+
+<!-- ========== UNIQUE JOBS BEING WORKED ON ========== -->
+{% if unique_jobs_detail %}
+<div class="unique-jobs-section mb-4">
+    <div class="section-title-mini">{% trans "Jobs Being Worked On" %}</div>
+    <div class="unique-jobs-list">
+        {% for job in unique_jobs_detail %}
+        <div class="unique-job-item">
+            <div class="job-number-badge">{{ job.job_number }}</div>
+            <div class="job-item-name">{{ job.item_name }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ========== TODAY'S SUMMARY (Total Reports Only) ========== -->
+<div class="activity-section-title">{% trans "Today's Summary" %}</div>
+<div class="mb-4">
+    <div class="quick-stat-card">
+        <div class="stat-value">{{ total_reports_today }}</div>
+        <div class="stat-label">{% trans "Total Reports" %}</div>
+    </div>
+</div>
+
+<!-- ========== TOP PERFORMERS TODAY ========== -->
+<div class="activity-section-title">{% trans "Top Performers" %}</div>
+{% if top_performers_today %}
+    <div class="mb-4">
+        {% for performer in top_performers_today %}
+        <div class="performer-item">
+            <div class="performer-rank {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% else %}normal{% endif %}">
+                {{ forloop.counter }}
+            </div>
+            <div class="performer-name">{{ performer.operator_name }}</div>
+            <div class="performer-duration">{{ performer.total_duration|floatformat:0 }}m</div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state-small mb-4">
+        <p>{% trans "No data available today" %}</p>
+    </div>
+{% endif %}
+
+<!-- ========== ACTIVE NOW (Max 4, Scrollable) ========== -->
+<div class="activity-section-title">{% trans "Active Now" %} ({{ active_operators_detail|length }})</div>
+{% if active_operators_detail %}
+    <div class="max-h-[320px] overflow-y-auto custom-scroll mb-4">
+        {% for item in active_operators_detail %}
+        <div class="active-operator-card">
+            <div class="active-operator-header">
+                <div class="operator-avatar">
+                    {{ item.operator.full_name|slice:":1"|upper }}
+                </div>
+                <div class="operator-info">
+                    <div class="operator-name">{{ item.operator.full_name }}</div>
+                    <div class="operator-status">
+                        <span class="pulse-dot"></span>
+                        {% trans "Working" %}
+                    </div>
+                </div>
+                <div class="operator-duration">{{ item.duration_display }}</div>
+            </div>
+            <div class="active-operator-details">
+                <div>{% trans "Job:" %} <strong>{{ item.job_number }}</strong></div>
+                <div>{{ item.item_name }}</div>
+                <div style="margin-top: 4px; color: rgba(14,165,164,0.8);">
+                    <i class="fas fa-{{ item.session.machine|yesno:'cog,briefcase' }} mr-1"></i>
+                    {{ item.machine_or_type }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state-small mb-4">
+        <i class="fas fa-pause-circle"></i>
+        <p>{% trans "No active operators" %}</p>
+    </div>
+{% endif %}
+
+<!-- ========== MOST ACTIVE MACHINES ========== -->
+<div class="activity-section-title">{% trans "Most Active Machines" %}</div>
+{% if today_machine_usage %}
+    <div class="mb-4">
+        {% for machine in today_machine_usage %}
+        <div class="machine-usage-item">
+            <div class="machine-name">
+                <i class="fas fa-cog mr-2" style="color: #60a5fa;"></i>
+                {{ machine.machine_name }}
+            </div>
+            <div class="machine-duration">
+                {% widthratio machine.total_duration 60 1 %}h
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state-small mb-4">
+        <p>{% trans "No machine activity today" %}</p>
+    </div>
+{% endif %}
+
+<!-- ========== RECENT ACTIVITY (1 Operator = 1 Latest Data, Max 4, Scrollable) ========== -->
+<div class="activity-section-title">{% trans "Recent Activity" %}</div>
+<div class="max-h-[340px] overflow-y-auto custom-scroll">
+    {% if recent_activity %}
+        {% for activity in recent_activity %}
+        <div class="activity-item">
+            <div class="activity-icon {{ activity.color }}">
+                <i class="fas {{ activity.icon }}"></i>
+            </div>
+            <div class="activity-content">
+                <div class="activity-title">{{ activity.operator_name }}</div>
+                <div class="activity-description">{{ activity.title }}</div>
+                <div class="activity-subdesc">{{ activity.description }}</div>
+                <div class="activity-detail">
+                    <i class="fas fa-{{ activity.icon }} mr-1"></i>
+                    {{ activity.machine_or_type }} • {{ activity.detail }}
+                </div>
+            </div>
+            <div class="activity-time">
+                <div class="activity-time-display">{{ activity.time_display }}</div>
+                <div class="activity-date">{{ activity.date_display }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>{% trans "No recent activity" %}</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+/* ========== QUICK STATS SMALL ========== */
+.quick-stat-card-small {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+}
+
+.stat-label-small {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(203,213,225,0.5);
+    margin-bottom: 4px;
+}
+
+.stat-value-small {
+    font-size: 18px;
+    font-weight: 900;
+    color: #14b8a6;
+    text-shadow: 0 0 12px rgba(20, 184, 166, 0.4);
+}
+
+/* ========== UNIQUE JOBS SECTION ========== */
+.unique-jobs-section {
+    background: rgba(20, 184, 166, 0.05);
+    border: 1px solid rgba(20, 184, 166, 0.15);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.section-title-mini {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(20, 184, 166, 0.7);
+    margin-bottom: 8px;
+}
+
+.unique-jobs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.unique-job-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 6px;
+}
+
+.job-number-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: #14b8a6;
+    background: rgba(20, 184, 166, 0.15);
+    padding: 2px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.job-item-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+/* ========== GRID & UTILITIES ========== */
+.grid {
+    display: grid;
+}
+
+.grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gap-2 {
+    gap: 0.5rem;
+}
+
+.mb-4 {
+    margin-bottom: 1rem;
+}
+
+/* ========== QUICK STAT CARD (Regular) ========== */
+.quick-stat-card {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: 900;
+    color: #14b8a6;
+    text-shadow: 0 0 15px rgba(20, 184, 166, 0.5);
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(203,213,225,0.5);
+}
+
+/* ========== PERFORMER ITEM ========== */
+.performer-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background: rgba(30, 41, 59, 0.3);
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.2s ease;
+}
+
+.performer-item:hover {
+    background: rgba(30, 41, 59, 0.5);
+    border-color: rgba(14,165,164,0.2);
+}
+
+.performer-rank {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.performer-rank.gold {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1e293b;
+}
+
+.performer-rank.silver {
+    background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+    color: #1e293b;
+}
+
+.performer-rank.bronze {
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    color: #1e293b;
+}
+
+.performer-rank.normal {
+    background: rgba(71, 85, 105, 0.3);
+    color: #94a3b8;
+}
+
+.performer-name {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+.performer-duration {
+    font-size: 11px;
+    font-weight: 600;
+    color: #34d399;
+    text-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+}
+
+/* ========== ACTIVE OPERATOR CARD ========== */
+.active-operator-card {
+    background: rgba(20, 184, 166, 0.08);
+    border: 1px solid rgba(20, 184, 166, 0.15);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+}
+
+.active-operator-card:hover {
+    background: rgba(20, 184, 166, 0.12);
+    border-color: rgba(20, 184, 166, 0.25);
+}
+
+.active-operator-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.operator-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(to bottom right, #14b8a6, #0891b2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+
+.operator-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.operator-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e6f7f5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.operator-status {
+    font-size: 10px;
+    color: #34d399;
+    text-shadow: 0 0 10px rgba(52, 211, 153, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.operator-duration {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fb923c;
+    text-shadow: 0 0 8px rgba(251, 146, 60, 0.4);
+}
+
+.active-operator-details {
+    font-size: 10px;
+    color: rgba(203,213,225,0.6);
+    line-height: 1.5;
+}
+
+/* ========== MACHINE USAGE ITEM ========== */
+.machine-usage-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    background: rgba(30, 41, 59, 0.3);
+    border: 1px solid rgba(255,255,255,0.04);
+}
+
+.machine-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+.machine-duration {
+    font-size: 10px;
+    font-weight: 600;
+    color: #60a5fa;
+    text-shadow: 0 0 8px rgba(96, 165, 250, 0.4);
+}
+
+/* ========== ACTIVITY ITEM ========== */
+.activity-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.3);
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.2s ease;
+}
+
+.activity-item:hover {
+    background: rgba(30, 41, 59, 0.5);
+    border-color: rgba(14,165,164,0.2);
+    transform: translateX(-4px);
+}
+
+.activity-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.activity-icon.green {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+
+.activity-icon.blue {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+}
+
+.activity-icon.orange {
+    background: rgba(251, 146, 60, 0.15);
+    color: #fb923c;
+}
+
+.activity-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.activity-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 2px;
+}
+
+.activity-description {
+    font-size: 11px;
+    font-weight: 600;
+    color: #14b8a6;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.activity-subdesc {
+    font-size: 10px;
+    color: rgba(203,213,225,0.6);
+    margin-bottom: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.activity-detail {
+    font-size: 9px;
+    color: rgba(203,213,225,0.45);
+}
+
+.activity-time {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.activity-time-display {
+    font-size: 10px;
+    font-weight: 600;
+    color: #14b8a6;
+    text-shadow: 0 0 8px rgba(20, 184, 166, 0.4);
+}
+
+.activity-date {
+    font-size: 9px;
+    color: rgba(203,213,225,0.4);
+    margin-top: 2px;
+}
+
+/* ========== SECTION TITLE ========== */
+.activity-section-title {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(161,161,170,0.5);
+    margin-top: 20px;
+    margin-bottom: 10px;
+    padding-left: 4px;
+}
+
+/* ========== EMPTY STATES ========== */
+.empty-state {
+    text-align: center;
+    padding: 32px 16px;
+}
+
+.empty-state i {
+    font-size: 42px;
+    color: rgba(203,213,225,0.2);
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    font-size: 12px;
+    color: rgba(203,213,225,0.4);
+}
+
+.empty-state-small {
+    text-align: center;
+    padding: 16px;
+}
+
+.empty-state-small i {
+    font-size: 32px;
+    color: rgba(203,213,225,0.2);
+    margin-bottom: 8px;
+}
+
+.empty-state-small p {
+    font-size: 11px;
+    color: rgba(203,213,225,0.4);
+}
+
+/* ========== PULSE DOT ========== */
+.pulse-dot {
+    width: 6px;
+    height: 6px;
+    background: #34d399;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* ========== SCROLLBAR ========== */
+.custom-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #3f3f46 transparent;
+}
+
+.custom-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+    border-radius: 20px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ========== MAX HEIGHT UTILITIES ========== */
+.max-h-\[320px\] {
+    max-height: 320px;
+}
+
+.max-h-\[340px\] {
+    max-height: 340px;
+}
+
+.overflow-y-auto {
+    overflow-y: auto;
+}
+
+/* ========== ICON UTILITIES ========== */
+.mr-1 {
+    margin-right: 0.25rem;
+}
+
+.mr-2 {
+    margin-right: 0.5rem;
+}
+</style>

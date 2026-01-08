@@ -1,0 +1,255 @@
+{% extends 'keuangan/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{# ==================== UPDATED VARIANCE ANALYSIS LIST ==================== #}
+{# File: templates/keuangan/variance/list.html #}
+{# PERUBAHAN: Menggunakan result.variance_data instead of analysis fields #}
+
+{% block title %}Variance Analysis{% endblock %}
+{% block page_title %}Variance Analysis{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <!-- Total -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total</p>
+                    <p class="text-2xl font-bold text-slate-800">{{ stats.total }}</p>
+                </div>
+                <div class="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-chart-line text-xl text-slate-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Favorable -->
+        <div class="bg-white rounded-xl border border-emerald-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide mb-1">Favorable</p>
+                    <p class="text-2xl font-bold text-emerald-700">{{ stats.favorable }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Under Budget</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-arrow-down text-xl text-emerald-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- On Target -->
+        <div class="bg-white rounded-xl border border-blue-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-1">On Target</p>
+                    <p class="text-2xl font-bold text-blue-700">{{ stats.on_target }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Within 5%</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-bullseye text-xl text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unfavorable -->
+        <div class="bg-white rounded-xl border border-rose-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-rose-600 uppercase tracking-wide mb-1">Unfavorable</p>
+                    <p class="text-2xl font-bold text-rose-700">{{ stats.unfavorable }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Over Budget</p>
+                </div>
+                <div class="w-12 h-12 bg-rose-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-arrow-up text-xl text-rose-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Critical -->
+        <div class="bg-white rounded-xl border border-amber-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide mb-1">Critical</p>
+                    <p class="text-2xl font-bold text-amber-700">{{ stats.critical }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Variance > 20%</p>
+                </div>
+                <div class="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-xl text-amber-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Average Variances -->
+    <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-100 p-6">
+        <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center">
+            <i class="fas fa-chart-bar text-emerald-600 mr-2"></i>
+            Average Variance by Category
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white rounded-lg p-4 border border-slate-100">
+                <p class="text-xs text-slate-500 mb-1">Labor</p>
+                <p class="text-xl font-bold {% if avg_variances.avg_labor > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                    {% if avg_variances.avg_labor > 0 %}+{% endif %}{{ avg_variances.avg_labor|floatformat:1|default:"0.0" }}%
+                </p>
+            </div>
+            <div class="bg-white rounded-lg p-4 border border-slate-100">
+                <p class="text-xs text-slate-500 mb-1">Material</p>
+                <p class="text-xl font-bold {% if avg_variances.avg_material > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                    {% if avg_variances.avg_material > 0 %}+{% endif %}{{ avg_variances.avg_material|floatformat:1|default:"0.0" }}%
+                </p>
+            </div>
+            <div class="bg-white rounded-lg p-4 border border-slate-100">
+                <p class="text-xs text-slate-500 mb-1">Overhead</p>
+                <p class="text-xl font-bold {% if avg_variances.avg_overhead > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                    {% if avg_variances.avg_overhead > 0 %}+{% endif %}{{ avg_variances.avg_overhead|floatformat:1|default:"0.0" }}%
+                </p>
+            </div>
+            <div class="bg-white rounded-lg p-4 border border-slate-100">
+                <p class="text-xs text-slate-500 mb-1">Total</p>
+                <p class="text-xl font-bold {% if avg_variances.avg_total > 0 %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                    {% if avg_variances.avg_total > 0 %}+{% endif %}{{ avg_variances.avg_total|floatformat:1|default:"0.0" }}%
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <form method="get" class="flex flex-wrap gap-3">
+            <div class="flex-1 min-w-[200px]">
+                <input type="text" 
+                       name="search" 
+                       value="{{ search }}" 
+                       placeholder="Search job number or product..."
+                       class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm">
+            </div>
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm">
+                <option value="">All Status</option>
+                <option value="favorable" {% if status_filter == 'favorable' %}selected{% endif %}>Favorable</option>
+                <option value="on_target" {% if status_filter == 'on_target' %}selected{% endif %}>On Target</option>
+                <option value="unfavorable" {% if status_filter == 'unfavorable' %}selected{% endif %}>Unfavorable</option>
+            </select>
+
+            <label class="flex items-center space-x-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer hover:bg-amber-100 transition-colors">
+                <input type="checkbox" 
+                       name="critical" 
+                       value="true" 
+                       {% if critical_only %}checked{% endif %}
+                       onchange="this.form.submit()"
+                       class="w-4 h-4 text-amber-600 border-amber-300 rounded focus:ring-amber-500">
+                <span class="text-sm font-medium text-amber-700">Critical Only</span>
+            </label>
+
+            <button type="submit" 
+                    class="px-5 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-medium shadow-sm">
+                <i class="fas fa-search mr-2"></i>Filter
+            </button>
+            
+            {% if search or status_filter or critical_only %}
+            <a href="{% url 'keuangan:variance_analysis_list' %}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium">
+                <i class="fas fa-times mr-2"></i>Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Analyses Table -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Job</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Product</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Budget</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Actual</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Variance</th>
+                        <th class="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Date</th>
+                        <th class="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for result in results %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center space-x-2">
+                                {% if result.variance_data.has_critical %}
+                                <i class="fas fa-exclamation-triangle text-amber-500 text-xs"></i>
+                                {% endif %}
+                                <span class="text-sm font-mono font-semibold text-slate-800">{{ result.job_number }}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ result.calculation.calculation_number }}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-sm font-medium text-slate-800">{{ result.budget.product_name|truncatewords:5 }}</p>
+                            <p class="text-xs text-slate-500">Qty: {{ result.actual_quantity|intcomma }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <p class="text-sm font-semibold text-slate-800">Rp {{ result.variance_data.budget.total|floatformat:0|intcomma }}</p>
+                            <p class="text-xs text-slate-500">@ Rp {{ result.variance_data.budget.hpp|floatformat:0|intcomma }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <p class="text-sm font-semibold text-slate-800">Rp {{ result.variance_data.actual.total|floatformat:0|intcomma }}</p>
+                            <p class="text-xs text-slate-500">@ Rp {{ result.variance_data.actual.hpp|floatformat:0|intcomma }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <p class="text-sm font-bold {% if result.variance_data.variance.total > 0 %}text-rose-600{% elif result.variance_data.variance.total < 0 %}text-emerald-600{% else %}text-slate-600{% endif %}">
+                                {% if result.variance_data.variance.total > 0 %}+{% endif %}Rp {{ result.variance_data.variance.total|floatformat:0|intcomma }}
+                            </p>
+                            <p class="text-xs font-semibold {% if result.variance_data.variance_pct.total > 0 %}text-rose-600{% elif result.variance_data.variance_pct.total < 0 %}text-emerald-600{% else %}text-slate-600{% endif %}">
+                                {% if result.variance_data.variance_pct.total > 0 %}+{% endif %}{{ result.variance_data.variance_pct.total|floatformat:1 }}%
+                            </p>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% if result.variance_data.status == 'favorable' %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                                <i class="fas fa-arrow-down mr-1"></i>Favorable
+                            </span>
+                            {% elif result.variance_data.status == 'unfavorable' %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                                <i class="fas fa-arrow-up mr-1"></i>Unfavorable
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+                                <i class="fas fa-bullseye mr-1"></i>On Target
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <p class="text-xs text-slate-600">{{ result.created_at|date:"d M Y" }}</p>
+                            <p class="text-xs text-slate-500">{{ result.created_at|date:"H:i" }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <a href="{% url 'keuangan:variance_analysis_detail' result.job_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors text-xs font-semibold">
+                                <i class="fas fa-chart-bar mr-1.5"></i>View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-4 py-12 text-center">
+                            <div class="flex flex-col items-center justify-center">
+                                <i class="fas fa-chart-line text-4xl text-slate-300 mb-3"></i>
+                                <p class="text-slate-500 font-medium">No variance analyses found</p>
+                                <p class="text-sm text-slate-400 mt-1">Variance analyses will appear here after COGM calculations are saved</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,621 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block page_title %}Analytics Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Analytics</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex align-items-center gap-2">
+    {% if selected_machine %}
+    <a href="{% url 'maintenance:analytics' %}?days={{ days }}" class="btn btn-light">
+        <i class="fas fa-times me-2"></i>Clear Filter
+    </a>
+    {% endif %}
+    <div class="date-range-picker">
+        <i class="fas fa-calendar-alt text-primary me-2"></i>
+        <span>Last {{ days }} days</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Machine Filter Banner -->
+{% if selected_machine %}
+<div class="alert alert-primary border-0 mb-4" style="background: linear-gradient(135deg, rgba(64, 81, 137, 0.1) 0%, rgba(64, 81, 137, 0.05) 100%); border-left: 4px solid var(--vz-primary) !important;">
+    <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center">
+            <div class="avatar-md me-3">
+                <span class="avatar-title rounded bg-primary-subtle text-primary">
+                    <i class="fas fa-cog fa-2x"></i>
+                </span>
+            </div>
+            <div>
+                <h5 class="mb-1 fw-semibold">{{ selected_machine.machine_name }}</h5>
+                <p class="text-muted mb-0 font-size-13">
+                    <i class="fas fa-filter me-1"></i>
+                    Showing detailed analytics for this machine over the last {{ days }} days
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'maintenance:analytics' %}?days={{ days }}" class="btn btn-soft-primary">
+            <i class="fas fa-times me-2"></i>Clear Filter
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Filters Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-sliders-h text-primary me-2"></i>
+            Filters & Options
+        </h4>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-lg-5 col-md-6">
+                <label class="form-label fw-medium">
+                    <i class="fas fa-cog me-2 text-primary"></i>Select Machine
+                </label>
+                <select name="machine" class="form-select" onchange="this.form.submit()">
+                    <option value="">🏭 All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if selected_machine_id == machine.id %}selected{% endif %}>
+                        🔧 {{ machine.machine_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-4">
+                <label class="form-label fw-medium">
+                    <i class="fas fa-calendar me-2 text-primary"></i>Time Period
+                </label>
+                <select name="days" class="form-select" onchange="this.form.submit()">
+                    <option value="7" {% if days == 7 %}selected{% endif %}>📅 Last 7 Days</option>
+                    <option value="30" {% if days == 30 %}selected{% endif %}>📅 Last 30 Days</option>
+                    <option value="90" {% if days == 90 %}selected{% endif %}>📅 Last 90 Days</option>
+                    <option value="180" {% if days == 180 %}selected{% endif %}>📅 Last 6 Months</option>
+                    <option value="365" {% if days == 365 %}selected{% endif %}>📅 Last Year</option>
+                </select>
+            </div>
+            <div class="col-lg-4 col-md-2">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+                <a href="{% url 'maintenance:analytics' %}" class="btn btn-light">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if machine_summary %}
+<!-- Key Performance Indicators -->
+<div class="row mb-4">
+    <!-- Health Score -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid {% if machine_summary.health_score >= 80 %}var(--vz-success){% elif machine_summary.health_score >= 60 %}var(--vz-warning){% else %}var(--vz-danger){% endif %} !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-heart-pulse fa-3x {% if machine_summary.health_score >= 80 %}text-success{% elif machine_summary.health_score >= 60 %}text-warning{% else %}text-danger{% endif %}"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">Health Score</p>
+                <h3 class="mb-0 {% if machine_summary.health_score >= 80 %}text-success{% elif machine_summary.health_score >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                    {{ machine_summary.health_score|floatformat:0 }}%
+                </h3>
+                <div class="progress mt-3" style="height: 6px;">
+                    <div class="progress-bar {% if machine_summary.health_score >= 80 %}bg-success{% elif machine_summary.health_score >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                         style="width: {{ machine_summary.health_score }}%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Availability -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid var(--vz-primary) !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-check-circle fa-3x text-primary"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">Availability</p>
+                <h3 class="mb-0 text-primary">
+                    {{ machine_summary.availability|floatformat:1 }}%
+                </h3>
+                <div class="progress mt-3" style="height: 6px;">
+                    <div class="progress-bar bg-primary" style="width: {{ machine_summary.availability }}%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Operating Hours -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid #8b5cf6 !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-clock fa-3x" style="color: #8b5cf6;"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">Operating Hours</p>
+                <h3 class="mb-0" style="color: #8b5cf6;">
+                    {{ machine_summary.operating_hours|floatformat:1 }}
+                </h3>
+                <p class="text-muted mb-0 font-size-12 mt-2">
+                    <i class="fas fa-calendar-alt me-1"></i>{{ days }} days
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Downtime -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid var(--vz-warning) !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">Downtime</p>
+                <h3 class="mb-0 text-warning">
+                    {{ machine_summary.downtime_hours|floatformat:1 }}h
+                </h3>
+                <p class="text-muted mb-0 font-size-12 mt-2">
+                    Total downtime
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MTBF -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid var(--vz-success) !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-sync-alt fa-3x text-success"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">MTBF</p>
+                <h3 class="mb-0 text-success">
+                    {{ machine_summary.mtbf|floatformat:0 }}h
+                </h3>
+                <p class="text-muted mb-0 font-size-12 mt-2">
+                    Between failures
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MTTR -->
+    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+        <div class="card h-100 border-0" style="border-left: 4px solid var(--vz-info) !important;">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-tools fa-3x text-info"></i>
+                </div>
+                <p class="text-muted mb-2 font-size-13 fw-medium">MTTR</p>
+                <h3 class="mb-0 text-info">
+                    {{ machine_summary.mttr|floatformat:1 }}h
+                </h3>
+                <p class="text-muted mb-0 font-size-12 mt-2">
+                    Time to repair
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row mb-4">
+    <!-- Operating Hours Trend -->
+    <div class="col-lg-8 mb-3">
+        <div class="card h-100">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-chart-line text-primary me-2"></i>
+                    Operating Hours Trend
+                </h4>
+                <span class="badge bg-primary-subtle text-primary">Daily Breakdown</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 320px; position: relative;">
+                    <canvas id="operatingHoursChart"></canvas>
+                    <div id="operatingHoursEmpty" class="text-center text-muted py-5" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%;">
+                        <i class="fas fa-chart-line fa-3x mb-3" style="opacity: 0.2;"></i>
+                        <p class="mb-1 fw-semibold">No Operating Hours Data</p>
+                        <small>No machine operation recorded for the selected period</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Maintenance by Type -->
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-chart-pie text-success me-2"></i>
+                    Maintenance Type
+                </h4>
+                <span class="badge bg-success-subtle text-success">Distribution</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 320px; position: relative;">
+                    <canvas id="maintenanceTypeChart"></canvas>
+                    <div id="maintenanceTypeEmpty" class="text-center text-muted py-5" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%;">
+                        <i class="fas fa-chart-pie fa-3x mb-3" style="opacity: 0.2;"></i>
+                        <p class="mb-1 fw-semibold">No Maintenance Data</p>
+                        <small>No completed maintenance for the selected period</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row mb-4">
+    <!-- Downtime Trend -->
+    <div class="col-lg-8 mb-3">
+        <div class="card h-100">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-chart-area text-danger me-2"></i>
+                    Downtime Analysis
+                </h4>
+                <span class="badge bg-danger-subtle text-danger">Daily Breakdown</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 320px; position: relative;">
+                    <canvas id="downtimeChart"></canvas>
+                    <div id="downtimeEmpty" class="text-center text-muted py-5" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%;">
+                        <i class="fas fa-check-circle fa-3x mb-3 text-success" style="opacity: 0.5;"></i>
+                        <p class="mb-1 fw-semibold text-success">No Downtime Recorded!</p>
+                        <small>Excellent! No machine downtime for the selected period</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cost Summary & Breakdown -->
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-money-bill-wave text-success me-2"></i>
+                    Maintenance Costs
+                </h4>
+                <span class="badge bg-success-subtle text-success">{{ days }} Days</span>
+            </div>
+            <div class="card-body">
+                <!-- Cost Summary -->
+                <div class="mb-4 p-3 rounded" style="background-color: rgba(10, 179, 156, 0.1); border-left: 4px solid var(--vz-success);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted font-size-13">
+                            <i class="fas fa-calculator me-2"></i>Total Cost
+                        </span>
+                        <h4 class="mb-0 text-success">
+                            Rp {{ machine_summary.total_cost|floatformat:0|intcomma }}
+                        </h4>
+                    </div>
+                    <hr style="border-color: rgba(10, 179, 156, 0.3);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted font-size-12">
+                            <i class="fas fa-wrench me-1"></i>Maintenance Count
+                        </span>
+                        <span class="badge bg-primary">{{ machine_summary.maintenance_count }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted font-size-12">
+                            <i class="fas fa-chart-line me-1"></i>Avg per Maintenance
+                        </span>
+                        <span class="fw-semibold font-size-13">
+                            {% if machine_summary.maintenance_count > 0 %}
+                                {% widthratio machine_summary.total_cost machine_summary.maintenance_count 1 as avg_cost %}
+                                Rp {{ avg_cost|floatformat:0|intcomma }}
+                            {% else %}
+                                Rp 0
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Cost Chart -->
+                <div style="height: 140px; position: relative;">
+                    <canvas id="costsChart"></canvas>
+                    <div id="costsEmpty" class="text-center text-muted py-4" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%;">
+                        <i class="fas fa-money-bill-wave fa-2x mb-2" style="opacity: 0.2;"></i>
+                        <p class="mb-0 font-size-12">No cost data</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Machine Comparison Table -->
+{% if not selected_machine %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-th-list text-primary me-2"></i>
+                    Machine Comparison
+                </h4>
+                <span class="badge bg-primary">{{ machine_comparison|length }} Machines</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 180px;">
+                                    <i class="fas fa-cog me-2"></i>Machine
+                                </th>
+                                <th class="text-center" style="min-width: 100px;">
+                                    <i class="fas fa-heart-pulse me-1"></i>Health
+                                </th>
+                                <th class="text-center" style="min-width: 110px;">
+                                    <i class="fas fa-check-circle me-1"></i>Availability
+                                </th>
+                                <th class="text-end" style="min-width: 130px;">
+                                    <i class="fas fa-clock me-1"></i>Operating Hours
+                                </th>
+                                <th class="text-end" style="min-width: 110px;">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Downtime
+                                </th>
+                                <th class="text-center" style="min-width: 110px;">
+                                    <i class="fas fa-wrench me-1"></i>Maintenance
+                                </th>
+                                <th class="text-end" style="min-width: 150px;">
+                                    <i class="fas fa-money-bill-wave me-1"></i>Total Cost
+                                </th>
+                                <th class="text-center" style="min-width: 80px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine in machine_comparison %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-xs me-2">
+                                            <span class="avatar-title rounded {% if machine.health_score >= 80 %}bg-success-subtle text-success{% elif machine.health_score >= 60 %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %}">
+                                                <i class="fas fa-cog"></i>
+                                            </span>
+                                        </div>
+                                        <span class="fw-semibold">{{ machine.machine_name }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex align-items-center justify-content-center gap-2">
+                                        <div class="progress" style="width: 60px; height: 8px;">
+                                            <div class="progress-bar {% if machine.health_score >= 80 %}bg-success{% elif machine.health_score >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                 style="width: {{ machine.health_score }}%;"></div>
+                                        </div>
+                                        <span class="{% if machine.health_score >= 80 %}text-success{% elif machine.health_score >= 60 %}text-warning{% else %}text-danger{% endif %} fw-semibold font-size-13">
+                                            {{ machine.health_score|floatformat:0 }}%
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary-subtle text-primary">
+                                        {{ machine.availability|floatformat:1 }}%
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-semibold">{{ machine.operating_hours|floatformat:1 }}</span>
+                                    <span class="text-muted font-size-12">h</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="{% if machine.downtime_hours > 10 %}text-danger{% elif machine.downtime_hours > 5 %}text-warning{% else %}text-success{% endif %} fw-semibold">
+                                        {{ machine.downtime_hours|floatformat:1 }}
+                                    </span>
+                                    <span class="text-muted font-size-12">h</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary">{{ machine.maintenance_count }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-semibold">Rp {{ machine.total_cost|floatformat:0|intcomma }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="?machine={{ machine.id }}&days={{ days }}" class="btn btn-sm btn-soft-primary" title="View Details">
+                                        <i class="fas fa-chart-line"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- No Data State -->
+<div class="row">
+    <div class="col-12">
+        <div class="card text-center" style="border: 2px dashed var(--vz-border-color);">
+            <div class="card-body py-5">
+                <div class="avatar-lg mx-auto mb-4">
+                    <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                        <i class="fas fa-chart-line fa-3x"></i>
+                    </span>
+                </div>
+                <h4 class="mb-3">No Data Available</h4>
+                <p class="text-muted mb-4">
+                    {% if selected_machine %}
+                        No analytics data available for <strong>{{ selected_machine.machine_name }}</strong> in the selected period.
+                    {% else %}
+                        No analytics data available for the selected period.
+                    {% endif %}
+                </p>
+                <a href="{% url 'maintenance:dashboard' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const machineId = '{{ selected_machine_id|default:"" }}';
+    const days = {{ days }};
+    
+    fetch(`/maintenance/analytics/data/?machine=${machineId}&days=${days}&type=all`)
+        .then(response => response.ok ? response.json() : Promise.reject('HTTP error'))
+        .then(data => {
+            // Operating Hours Chart
+            const ctx1 = document.getElementById('operatingHoursChart');
+            const emptyOH = document.getElementById('operatingHoursEmpty');
+            if (ctx1 && data.operating_hours?.labels?.length > 0) {
+                new Chart(ctx1, {
+                    type: 'line',
+                    data: data.operating_hours,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(64, 81, 137, 0.9)',
+                                padding: 12,
+                                titleFont: { size: 13, weight: 'bold' },
+                                bodyFont: { size: 12 },
+                                borderColor: 'var(--vz-primary)',
+                                borderWidth: 1
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            } else if (emptyOH) {
+                ctx1.style.display = 'none';
+                emptyOH.style.display = 'block';
+            }
+            
+            // Downtime Chart
+            const ctx2 = document.getElementById('downtimeChart');
+            const emptyDT = document.getElementById('downtimeEmpty');
+            if (ctx2 && data.downtime?.labels?.length > 0) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: data.downtime,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            } else if (emptyDT) {
+                ctx2.style.display = 'none';
+                emptyDT.style.display = 'block';
+            }
+            
+            // Maintenance Type Chart
+            const ctx3 = document.getElementById('maintenanceTypeChart');
+            const emptyMT = document.getElementById('maintenanceTypeEmpty');
+            if (ctx3 && data.maintenance_type?.labels?.[0] !== 'No Data') {
+                new Chart(ctx3, {
+                    type: 'doughnut',
+                    data: data.maintenance_type,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    font: { size: 11 },
+                                    usePointStyle: true
+                                }
+                            }
+                        },
+                        cutout: '65%'
+                    }
+                });
+            } else if (emptyMT) {
+                ctx3.style.display = 'none';
+                emptyMT.style.display = 'block';
+            }
+            
+            // Costs Chart
+            const ctx4 = document.getElementById('costsChart');
+            const emptyCost = document.getElementById('costsEmpty');
+            if (ctx4 && data.costs?.labels?.length > 0) {
+                new Chart(ctx4, {
+                    type: 'bar',
+                    data: data.costs,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom',
+                                labels: {
+                                    padding: 10,
+                                    font: { size: 10 },
+                                    usePointStyle: true,
+                                    boxWidth: 8
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                stacked: true,
+                                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                            },
+                            x: {
+                                stacked: true,
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            } else if (emptyCost) {
+                ctx4.style.display = 'none';
+                emptyCost.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading chart data:', error);
+        });
+});
+</script>
+{% endblock %}

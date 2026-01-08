@@ -1,0 +1,346 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Set Thresholds - {{ job.job_number }}{% endblock %}
+{% block page_title %}Set Thresholds{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .step-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .step-card:hover {
+        box-shadow: 0 8px 20px rgba(14, 165, 164, 0.15);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .glass-textarea {
+        background: rgba(30, 41, 59, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+    }
+
+    .glass-textarea:focus {
+        background: rgba(30, 41, 59, 0.5);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .pel-options {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .pel-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: var(--text-primary);
+    }
+
+    .pel-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(16, 185, 129, 0.5);
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.1);
+        outline: none;
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        color: var(--text-primary);
+    }
+
+    @keyframes fade-in {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in {
+        animation: fade-in 0.3s ease-out;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    
+    <div>
+        <a href="{% url 'admin_produksi:waste_analysis' %}" 
+           class="inline-flex items-center font-medium transition-colors hover:text-cyan-400" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2"></i> Back to List
+        </a>
+    </div>
+
+    <div class="glass-card rounded-xl p-6 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full" style="background: #60a5fa;"></div>
+        
+        <div class="flex flex-col md:flex-row md:items-center gap-6">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-lg flex items-center justify-center text-xl" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);">
+                    <i class="fas fa-sliders-h"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-slate-100">Configuration: {{ job.job_number }}</h2>
+                    <p class="text-slate-400 text-sm">Tentukan target output (threshold) untuk analisis waste.</p>
+                </div>
+            </div>
+            
+            <div class="hidden md:block w-px h-12" style="background: rgba(255, 255, 255, 0.1);"></div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-2 flex-1">
+                <div>
+                    <p class="text-xs uppercase font-bold" style="color: rgba(148, 163, 184, 0.8);">Product</p>
+                    <p class="text-sm font-semibold text-slate-200">{{ job.get_product_name }}</p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-bold" style="color: rgba(148, 163, 184, 0.8);">Total Order</p>
+                    <p class="text-sm font-semibold text-slate-200">{{ job.orders|floatformat:0 }} <span class="text-xs font-normal text-slate-500">pcs</span></p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-bold" style="color: rgba(148, 163, 184, 0.8);">Workflow</p>
+                    <p class="text-sm font-semibold text-slate-200">{{ workflow.workflow_name }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-box rounded-xl p-4 flex gap-3">
+        <i class="fas fa-info-circle text-lg mt-0.5" style="color: #60a5fa;"></i>
+        <div class="text-sm" style="color: #60a5fa;">
+            <p class="font-bold mb-1">Panduan Pengisian:</p>
+            <ul class="list-disc list-inside space-y-0.5 ml-1" style="color: rgba(96, 165, 250, 0.8);">
+                <li>Isi <strong>Threshold Value</strong> sesuai target produksi standar perusahaan.</li>
+                <li>Untuk proses tipe <strong>Pel</strong> (potong bahan), disarankan mencentang opsi <em>"Threshold Per Pel"</em>.</li>
+                <li>Kosongkan isian jika langkah kerja (step) tersebut tidak ingin dianalisis.</li>
+            </ul>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'admin_produksi:save_waste_thresholds' job.job_number %}" class="space-y-6">
+        {% csrf_token %}
+
+        {% for step_data in steps_data %}
+        <div class="step-card rounded-xl overflow-hidden transition-shadow">
+            
+            <div class="px-6 py-4 flex items-center justify-between" style="background: rgba(30, 41, 59, 0.3); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full font-bold flex items-center justify-center text-sm" style="background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-primary);">
+                        {{ step_data.step.step_number }}
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-100">{{ step_data.step.step_name }}</h3>
+                        <p class="text-xs text-slate-500 flex items-center gap-1">
+                            {% if step_data.step.is_operator_step %}
+                                <i class="fas fa-user-cog"></i> Operator Station
+                            {% else %}
+                                <i class="fas fa-robot"></i> Machine Station
+                            {% endif %}
+                            <span style="color: rgba(148, 163, 184, 0.3);">|</span>
+                            {{ step_data.step.get_station_names }}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if step_data.existing_threshold %}
+                <div class="text-xs px-2 py-1 rounded flex items-center gap-1" style="color: #34d399; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3);">
+                    <i class="fas fa-check-circle"></i> Configured
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-bold text-slate-200 mb-1.5">
+                            Result Type <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <select name="result_type_{{ step_data.step.id }}" 
+                                    id="result_type_{{ step_data.step.id }}"
+                                    onchange="updateThresholdMode({{ step_data.step.id }})"
+                                    class="glass-select w-full pl-3 pr-8 py-2.5 rounded-lg text-sm transition-colors cursor-pointer appearance-none">
+                                <option value="">-- Select Type --</option>
+                                {% for value, label in RESULT_TYPE_CHOICES %}
+                                <option value="{{ value }}" {% if step_data.existing_threshold and step_data.existing_threshold.result_type == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5">
+                        <label class="block text-xs font-bold text-slate-200 mb-1.5">
+                            Threshold Value <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" step="0.01" min="0"
+                                   name="threshold_value_{{ step_data.step.id }}"
+                                   value="{% if step_data.existing_threshold %}{{ step_data.existing_threshold.threshold_value }}{% endif %}"
+                                   placeholder="e.g. 5000"
+                                   class="glass-input w-full pl-3 pr-3 py-2.5 rounded-lg text-sm transition-colors">
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">Target output yang diharapkan (Good + Bad)</p>
+                    </div>
+
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-bold text-slate-200 mb-1.5">
+                            Unit <span style="color: #f87171;">*</span>
+                        </label>
+                        <input type="text"
+                               name="threshold_unit_{{ step_data.step.id }}"
+                               value="{% if step_data.existing_threshold %}{{ step_data.existing_threshold.threshold_unit }}{% endif %}"
+                               placeholder="e.g. Pcs, Lembar, Kg"
+                               class="glass-input w-full px-3 py-2.5 rounded-lg text-sm transition-colors">
+                    </div>
+                </div>
+
+                <div id="pel_options_container_{{ step_data.step.id }}" 
+                     class="pel-options rounded-lg p-4 animate-fade-in"
+                     style="display: {% if step_data.existing_threshold and step_data.existing_threshold.result_type == 'pel' %}block{% else %}none{% endif %};">
+                    
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold mb-1.5" style="color: #34d399;">
+                                Expected Pel Count <span class="font-normal" style="color: rgba(52, 211, 153, 0.6);">(Optional)</span>
+                            </label>
+                            <input type="number" min="1"
+                                   name="expected_count_{{ step_data.step.id }}"
+                                   value="{% if step_data.existing_threshold %}{{ step_data.existing_threshold.expected_item_count }}{% endif %}"
+                                   placeholder="Berapa pel yang diharapkan?"
+                                   class="pel-input w-full px-3 py-2 rounded-lg text-sm">
+                        </div>
+
+                        <div class="flex-1 flex items-center">
+                            <label class="flex items-start gap-3 cursor-pointer group">
+                                <div class="relative flex items-center">
+                                    <input type="checkbox" name="is_per_item_{{ step_data.step.id }}"
+                                           {% if step_data.existing_threshold and step_data.existing_threshold.is_per_item %}checked{% elif not step_data.existing_threshold %}checked{% endif %}
+                                           class="w-5 h-5 rounded cursor-pointer" style="accent-color: #34d399;">
+                                </div>
+                                <div>
+                                    <span class="block text-sm font-bold group-hover:opacity-80 transition-opacity" style="color: #34d399;">Active Per-Pel Analysis</span>
+                                    <span class="block text-xs mt-0.5" style="color: rgba(52, 211, 153, 0.7);">Bandingkan threshold ke setiap pel secara individual.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-200 mb-1.5">
+                        Notes <span class="text-slate-500 font-normal">(Optional)</span>
+                    </label>
+                    <textarea name="notes_{{ step_data.step.id }}" rows="1"
+                              placeholder="Catatan tambahan..."
+                              class="glass-textarea w-full px-3 py-2 rounded-lg text-sm transition-all">{% if step_data.existing_threshold %}{{ step_data.existing_threshold.notes }}{% endif %}</textarea>
+                </div>
+
+                {% if step_data.existing_threshold %}
+                <div class="text-[10px] text-slate-500 text-right pt-2" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    Last updated: {{ step_data.existing_threshold.updated_at|date:"d M Y H:i" }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="flex items-center justify-end gap-4 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+            <a href="{% url 'admin_produksi:waste_analysis' %}" 
+               class="btn-secondary px-6 py-2.5 text-sm font-semibold rounded-lg transition-all">
+                Cancel
+            </a>
+            <button type="submit" 
+                    class="btn-primary px-8 py-2.5 text-sm font-bold text-white rounded-lg transition-all flex items-center">
+                <i class="fas fa-save mr-2"></i> Save & Analyze
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateThresholdMode(stepId) {
+    const resultTypeSelect = document.getElementById(`result_type_${stepId}`);
+    const pelContainer = document.getElementById(`pel_options_container_${stepId}`);
+    
+    // Simple logic: If 'pel' is selected, show the extra container
+    if (resultTypeSelect.value === 'pel') {
+        pelContainer.style.display = 'block';
+    } else {
+        pelContainer.style.display = 'none';
+    }
+}
+
+// Run on load to ensure correct state if browser remembers selection (soft reload)
+document.addEventListener("DOMContentLoaded", function() {
+    {% for step_data in steps_data %}
+        updateThresholdMode({{ step_data.step.id }});
+    {% endfor %}
+});
+</script>
+{% endblock %}

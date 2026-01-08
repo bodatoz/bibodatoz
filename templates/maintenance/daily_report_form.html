@@ -1,0 +1,305 @@
+{% extends 'maintenance/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Create{% endif %} Daily Report{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Create{% endif %} Daily Report{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:daily_report_list' %}">Daily Reports</a></li>
+<li class="breadcrumb-item active">{% if is_edit %}Edit{% else %}Create{% endif %} Report</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:daily_report_list' %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back to List
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-file-alt text-primary me-2"></i>
+                    Daily Maintenance Report Form
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:
+                    </h5>
+                    <ul class="mb-0">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+                
+                <form method="POST" enctype="multipart/form-data" id="reportForm">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-info-circle text-primary me-2"></i>
+                            Basic Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Report Date <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.report_date class="form-control" %}
+                                {% if form.report_date.help_text %}
+                                    <small class="form-text text-muted">{{ form.report_date.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    Report Type <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.report_type class="form-select" %}
+                                {% if form.report_type.help_text %}
+                                    <small class="form-text text-muted">{{ form.report_type.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    Machine
+                                </label>
+                                {% render_field form.machine class="form-select" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Required for machine-specific reports
+                                </small>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    Report Title <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.title class="form-control" placeholder="Enter a descriptive title for this report" %}
+                                {% if form.title.help_text %}
+                                    <small class="form-text text-muted">{{ form.title.help_text }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Report Details Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-file-alt text-success me-2"></i>
+                            Report Details
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    Description <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.description class="form-control" rows="4" placeholder="Provide detailed description of the maintenance activity..." %}
+                                {% if form.description.help_text %}
+                                    <small class="form-text text-muted">{{ form.description.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-exclamation-triangle text-warning me-1"></i>
+                                    Issues Found
+                                </label>
+                                {% render_field form.issues_found class="form-control" rows="3" placeholder="Describe any issues or problems discovered..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Optional - Leave blank if no issues were found
+                                </small>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-tasks text-info me-1"></i>
+                                    Actions Taken
+                                </label>
+                                {% render_field form.actions_taken class="form-control" rows="3" placeholder="Describe the actions taken to address issues or complete maintenance..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Optional - Document corrective or preventive actions
+                                </small>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-lightbulb text-success me-1"></i>
+                                    Recommendations
+                                </label>
+                                {% render_field form.recommendations class="form-control" rows="3" placeholder="Provide recommendations for future maintenance or improvements..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Optional - Suggest improvements or follow-up actions
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Photo Attachments Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-camera text-info me-2"></i>
+                            Photo Attachments
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Photo 1</label>
+                                <div class="input-group">
+                                    {% render_field form.photo1 class="form-control" %}
+                                </div>
+                                {% if is_edit and report.photo1 %}
+                                <div class="mt-2">
+                                    <img src="{{ report.photo1.url }}" class="img-thumbnail" style="max-height: 100px;">
+                                    <small class="d-block text-muted mt-1">Current photo</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Photo 2</label>
+                                <div class="input-group">
+                                    {% render_field form.photo2 class="form-control" %}
+                                </div>
+                                {% if is_edit and report.photo2 %}
+                                <div class="mt-2">
+                                    <img src="{{ report.photo2.url }}" class="img-thumbnail" style="max-height: 100px;">
+                                    <small class="d-block text-muted mt-1">Current photo</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Photo 3</label>
+                                <div class="input-group">
+                                    {% render_field form.photo3 class="form-control" %}
+                                </div>
+                                {% if is_edit and report.photo3 %}
+                                <div class="mt-2">
+                                    <img src="{{ report.photo3.url }}" class="img-thumbnail" style="max-height: 100px;">
+                                    <small class="d-block text-muted mt-1">Current photo</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3 mb-0" style="background-color: rgba(41, 156, 219, 0.1); border-color: rgba(41, 156, 219, 0.3);">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <small>Supported formats: JPG, PNG, GIF. Maximum file size: 5MB per photo</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% if is_edit %}Update{% else %}Save{% endif %} Report
+                        </button>
+                        <a href="{% url 'maintenance:daily_report_list' %}" class="btn btn-light">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        {% if is_edit %}
+                        <button type="reset" class="btn btn-secondary ms-auto">
+                            <i class="fas fa-undo me-2"></i>Reset Changes
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-question-circle text-info me-2"></i>
+                    Tips for Creating Reports
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li class="mb-2">
+                        <strong>Be Specific:</strong> Include detailed descriptions of the maintenance work performed
+                    </li>
+                    <li class="mb-2">
+                        <strong>Document Issues:</strong> Record any problems found, even minor ones
+                    </li>
+                    <li class="mb-2">
+                        <strong>Add Photos:</strong> Visual documentation helps track machine condition over time
+                    </li>
+                    <li class="mb-2">
+                        <strong>Provide Recommendations:</strong> Suggest preventive measures or future maintenance needs
+                    </li>
+                    <li>
+                        <strong>Timely Reporting:</strong> Submit reports on the same day maintenance is performed
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Form validation helper
+    document.getElementById('reportForm').addEventListener('submit', function(e) {
+        const reportType = document.querySelector('select[name="report_type"]').value;
+        const machine = document.querySelector('select[name="machine"]').value;
+        
+        if (reportType === 'machine' && !machine) {
+            e.preventDefault();
+            alert('Please select a machine for machine-type reports');
+            document.querySelector('select[name="machine"]').focus();
+        }
+    });
+    
+    // Auto-select report type based on machine selection
+    document.querySelector('select[name="machine"]').addEventListener('change', function() {
+        if (this.value) {
+            const reportType = document.querySelector('select[name="report_type"]');
+            if (reportType.value === '') {
+                reportType.value = 'machine';
+            }
+        }
+    });
+    
+    // Photo preview
+    const photoInputs = ['photo1', 'photo2', 'photo3'];
+    photoInputs.forEach(inputName => {
+        const input = document.querySelector(`input[name="${inputName}"]`);
+        if (input) {
+            input.addEventListener('change', function(e) {
+                if (this.files && this.files[0]) {
+                    const fileSize = this.files[0].size / 1024 / 1024; // in MB
+                    if (fileSize > 5) {
+                        alert('File size exceeds 5MB. Please choose a smaller file.');
+                        this.value = '';
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

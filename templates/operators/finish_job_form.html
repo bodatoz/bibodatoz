@@ -1,0 +1,580 @@
+{% extends 'operators/base.html' %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Finish Job - Operator" %}{% endblock %}
+{% block page_title %}{% trans "Work Report" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <div class="flex items-center justify-between">
+        {% if is_edit %}
+        <a href="{% url 'operators:report_preview' %}" 
+        class="group inline-flex items-center text-slate-500 hover:text-emerald-600 transition text-sm font-semibold px-3 py-2 rounded-lg hover:bg-emerald-50">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            {% trans "Back to Report Preview" %}
+        </a>
+        {% else %}
+        <a href="{% url 'operators:active_session' %}" 
+        class="group inline-flex items-center text-slate-500 hover:text-emerald-600 transition text-sm font-semibold px-3 py-2 rounded-lg hover:bg-emerald-50">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            {% trans "Back to Active Session" %}
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+            <i class="fas fa-clipboard-check text-8xl text-emerald-900"></i>
+        </div>
+        
+        <div class="relative z-10">
+            <div class="flex items-center gap-3 mb-4 border-b border-slate-100 pb-4">
+                <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center text-emerald-600 shadow-sm">
+                    <i class="fas fa-flag-checkered text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-800 leading-none">{{ session.job.job_number }}</h2>
+                    <p class="text-xs text-slate-500 font-bold uppercase mt-1">{% trans "Completion Report" %}</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                <div>
+                    <span class="block text-slate-400 text-xs font-bold uppercase mb-0.5">{% trans "Item Name" %}</span>
+                    <p class="font-semibold text-slate-700">{{ session.job.item_name }}</p>
+                </div>
+                <div>
+                    <span class="block text-slate-400 text-xs font-bold uppercase mb-0.5">
+                        {% if session.is_operator_job %}{% trans "Machine" %}{% else %}{% trans "Type" %}{% endif %}
+                    </span>
+                    <p class="font-semibold text-slate-700">
+                        {% if session.is_operator_job %}
+                            {{ session.machine.machine_name }}
+                        {% else %}
+                            {{ session.non_operator_job_type.job_type_name }}
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <span class="block text-slate-400 text-xs font-bold uppercase mb-0.5">{% trans "Duration" %}</span>
+                    <p class="font-bold text-emerald-600 bg-emerald-50 inline-block px-2 rounded" id="duration-display">
+                        {{ current_duration }} {% trans "minutes" %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="finish-form" method="POST" action="{% if is_edit %}{% url 'operators:update_report' session.id %}{% else %}{% url 'operators:save_report' %}{% endif %}" class="space-y-6">
+        {% csrf_token %}
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-emerald-200">1</div>
+                <h3 class="text-lg font-bold text-slate-800">
+                    {% trans "Work Result" %} <span class="text-rose-500">*</span>
+                </h3>
+            </div>
+
+            <div class="mb-5">
+                <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Result Unit Type:" %}</label>
+                <div class="relative">
+                    <select name="hasil_type" id="hasil-type" required onchange="changeHasilType()"
+                            class="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none transition-shadow">
+                        <option value="">-- {% trans "Select result type" %} --</option>
+                        <option value="pel">{% trans "Pel/Sheet (Multiple Input)" %}</option>
+                        <option value="unit">{% trans "Unit/Pcs (Total)" %}</option>
+                        <option value="material">{% trans "Material (Rim/Kg/Pack)" %}</option>
+                        <option value="meter">{% trans "Meter (Banner/Roll)" %}</option>
+                        <option value="box">{% trans "Box/Carton" %}</option>
+                        <option value="other">{% trans "Other" %}</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-4 top-4 text-slate-400 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <div id="hasil-pel" class="hasil-container hidden animate-fade-in-down">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <label class="text-slate-700 font-bold text-sm">{% trans "Input Per-Pel/Sheet:" %}</label>
+                            <p class="text-xs text-slate-500 mt-1">{% trans "Enter pel number and quantity for each pel" %}</p>
+                        </div>
+                        <button type="button" onclick="addPel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition shadow-sm">
+                            <i class="fas fa-plus mr-1"></i> {% trans "Add" %}
+                        </button>
+                    </div>
+                    
+                    <div id="pel-inputs-container" class="space-y-3">
+                        <div class="pel-input-row flex gap-3 items-center" data-row-index="0">
+                            <div class="flex-1 grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">{% trans "Pel Number" %}</label>
+                                    <input type="number" name="pel_number_0" min="1" disabled
+                                           class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 transition-shadow"
+                                           placeholder="{% trans 'Pel No.' %}">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1">{% trans "Quantity" %}</label>
+                                    <input type="number" name="pel_value_0" min="0" disabled
+                                           class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:ring-2 focus:ring-emerald-500 transition-shadow"
+                                           placeholder="{% trans 'Quantity' %}">
+                                </div>
+                            </div>
+                            <button type="button" onclick="removePel(this)" class="px-3 py-2 bg-slate-100 text-slate-400 rounded-lg transition opacity-50 cursor-not-allowed" disabled>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <input type="hidden" id="pel-row-count" name="pel_row_count" value="1">
+                </div>
+            </div>
+
+            <div id="hasil-unit" class="hasil-container hidden animate-fade-in-down">
+                <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Total Unit/Pcs:" %}</label>
+                <input type="number" name="hasil_value" min="0" disabled
+                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-lg focus:ring-2 focus:ring-emerald-500 placeholder-slate-400"
+                       placeholder="0">
+            </div>
+
+            <div id="hasil-material" class="hasil-container hidden animate-fade-in-down">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Quantity:" %}</label>
+                        <input type="number" step="0.01" name="hasil_value" min="0" disabled
+                               class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                               placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Unit:" %}</label>
+                        <div class="relative">
+                            <select name="material_unit" disabled
+                                    class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500 appearance-none">
+                                <option value="rim">{% trans "Rim" %}</option>
+                                <option value="kg">{% trans "Kg" %}</option>
+                                <option value="pack">{% trans "Pack" %}</option>
+                                <option value="roll">{% trans "Roll" %}</option>
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-4 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hasil-meter" class="hasil-container hidden animate-fade-in-down">
+                <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Length (Meter):" %}</label>
+                <div class="relative">
+                    <input type="number" step="0.01" name="hasil_value" min="0" disabled
+                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500 pl-12"
+                           placeholder="0.00">
+                    <span class="absolute left-4 top-3.5 text-slate-400 font-bold text-sm">m</span>
+                </div>
+            </div>
+
+            <div id="hasil-box" class="hasil-container hidden animate-fade-in-down">
+                <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Number of Boxes/Cartons:" %}</label>
+                <input type="number" name="hasil_value" min="0" disabled
+                       class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                       placeholder="0">
+            </div>
+
+            <div id="hasil-other" class="hasil-container hidden animate-fade-in-down">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Quantity:" %}</label>
+                        <input type="text" name="hasil_value" disabled
+                               class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                               placeholder="{% trans 'Quantity...' %}">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 text-sm font-bold mb-2">{% trans "Unit:" %}</label>
+                        <input type="text" name="hasil_unit" disabled
+                               class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                               placeholder="{% trans 'Example: pcs' %}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center font-bold text-sm">2</div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">{% trans "Work Team" %}</h3>
+                    <p class="text-xs text-slate-500">{% trans "Check assistants who worked until completion." %}</p>
+                </div>
+            </div>
+
+            {% if all_operators %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-60 overflow-y-auto custom-scroll pr-1">
+                    {% for op in all_operators %}
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" name="assistants[]" value="{{ op.id }}"
+                               {% if op.id in current_assistant_ids %}checked{% endif %}
+                               class="peer sr-only">
+                        
+                        <div class="flex items-center p-3 bg-white border border-slate-200 rounded-xl transition-all
+                                    hover:bg-slate-50
+                                    peer-checked:border-violet-500 peer-checked:bg-violet-50 peer-checked:shadow-sm">
+                             <div class="w-5 h-5 rounded border border-slate-300 flex items-center justify-center mr-3 bg-white peer-checked:bg-violet-500 peer-checked:border-violet-500 transition-colors">
+                                 <i class="fas fa-check text-white text-[10px] opacity-0 peer-checked:opacity-100"></i>
+                             </div>
+                             <span class="text-sm font-semibold text-slate-600 peer-checked:text-violet-700">{{ op.full_name }}</span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-slate-400 text-sm text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">{% trans "No other operators." %}</p>
+            {% endif %}
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">3</div>
+                <h3 class="text-lg font-bold text-slate-800">{% trans "Notes" %} <span class="text-slate-400 font-normal text-xs">({% trans "Optional" %})</span></h3>
+            </div>
+            <textarea name="keterangan" rows="3"
+                      class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 resize-none"
+                      placeholder="{% trans 'Write machine issues or other notes...' %}">{% if is_edit %}{{ session.keterangan }}{% endif %}</textarea>
+        </div>
+
+        {% if is_edit %}
+        <div class="bg-amber-50 rounded-2xl p-6 border border-amber-100">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-700 flex items-center justify-center font-bold text-sm">4</div>
+                <h3 class="text-lg font-bold text-slate-800">{% trans "Duration Correction" %}</h3>
+            </div>
+            <div class="flex items-center gap-3">
+                <input type="number" name="duration_minutes" min="1" value="{{ session.duration_minutes }}"
+                       class="w-32 px-4 py-3 bg-white border border-amber-200 rounded-xl text-slate-800 font-bold text-center focus:ring-2 focus:ring-amber-500">
+                <span class="text-slate-600 font-medium">{% trans "minutes" %}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+            {% if is_edit %}
+            <a href="{% url 'operators:report_preview' %}"
+            class="flex-1 sm:flex-none px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold transition text-center text-sm">
+                {% trans "Cancel" %}
+            </a>
+            {% else %}
+            <a href="{% url 'operators:active_session' %}"
+            class="flex-1 sm:flex-none px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold transition text-center text-sm">
+                {% trans "Cancel" %}
+            </a>
+            {% endif %}
+            
+            <button type="submit" 
+                    class="flex-1 px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-bold transition shadow-lg shadow-emerald-200 transform active:scale-[0.98] text-sm flex items-center justify-center">
+                <i class="fas fa-check-circle mr-2"></i>
+                {% if is_edit %}{% trans "Save Changes" %}{% else %}{% trans "Finish Job" %}{% endif %}
+            </button>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let pelRowCounter = 0;
+
+function changeHasilType() {
+    const hasilType = document.getElementById('hasil-type').value;
+    
+    document.querySelectorAll('.hasil-container').forEach(el => {
+        el.classList.add('hidden');
+        el.querySelectorAll('input, select').forEach(input => {
+            input.removeAttribute('required');
+            input.disabled = true;
+            if (input.type !== 'hidden') input.value = '';
+        });
+    });
+    
+    if (hasilType) {
+        const container = document.getElementById(`hasil-${hasilType}`);
+        if (container) {
+            container.classList.remove('hidden');
+            container.querySelectorAll('input, select').forEach(input => {
+                input.disabled = false;
+                if (input.type === 'number' || (input.type === 'text' && !input.name.includes('unit'))) {
+                    input.setAttribute('required', 'required');
+                }
+            });
+        }
+    }
+}
+
+function addPel() {
+    pelRowCounter++;
+    const container = document.getElementById('pel-inputs-container');
+    const newRow = document.createElement('div');
+    newRow.className = 'pel-input-row flex gap-3 items-center animate-fade-in-down';
+    newRow.setAttribute('data-row-index', pelRowCounter);
+    
+    newRow.innerHTML = `
+        <div class="flex-1 grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs text-slate-500 mb-1">{% trans "Pel Number" %}</label>
+                <input type="number" name="pel_number_${pelRowCounter}" min="1" required
+                       class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 transition-shadow"
+                       placeholder="{% trans 'Pel No.' %}">
+            </div>
+            <div>
+                <label class="block text-xs text-slate-500 mb-1">{% trans "Quantity" %}</label>
+                <input type="number" name="pel_value_${pelRowCounter}" min="0" required
+                       class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:ring-2 focus:ring-emerald-500 transition-shadow"
+                       placeholder="{% trans 'Quantity' %}">
+            </div>
+        </div>
+        <button type="button" onclick="removePel(this)" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-500 border border-rose-200 rounded-lg transition">
+            <i class="fas fa-trash"></i>
+        </button>
+    `;
+    container.appendChild(newRow);
+    
+    updatePelRowCount();
+    updateFirstRowDeleteButton();
+}
+
+function removePel(button) {
+    button.closest('.pel-input-row').remove();
+    updatePelRowCount();
+    updateFirstRowDeleteButton();
+}
+
+function updatePelRowCount() {
+    const rows = document.querySelectorAll('.pel-input-row');
+    document.getElementById('pel-row-count').value = rows.length;
+}
+
+function updateFirstRowDeleteButton() {
+    const rows = document.querySelectorAll('.pel-input-row');
+    if (rows.length === 1) {
+        const firstRowBtn = rows[0].querySelector('button');
+        firstRowBtn.disabled = true;
+        firstRowBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        firstRowBtn.classList.remove('bg-rose-50', 'hover:bg-rose-100', 'text-rose-500');
+        firstRowBtn.classList.add('bg-slate-100', 'text-slate-400');
+    } else {
+        rows.forEach(row => {
+            const btn = row.querySelector('button');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-slate-100', 'text-slate-400');
+            btn.classList.add('bg-rose-50', 'hover:bg-rose-100', 'text-rose-500');
+        });
+    }
+}
+
+document.getElementById('finish-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const hasilType = document.getElementById('hasil-type').value;
+    
+    if (hasilType === 'pel') {
+        const pelRows = document.querySelectorAll('.pel-input-row');
+        const pelNumbers = new Set();
+        let hasError = false;
+        let errorMessage = '';
+        
+        pelRows.forEach((row, index) => {
+            const rowIndex = row.getAttribute('data-row-index');
+            const pelNumberInput = row.querySelector(`input[name="pel_number_${rowIndex}"]`);
+            const pelValueInput = row.querySelector(`input[name="pel_value_${rowIndex}"]`);
+            
+            const pelNumber = pelNumberInput ? parseInt(pelNumberInput.value) : 0;
+            const pelValue = pelValueInput ? parseInt(pelValueInput.value) : 0;
+            
+            if (!pelNumber || pelNumber < 1) {
+                hasError = true;
+                errorMessage = "{% trans 'All pel numbers must be filled and greater than 0' %}";
+                pelNumberInput.classList.add('border-rose-500');
+                return;
+            }
+            
+            if (!pelValue || pelValue < 1) {
+                hasError = true;
+                errorMessage = "{% trans 'All pel quantities must be filled and greater than 0' %}";
+                pelValueInput.classList.add('border-rose-500');
+                return;
+            }
+            
+            if (pelNumbers.has(pelNumber)) {
+                hasError = true;
+                errorMessage = `{% trans "Pel number" %} ${pelNumber} {% trans "is duplicated! Each pel must have a different number." %}`;
+                pelNumberInput.classList.add('border-rose-500');
+                return;
+            }
+            
+            pelNumbers.add(pelNumber);
+            pelNumberInput.classList.remove('border-rose-500');
+            pelValueInput.classList.remove('border-rose-500');
+        });
+        
+        if (hasError) {
+            showCustomToast(errorMessage, 'error');
+            return;
+        }
+    }
+    
+    const formData = new FormData(this);
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>{% trans "Saving..." %}';
+    
+    try {
+        const response = await fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showCustomToast(data.message, 'success');
+            setTimeout(() => {
+                window.location.href = data.redirect_url;
+            }, 1000);
+        } else {
+            showCustomToast(data.error || "{% trans 'An error occurred' %}", 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showCustomToast("{% trans 'An error occurred while saving' %}", 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }
+});
+
+function showCustomToast(message, type) {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed top-4 right-0 left-0 sm:left-auto sm:right-4 z-[100] flex flex-col items-center sm:items-end gap-2 px-4 pointer-events-none';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    let borderClass = type === 'success' ? 'border-emerald-100 shadow-emerald-100' : 'border-rose-100 shadow-rose-100';
+    let iconClass = type === 'success' ? 'fa-check-circle text-emerald-500' : 'fa-times-circle text-rose-500';
+    let titleText = type === 'success' ? "{% trans 'Success' %}" : "{% trans 'Failed' %}";
+
+    toast.className = `custom-toast pointer-events-auto transform transition-all duration-300 ease-out opacity-0 translate-y-[-1rem] bg-white border shadow-lg rounded-xl p-4 w-full max-w-xs flex items-start gap-3 ${borderClass}`;
+    
+    toast.innerHTML = `
+        <div class="flex-shrink-0 mt-0.5">
+            <i class="fas ${iconClass} text-lg"></i>
+        </div>
+        <div class="flex-1">
+            <p class="text-sm font-semibold text-slate-800">${titleText}</p>
+            <p class="text-xs text-slate-500 mt-0.5 leading-snug">${message}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600">
+            <i class="fas fa-times text-xs"></i>
+        </button>
+    `;
+
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.remove('opacity-0', 'translate-y-[-1rem]'), 100);
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-1rem]');
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
+
+{% if is_edit and session.result %}
+document.addEventListener('DOMContentLoaded', function() {
+    const initialType = '{{ session.result.result_type }}';
+    
+    if (initialType) {
+        document.getElementById('hasil-type').value = initialType;
+        changeHasilType();
+        
+        setTimeout(function() {
+            {% if session.result.result_type == 'pel' and session.result.pel_items.all %}
+            const container = document.getElementById('pel-inputs-container');
+            container.innerHTML = '';
+            
+            const pelItems = [
+                {% for pel_item in session.result.pel_items.all %}
+                {pel_number: {{ pel_item.pel_number }}, value: {{ pel_item.value }}},
+                {% endfor %}
+            ];
+            
+            pelRowCounter = pelItems.length - 1;
+            
+            pelItems.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'pel-input-row flex gap-3 items-center animate-fade-in-down';
+                row.setAttribute('data-row-index', index);
+                
+                row.innerHTML = `
+                    <div class="flex-1 grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">{% trans "Pel Number" %}</label>
+                            <input type="number" name="pel_number_${index}" value="${item.pel_number}" min="1" required
+                                   class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 transition-shadow">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">{% trans "Quantity" %}</label>
+                            <input type="number" name="pel_value_${index}" value="${item.value}" min="0" required
+                                   class="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:ring-2 focus:ring-emerald-500 transition-shadow">
+                        </div>
+                    </div>
+                    <button type="button" onclick="removePel(this)" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-500 border border-rose-200 rounded-lg transition">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+            
+            updatePelRowCount();
+            updateFirstRowDeleteButton();
+            
+            {% elif session.result.result_type == 'unit' %}
+            document.querySelector('#hasil-unit input[name="hasil_value"]').value = Number('{{ session.result.value|default:"" }}');
+            {% elif session.result.result_type == 'material' %}
+            document.querySelector('#hasil-material input[name="hasil_value"]').value = '{{ session.result.value|default:"" }}';
+            document.querySelector('#hasil-material select[name="material_unit"]').value = '{{ session.result.unit|default:"rim" }}';
+            {% elif session.result.result_type == 'meter' %}
+            document.querySelector('#hasil-meter input[name="hasil_value"]').value = '{{ session.result.value|default:"" }}';
+            {% elif session.result.result_type == 'box' %}
+            document.querySelector('#hasil-box input[name="hasil_value"]').value = '{{ session.result.value|default:"" }}';
+            {% elif session.result.result_type == 'other' %}
+            document.querySelector('#hasil-other input[name="hasil_value"]').value = '{{ session.result.value|default:"" }}';
+            document.querySelector('#hasil-other input[name="hasil_unit"]').value = '{{ session.result.unit|default:"" }}';
+            {% endif %}
+        }, 100);
+    }
+});
+{% endif %}
+
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+    window.history.pushState(null, "", window.location.href);
+};
+</script>
+
+<style>
+    @keyframes fade-in-down {
+        0% { opacity: 0; transform: translateY(-10px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-down {
+        animation: fade-in-down 0.3s ease-out;
+    }
+</style>
+{% endblock %}

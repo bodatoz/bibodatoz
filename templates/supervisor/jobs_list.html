@@ -1,0 +1,225 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Production Jobs" %}{% endblock %}
+{% block page_title %}{% trans "Production Jobs" %}{% endblock %}
+{% block breadcrumb %}{% trans "Jobs List" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-[1800px] mx-auto">
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-dark-900 rounded-2xl p-5 border border-white/5 hover:border-blue-500/30 transition-all group">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Total Jobs" %}</p>
+                    <h3 class="text-3xl font-black text-white group-hover:text-blue-400 transition-colors">{{ total_jobs }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+                    <i class="fas fa-tasks"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-dark-900 rounded-2xl p-5 border border-white/5 hover:border-slate-500/30 transition-all group">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Idle" %}</p>
+                    <h3 class="text-3xl font-black text-white group-hover:text-slate-400 transition-colors">{{ idle_count }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-slate-500/10 border border-slate-500/20 text-slate-400 flex items-center justify-center">
+                    <i class="fas fa-pause"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-dark-900 rounded-2xl p-5 border border-white/5 hover:border-cyan-500/30 transition-all group">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Ongoing" %}</p>
+                    <h3 class="text-3xl font-black text-white group-hover:text-cyan-400 transition-colors">{{ ongoing_count }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-dark-900 rounded-2xl p-5 border border-white/5 hover:border-emerald-500/30 transition-all group">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Finished" %}</p>
+                    <h3 class="text-3xl font-black text-white group-hover:text-emerald-400 transition-colors">{{ finish_count }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-dark-900 rounded-2xl border border-white/5 p-6">
+        <form method="get" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            
+            <!-- Search -->
+            <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Search" %}</label>
+                <div class="relative">
+                    <input type="text" name="search" value="{{ search_query }}" 
+                           placeholder="{% trans 'Job number or item name...' %}"
+                           class="w-full px-4 py-2.5 pl-10 bg-dark-800 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition outline-none">
+                    <i class="fas fa-search absolute left-3 top-3.5 text-gray-500"></i>
+                </div>
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Status" %}</label>
+                <select name="status" class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-xl text-white focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition outline-none">
+                    <option value="">{% trans "All Status" %}</option>
+                    <option value="IDLE" {% if status_filter == 'IDLE' %}selected{% endif %}>{% trans "IDLE" %}</option>
+                    <option value="ONGOING" {% if status_filter == 'ONGOING' %}selected{% endif %}>{% trans "ONGOING" %}</option>
+                    <option value="FINISH" {% if status_filter == 'FINISH' %}selected{% endif %}>{% trans "FINISH" %}</option>
+                </select>
+            </div>
+
+            <!-- Period Filter -->
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{% trans "Period Type" %}</label>
+                <select name="period" class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-xl text-white focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition outline-none">
+                    <option value="">{% trans "All Types" %}</option>
+                    <option value="periodik" {% if period_filter == 'periodik' %}selected{% endif %}>{% trans "Periodik" %}</option>
+                    <option value="non_periodik" {% if period_filter == 'non_periodik' %}selected{% endif %}>{% trans "Non Periodik" %}</option>
+                </select>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-end">
+                <button type="submit" class="w-full px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl transition shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40">
+                    <i class="fas fa-filter mr-2"></i> {% trans "Apply Filter" %}
+                </button>
+            </div>
+        </form>
+
+        {% if search_query or status_filter or period_filter %}
+        <div class="mt-4 flex items-center justify-between border-t border-white/5 pt-4">
+            <p class="text-sm text-gray-400">
+                <i class="fas fa-info-circle mr-2"></i>
+                {% trans "Showing filtered results" %}
+            </p>
+            <a href="{% url 'supervisor:jobs_list' %}" class="text-sm font-bold text-orange-400 hover:text-orange-300 transition">
+                <i class="fas fa-times-circle mr-1"></i> {% trans "Clear Filters" %}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="bg-dark-900 rounded-2xl border border-white/5 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-white/5 border-b border-white/5">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Job Number" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Item Name" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Product" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Period" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Orders" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Status" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Progress" %}</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    {% for item in jobs_with_progress %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4">
+                            <p class="text-sm font-bold text-white font-mono">{{ item.job.job_number }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-sm font-medium text-gray-200">{{ item.job.item_name }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-sm text-gray-400">{{ item.job.get_product_name }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-bold rounded-lg
+                                {% if item.job.period_type == 'periodik' %}
+                                    bg-purple-500/10 text-purple-400 border border-purple-500/20
+                                {% else %}
+                                    bg-blue-500/10 text-blue-400 border border-blue-500/20
+                                {% endif %}">
+                                {{ item.job.get_period_type_display_custom }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-sm font-medium text-gray-300">{{ item.job.orders|intcomma }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.job.status == 'IDLE' %}
+                            <span class="px-3 py-1 text-xs font-bold rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                                <i class="fas fa-pause-circle mr-1"></i> {% trans "IDLE" %}
+                            </span>
+                            {% elif item.job.status == 'ONGOING' %}
+                            <span class="px-3 py-1 text-xs font-bold rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                                <i class="fas fa-spinner fa-spin mr-1"></i> {% trans "ONGOING" %}
+                            </span>
+                            {% elif item.job.status == 'FINISH' %}
+                            <span class="px-3 py-1 text-xs font-bold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <i class="fas fa-check-circle mr-1"></i> {% trans "FINISH" %}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.has_workflow %}
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1">
+                                    <div class="w-full bg-dark-800 rounded-full h-2 overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r 
+                                            {% if item.progress_percentage == 100 %}
+                                                from-emerald-500 to-emerald-400
+                                            {% else %}
+                                                from-orange-500 to-amber-500
+                                            {% endif %}
+                                            rounded-full transition-all duration-500"
+                                             style="width: {{ item.progress_percentage }}%"></div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-gray-300 w-12 text-right">{{ item.progress_percentage }}%</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">{{ item.completed_steps }}/{{ item.total_steps }} {% trans "steps" %}</p>
+                            {% else %}
+                            <span class="text-xs text-gray-500 italic">{% trans "No workflow" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'supervisor:job_progress_detail' item.job.job_number %}" 
+                               class="inline-flex items-center px-4 py-2 bg-orange-600/10 hover:bg-orange-600/20 text-orange-400 border border-orange-500/20 rounded-lg transition font-bold text-xs">
+                                <i class="fas fa-chart-line mr-2"></i> {% trans "View Progress" %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center justify-center">
+                                <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                                    <i class="fas fa-inbox text-3xl text-gray-600"></i>
+                                </div>
+                                <p class="text-gray-400 font-medium">{% trans "No jobs found" %}</p>
+                                <p class="text-sm text-gray-600 mt-1">{% trans "Try adjusting your filters" %}</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" class="h-full bg-white">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "Warehouse Login - ManuTrack System" %}</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            600: '#2563eb', // Primary Blue (System Action)
+                        },
+                        warehouse: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316', // Orange for Warehouse Identity
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="h-full font-sans antialiased text-slate-900">
+
+    <div class="absolute right-4 top-4 z-20">
+        {% include "components/language_selector.html" with select_id="lang-warehouse" %}
+    </div>
+
+    <div class="flex min-h-full">
+        <!-- Left Side: Login Form -->
+        <div class="flex flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24 bg-white relative z-10">
+            <div class="mx-auto w-full max-w-sm lg:w-96">
+                
+                <!-- Header -->
+                <div>
+                    <a href="{% url 'landing:home' %}" class="flex items-center gap-2 mb-8 group">
+                        <!-- Logo Icon using Warehouse Accent -->
+                        <div class="bg-warehouse-500 text-white p-1.5 rounded-lg group-hover:bg-warehouse-600 transition shadow-sm">
+                            <!-- Box/Cube Icon for Warehouse -->
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                        </div>
+                        <span class="text-xl font-bold text-slate-900 tracking-tight group-hover:text-brand-600 transition">ManuTrack</span>
+                    </a>
+                    
+                    <h2 class="mt-8 text-2xl font-bold leading-9 tracking-tight text-slate-900">{% trans "Warehouse Portal" %}</h2>
+                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                        {% blocktrans %}Akses manajemen stok, penerimaan barang, dan alokasi material.{% endblocktrans %}
+                    </p>
+                </div>
+
+                <!-- Form Container -->
+                <div class="mt-10">
+                    
+                    <!-- Alert Messages -->
+                    {% if messages %}
+                    <div class="mb-6 space-y-2">
+                        {% for message in messages %}
+                        <div class="rounded-md bg-red-50 p-4 border border-red-200 flex gap-3">
+                             <svg class="h-5 w-5 text-red-400 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+                            </svg>
+                            <p class="text-sm font-medium text-red-800">{{ message }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="space-y-6">
+                        {% csrf_token %}
+                        <!-- ✅ Hidden field untuk next parameter -->
+                        {% if next_url %}
+                        <input type="hidden" name="next" value="{{ next_url }}">
+                        {% endif %}
+                        
+                        <!-- Username -->
+                        <div>
+                            <label for="username" class="block text-sm font-medium leading-6 text-slate-900">{% trans "Username / Staff ID" %}</label>
+                            <div class="mt-2">
+                                <input id="username" name="username" type="text" required autocomplete="username" placeholder="WH-ADMIN-01"
+                                    class="block w-full rounded-md border-0 py-2 px-3 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-600 sm:text-sm sm:leading-6 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div>
+                            <label for="password" class="block text-sm font-medium leading-6 text-slate-900">{% trans "Password" %}</label>
+                            <div class="mt-2">
+                                <input id="password" name="password" type="password" required autocomplete="current-password" 
+                                    class="block w-full rounded-md border-0 py-2 px-3 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-600 sm:text-sm sm:leading-6 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600">
+                                <label for="remember-me" class="ml-2 block text-sm leading-6 text-slate-900">{% trans "Ingat saya" %}</label>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div>
+                            <!-- Using Brand Blue for Main Action to keep consistency, but hover effect can hint at warehouse orange -->
+                            <button type="submit" class="flex w-full justify-center rounded-md bg-brand-600 px-3 py-2.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 transition-all duration-200 transform active:scale-[0.98]">
+                                {% trans "Sign in to Warehouse" %}
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Back Link -->
+                    <div class="mt-10 border-t border-slate-200 pt-6 text-center">
+                        <a href="{% url 'landing:login_portal' %}" class="text-sm font-medium text-slate-500 hover:text-slate-900 flex items-center justify-center gap-2 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                            {% trans "Kembali ke Portal Login" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Warehouse Imagery -->
+        <div class="relative hidden w-0 flex-1 lg:block bg-slate-900">
+            <!-- Warehouse specific image -->
+            <img class="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-overlay" src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80" alt="{% trans "Modern Warehouse Interior" %}">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent"></div>
+            
+            <!-- Context Info -->
+            <div class="absolute bottom-0 left-0 right-0 p-20 text-white">
+                <div class="flex gap-4 mb-6">
+                    <div class="rounded-full bg-warehouse-500/20 backdrop-blur-md border border-warehouse-500/40 px-4 py-1 text-sm font-medium text-warehouse-100">
+                        {% trans "Stock Opname Ready" %}
+                    </div>
+                    <div class="rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-4 py-1 text-sm font-medium text-white">
+                        {% trans "FIFO System" %}
+                    </div>
+                </div>
+                <h2 class="text-4xl font-bold tracking-tight mb-4">{% trans "Precision Inventory Control." %}</h2>
+                <p class="text-lg text-slate-300 max-w-xl">
+                    {% blocktrans %}"Kelola ribuan SKU bahan baku kertas dan tinta dengan akurasi tinggi. Minimalkan dead-stock dengan fitur Advanced Warehouse System ManuTrack."{% endblocktrans %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

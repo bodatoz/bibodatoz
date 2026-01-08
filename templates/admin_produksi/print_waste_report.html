@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Analysis Report - {{ job.job_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            color: #333;
+            padding: 20mm;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #4F46E5;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 24pt;
+            color: #4F46E5;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 12pt;
+            color: #666;
+        }
+
+        .job-info {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+
+        .job-info table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .job-info td {
+            padding: 8px;
+            vertical-align: top;
+        }
+
+        .job-info td:first-child {
+            font-weight: 600;
+            color: #64748B;
+            width: 150px;
+        }
+
+        .job-info td:last-child {
+            color: #1E293B;
+        }
+
+        .summary-box {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+
+        .summary-card {
+            flex: 1;
+            background: #F1F5F9;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .summary-card .label {
+            font-size: 9pt;
+            color: #64748B;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .summary-card .value {
+            font-size: 20pt;
+            font-weight: bold;
+            color: #1E293B;
+        }
+
+        .summary-card .unit {
+            font-size: 9pt;
+            color: #94A3B8;
+            margin-top: 3px;
+        }
+
+        .step-section {
+            page-break-inside: avoid;
+            margin-bottom: 25px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .step-header {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .step-header .title {
+            font-size: 14pt;
+            font-weight: 600;
+        }
+
+        .step-header .step-num {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .step-body {
+            padding: 15px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .metric-box {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 4px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .metric-box .label {
+            font-size: 8pt;
+            color: #64748B;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .metric-box .value {
+            font-size: 16pt;
+            font-weight: bold;
+        }
+
+        .metric-box .value.threshold {
+            color: #6366F1;
+        }
+
+        .metric-box .value.actual {
+            color: #10B981;
+        }
+
+        .metric-box .value.waste {
+            color: #F59E0B;
+        }
+
+        .metric-box .value.waste.critical {
+            color: #EF4444;
+        }
+
+        .metric-box .value.waste.good {
+            color: #10B981;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 9pt;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.perfect {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .status-badge.good {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .status-badge.acceptable {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+        .status-badge.critical {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .status-badge.surplus {
+            background: #DBEAFE;
+            color: #1E40AF;
+        }
+
+        .pel-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 10pt;
+        }
+
+        .pel-table th {
+            background: #F1F5F9;
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #CBD5E1;
+        }
+
+        .pel-table td {
+            padding: 10px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .pel-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .notes-box {
+            background: #EFF6FF;
+            border-left: 4px solid #3B82F6;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 10pt;
+        }
+
+        .notes-box .notes-title {
+            font-weight: 600;
+            color: #1E40AF;
+            margin-bottom: 5px;
+        }
+
+        .no-data-message {
+            text-align: center;
+            padding: 20px;
+            background: #FEF3C7;
+            border: 1px solid #FDE68A;
+            border-radius: 6px;
+            color: #92400E;
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #E2E8F0;
+            font-size: 9pt;
+            color: #64748B;
+            text-align: center;
+        }
+
+        .print-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        @media print {
+            body {
+                padding: 10mm;
+            }
+
+            .step-section {
+                page-break-inside: avoid;
+            }
+
+            @page {
+                margin: 15mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>Waste Analysis Report</h1>
+        <p>Threshold-Based Production Waste Analysis</p>
+    </div>
+
+    <!-- Job Information -->
+    <div class="job-info">
+        <table>
+            <tr>
+                <td>Job Number</td>
+                <td><strong>{{ job.job_number }}</strong></td>
+                <td>Product</td>
+                <td><strong>{{ job.get_product_name }}</strong></td>
+            </tr>
+            <tr>
+                <td>Book Name</td>
+                <td><strong>{{ book_name }}</strong></td>
+                <td>Order Quantity</td>
+                <td><strong>{{ job.orders|floatformat:0 }}</strong></td>
+            </tr>
+            <tr>
+                <td>Workflow</td>
+                <td><strong>{{ workflow.workflow_name }}</strong></td>
+                <td>Status</td>
+                <td><strong>{{ job.status }}</strong></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="summary-box">
+        <div class="summary-card">
+            <div class="label">Total Steps</div>
+            <div class="value">{{ summary.total_steps }}</div>
+            <div class="unit">in workflow</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">With Threshold</div>
+            <div class="value">{{ summary.steps_with_threshold }}</div>
+            <div class="unit">configured</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">With Data</div>
+            <div class="value">{{ summary.steps_with_data }}</div>
+            <div class="unit">reports available</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">Total Reports</div>
+            <div class="value">{{ summary.total_reports }}</div>
+            <div class="unit">analyzed</div>
+        </div>
+    </div>
+
+    <!-- Workflow Steps -->
+    {% for step in analysis_data %}
+    <div class="step-section">
+        <div class="step-header">
+            <div class="title">
+                <span class="step-num">Step {{ step.step_number }}</span>
+                {{ step.step_name }}
+            </div>
+            <div>
+                {{ step.station_names }}
+            </div>
+        </div>
+
+        <div class="step-body">
+            {% if step.has_threshold and step.has_data %}
+                <!-- PEL TYPE -->
+                {% if step.result_type == 'pel' %}
+                <div class="metrics-grid" style="grid-template-columns: repeat(5, 1fr);">
+                    <div class="metric-box">
+                        <div class="label">Threshold/Pel</div>
+                        <div class="value threshold">{{ step.threshold.threshold_value|floatformat:0 }}</div>
+                        <div class="unit">{{ step.threshold.threshold_unit }}</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Pel Count</div>
+                        <div class="value">{{ step.pel_count }}</div>
+                        {% if step.expected_pel_count %}
+                        <div class="unit">Expected: {{ step.expected_pel_count }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Total Actual</div>
+                        <div class="value actual">{{ step.total_actual|floatformat:0 }}</div>
+                        <div class="unit">Avg: {{ step.average_per_pel|floatformat:0 }}/pel</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Total Waste</div>
+                        <div class="value waste {% if step.total_waste_percent < 5 %}good{% elif step.total_waste_percent >= 10 %}critical{% endif %}">
+                            {{ step.total_waste|floatformat:0 }}
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Status</div>
+                        <div>
+                            <span class="status-badge {{ step.status }}">{{ step.status|upper }}</span>
+                        </div>
+                        <div class="unit">{{ step.total_waste_percent|floatformat:2 }}%</div>
+                    </div>
+                </div>
+
+                <!-- Per-Pel Breakdown Table -->
+                <table class="pel-table">
+                    <thead>
+                        <tr>
+                            <th>Pel #</th>
+                            <th>Operator(s)</th>
+                            <th>Reports</th>
+                            <th>Threshold</th>
+                            <th>Actual</th>
+                            <th>Waste</th>
+                            <th>Waste %</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pel in step.per_pel_breakdown %}
+                        <tr>
+                            <td><strong>{{ pel.pel_number }}</strong></td>
+                            <td>{{ pel.operators }}</td>
+                            <td>{{ pel.report_count }}x</td>
+                            <td>{{ pel.threshold|floatformat:0 }}</td>
+                            <td>{{ pel.actual|floatformat:0 }}</td>
+                            <td>{{ pel.waste|floatformat:0 }}</td>
+                            <td>{{ pel.waste_percent|floatformat:2 }}%</td>
+                            <td><span class="status-badge {{ pel.status }}">{{ pel.status|upper }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- STANDARD TYPE -->
+                {% else %}
+                <div class="metrics-grid">
+                    <div class="metric-box">
+                        <div class="label">Threshold</div>
+                        <div class="value threshold">{{ step.total_threshold|floatformat:0 }}</div>
+                        <div class="unit">{{ step.threshold.threshold_unit }}</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Actual</div>
+                        <div class="value actual">{{ step.total_actual|floatformat:0 }}</div>
+                        <div class="unit">{{ step.report_count }} report(s)</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Waste</div>
+                        <div class="value waste {% if step.total_waste_percent < 5 %}good{% elif step.total_waste_percent >= 10 %}critical{% endif %}">
+                            {{ step.total_waste|floatformat:0 }}
+                        </div>
+                        <div class="unit">{{ step.total_waste_percent|floatformat:2 }}%</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="label">Status</div>
+                        <div>
+                            <span class="status-badge {{ step.status }}">{{ step.status|upper }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Threshold Notes -->
+                {% if step.threshold.notes %}
+                <div class="notes-box">
+                    <div class="notes-title">📝 Threshold Notes:</div>
+                    <div>{{ step.threshold.notes }}</div>
+                </div>
+                {% endif %}
+
+            {% elif step.has_threshold and not step.has_data %}
+                <div class="no-data-message">
+                    <strong>⚠️ No Data Available</strong><br>
+                    Threshold sudah di-set, tapi belum ada reports untuk step ini.
+                </div>
+
+            {% else %}
+                <div class="no-data-message">
+                    <strong>ℹ️ No Threshold Set</strong><br>
+                    Threshold belum dikonfigurasi untuk step ini.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Footer -->
+    <div class="footer">
+        <div class="print-info">
+            <div>Printed: {{ print_date|date:"d F Y, H:i" }} WIB</div>
+            <div>Printed by: {{ printed_by }}</div>
+        </div>
+        <div>
+            <strong>Manutrack</strong> - Production Management System<br>
+            Waste Analysis Report
+        </div>
+    </div>
+</body>
+</html>

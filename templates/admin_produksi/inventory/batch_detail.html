@@ -1,0 +1,180 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Detail Batch - {{ batch.batch_number }}{% endblock %}
+{% block page_title %}Detail Batch Pengambilan{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-box {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .data-table tfoot {
+        background: rgba(30, 41, 59, 0.4);
+        border-top: 2px solid rgba(255, 255, 255, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:stock_out_history' %}" class="inline-flex items-center hover:text-cyan-400 font-medium transition" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Kembali ke History
+        </a>
+    </div>
+
+    <!-- Batch Info Card -->
+    <div class="glass-card rounded-xl p-6">
+        <div class="flex items-start justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-100">{{ batch.batch_number }}</h2>
+                <p class="text-slate-400 mt-1">{{ batch.taken_date|date:"l, d F Y - H:i" }} WIB</p>
+            </div>
+            
+            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                <i class="fas fa-check-circle mr-2"></i>
+                Completed
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="rounded-lg p-4" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">
+                <p class="text-xs font-medium uppercase mb-2" style="color: #60a5fa;">Diambil Oleh</p>
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(59, 130, 246, 0.3);">
+                        <span class="text-sm font-bold" style="color: #60a5fa;">{{ batch.taken_by.full_name|slice:":1"|upper }}</span>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-100">{{ batch.taken_by.full_name }}</p>
+                        <p class="text-xs text-slate-400">{{ batch.taken_by.role|title }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box rounded-lg p-4">
+                <p class="text-xs font-medium uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Total Items</p>
+                <p class="text-2xl font-bold text-slate-100">{{ batch.total_items }} <span class="text-sm font-normal text-slate-400">items</span></p>
+            </div>
+
+            <div class="rounded-lg p-4" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3);">
+                <p class="text-xs font-medium uppercase mb-2" style="color: #34d399;">Total Quantity</p>
+                <p class="text-2xl font-bold" style="color: #34d399;">{{ batch.total_quantity|floatformat:0 }} <span class="text-sm font-normal">pcs</span></p>
+            </div>
+        </div>
+
+        {% if batch.notes %}
+        <div class="mt-6 rounded-lg p-4" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
+            <p class="text-xs font-bold uppercase mb-2" style="color: #fbbf24;">
+                <i class="fas fa-sticky-note mr-1"></i>Notes
+            </p>
+            <p class="text-sm text-slate-300">{{ batch.notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Items Detail Table -->
+    <div class="data-table rounded-xl overflow-hidden">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100">
+                <i class="fas fa-list mr-2" style="color: #60a5fa;"></i>
+                Detail Item yang Diambil
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-3 text-left">No</th>
+                        <th class="px-6 py-3 text-left">Job Number</th>
+                        <th class="px-6 py-3 text-left">Item Name</th>
+                        <th class="px-6 py-3 text-center">Quantity Taken</th>
+                        <th class="px-6 py-3 text-center">Stock Before</th>
+                        <th class="px-6 py-3 text-center">Stock After</th>
+                        <th class="px-6 py-3 text-left">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for movement in movements %}
+                    <tr>
+                        <td class="px-6 py-4">
+                            <span class="text-sm text-slate-400">{{ forloop.counter }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <a href="{% url 'admin_produksi:inventory_item_detail' movement.inventory_item.job.job_number %}" class="font-mono text-sm font-bold hover:underline transition" style="color: #0ea5a4;">
+                                {{ movement.inventory_item.job.job_number }}
+                            </a>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-medium text-slate-100">{{ movement.inventory_item.item_name }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                                - {{ movement.quantity|floatformat:0 }} pcs
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm text-slate-400">{{ movement.stock_before|floatformat:0 }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-medium text-slate-200">{{ movement.stock_after|floatformat:0 }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if movement.notes %}
+                                <span class="text-sm text-slate-400">{{ movement.notes }}</span>
+                            {% else %}
+                                <span class="text-xs text-slate-600 italic">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="px-6 py-4 text-right">
+                            <span class="text-sm font-bold text-slate-200 uppercase">Total:</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-lg font-bold text-slate-100">{{ batch.total_quantity|floatformat:0 }} pcs</span>
+                        </td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

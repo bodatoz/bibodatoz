@@ -1,0 +1,287 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+{% load widget_tweaks %}
+
+{% block title %}Maintenance History{% endblock %}
+
+{% block page_title %}Maintenance History{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Maintenance History</li>
+{% endblock %}
+
+{% block page_actions %}
+{% if user.role in 'head_maintenance,supervisor,superadmin' %}
+<a href="{% url 'maintenance:maintenance_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>New Maintenance Log
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Logs</p>
+                        <h4 class="mb-0">{{ total_logs|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-primary-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-clipboard-list text-primary"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Completed</p>
+                        <h4 class="mb-0">{{ completed|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-success-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-check-circle text-success"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">In Progress</p>
+                        <h4 class="mb-0">{{ in_progress|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-warning-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-cog fa-spin text-warning"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Scheduled</p>
+                        <h4 class="mb-0">{{ scheduled|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-info-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-clock text-info"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters & Search -->
+<div class="card mb-4">
+    <div class="card-header align-items-center d-flex">
+        <h4 class="card-title mb-0 flex-grow-1">
+            <i class="fas fa-filter text-primary me-2"></i>
+            Filters & Search
+        </h4>
+        {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+        <div class="flex-shrink-0">
+            <a href="{% url 'maintenance:maintenance_create' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus me-2"></i>New Maintenance Log
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <!-- Search -->
+            <div class="col-md-12">
+                <label class="form-label fw-medium">
+                    <i class="fas fa-search me-2 text-primary"></i>Search
+                </label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Search by description, actions, machine name..." value="{{ search }}">
+            </div>
+            
+            <!-- Filters -->
+            <div class="col-md-3">
+                <label class="form-label fw-medium">Machine</label>
+                {% render_field form.machine class="form-select" %}
+            </div>
+            
+            <div class="col-md-2">
+                <label class="form-label fw-medium">Type</label>
+                {% render_field form.maintenance_type class="form-select" %}
+            </div>
+            
+            <div class="col-md-2">
+                <label class="form-label fw-medium">Status</label>
+                {% render_field form.status class="form-select" %}
+            </div>
+            
+            <div class="col-md-2">
+                <label class="form-label fw-medium">Priority</label>
+                {% render_field form.priority class="form-select" %}
+            </div>
+            
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-search me-2"></i>Filter
+                </button>
+                <a href="{% url 'maintenance:maintenance_history' %}" class="btn btn-light">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Maintenance Logs Table -->
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-list text-primary me-2"></i>
+            Maintenance Logs
+        </h4>
+    </div>
+    <div class="card-body p-0">
+        {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 120px;">Date</th>
+                        <th style="min-width: 180px;">Machine</th>
+                        <th style="min-width: 150px;">Type</th>
+                        <th style="min-width: 100px;">Status</th>
+                        <th style="min-width: 100px;">Priority</th>
+                        <th style="min-width: 100px;">Downtime</th>
+                        <th style="min-width: 120px;" class="text-end">Cost</th>
+                        <th style="min-width: 80px;" class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ log.scheduled_date|date:"d M Y" }}</div>
+                            <small class="text-muted">{{ log.scheduled_date|time:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-xs me-2">
+                                    <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                        <i class="fas fa-cog"></i>
+                                    </span>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">{{ log.machine.machine_name }}</div>
+                                    <small class="text-muted">{{ log.machine.machine_type }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if log.maintenance_type.category == 'preventive' %}info{% elif log.maintenance_type.category == 'breakdown' %}danger{% else %}warning{% endif %}">
+                                <i class="fas fa-tag me-1"></i>
+                                {{ log.maintenance_type.name }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if log.status == 'completed' %}success{% elif log.status == 'in_progress' %}warning{% elif log.status == 'scheduled' %}primary{% else %}secondary{% endif %}">
+                                {% if log.status == 'completed' %}
+                                    <i class="fas fa-check-circle me-1"></i>
+                                {% elif log.status == 'in_progress' %}
+                                    <i class="fas fa-cog fa-spin me-1"></i>
+                                {% elif log.status == 'scheduled' %}
+                                    <i class="fas fa-clock me-1"></i>
+                                {% endif %}
+                                {{ log.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if log.priority == 'critical' %}danger{% elif log.priority == 'high' %}warning{% elif log.priority == 'medium' %}primary{% else %}info{% endif %}">
+                                {% if log.priority == 'critical' %}
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                {% elif log.priority == 'high' %}
+                                    <i class="fas fa-exclamation-circle me-1"></i>
+                                {% endif %}
+                                {{ log.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if log.downtime_minutes > 0 %}
+                                <span class="badge bg-warning-subtle text-warning">
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ log.downtime_minutes }} min
+                                </span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-semibold">Rp {{ log.get_total_cost|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'maintenance:maintenance_detail' log.id %}" 
+                               class="btn btn-sm btn-soft-primary" 
+                               data-bs-toggle="tooltip" 
+                               title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="avatar-lg mx-auto mb-4">
+                <span class="avatar-title rounded-circle bg-light text-primary">
+                    <i class="fas fa-clipboard-list fa-3x"></i>
+                </span>
+            </div>
+            <h5 class="mb-2">No Maintenance Logs Found</h5>
+            {% if search or form.machine.value or form.maintenance_type.value or form.status.value or form.priority.value %}
+            <p class="text-muted mb-3">Try adjusting your filters</p>
+            <a href="{% url 'maintenance:maintenance_history' %}" class="btn btn-light">
+                <i class="fas fa-redo me-2"></i>Clear Filters
+            </a>
+            {% else %}
+            <p class="text-muted mb-3">Get started by creating your first maintenance log</p>
+            {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+            <a href="{% url 'maintenance:maintenance_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create First Log
+            </a>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

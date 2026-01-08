@@ -1,0 +1,277 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Pengaturan Durasi Kerja{% endblock %}
+{% block page_title %}Pengaturan Durasi Kerja{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .glass-input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .schedule-row {
+        background: rgba(30, 41, 59, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-back {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-back:hover {
+        background: rgba(71, 85, 105, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'admin_produksi:work_duration_tracking' %}" 
+               class="btn-back w-10 h-10 flex items-center justify-center rounded-lg transition">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-100">Pengaturan Durasi Kerja</h2>
+                <p class="text-sm text-slate-400 mt-1">Konfigurasi target jam kerja dan jadwal mingguan</p>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'admin_produksi:save_work_duration_settings' %}" class="space-y-6">
+        {% csrf_token %}
+
+        <!-- Target Settings -->
+        <div class="glass-card rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(59, 130, 246, 0.15);">
+                    <i class="fas fa-bullseye" style="color: #60a5fa;"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Target Durasi Kerja</h3>
+                    <p class="text-sm text-slate-400">Atur target jam kerja global untuk semua operator</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        Target Bulanan (jam)
+                        <span style="color: #f87171;">*</span>
+                    </label>
+                    <input type="number" step="0.01" name="monthly_target_hours" 
+                           value="{{ settings.monthly_target_hours }}"
+                           class="glass-input w-full px-4 py-2.5 rounded-lg"
+                           required>
+                    <p class="text-xs text-slate-500 mt-1">Contoh: 160 jam/bulan</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        Target Mingguan (jam)
+                        <span style="color: #f87171;">*</span>
+                    </label>
+                    <input type="number" step="0.01" name="weekly_target_hours" 
+                           value="{{ settings.weekly_target_hours }}"
+                           class="glass-input w-full px-4 py-2.5 rounded-lg"
+                           required>
+                    <p class="text-xs text-slate-500 mt-1">Contoh: 40 jam/minggu</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        Threshold Warning (%)
+                        <span style="color: #f87171;">*</span>
+                    </label>
+                    <input type="number" name="warning_threshold" 
+                           value="{{ settings.warning_threshold }}"
+                           min="0" max="100"
+                           class="glass-input w-full px-4 py-2.5 rounded-lg"
+                           required>
+                    <p class="text-xs text-slate-500 mt-1">Contoh: 80% dari target</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Schedule -->
+        <div class="glass-card rounded-xl p-6">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15);">
+                    <i class="fas fa-calendar-week" style="color: #34d399;"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Jadwal Kerja Mingguan</h3>
+                    <p class="text-sm text-slate-400">Atur jam kerja untuk setiap hari dalam seminggu</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                {% for schedule in daily_schedules %}
+                <div class="schedule-row flex items-center gap-4 p-4 rounded-lg">
+                    <div class="flex-1 flex items-center gap-4">
+                        <div class="w-32">
+                            <p class="font-bold text-slate-100">{{ schedule.get_day_of_week_display }}</p>
+                        </div>
+                        
+                        <div class="flex items-center gap-3">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" name="day_{{ schedule.day_of_week }}_work" 
+                                       {% if schedule.is_work_day %}checked{% endif %}
+                                       class="w-5 h-5 rounded"
+                                       style="accent-color: #60a5fa;"
+                                       onchange="toggleDayHours({{ schedule.day_of_week }})">
+                                <span class="text-sm font-medium text-slate-200">Hari Kerja</span>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-medium text-slate-200">Jam Kerja:</label>
+                            <input type="number" step="0.5" name="day_{{ schedule.day_of_week }}_hours" 
+                                   id="day_{{ schedule.day_of_week }}_hours"
+                                   value="{{ schedule.work_hours }}"
+                                   min="0" max="24"
+                                   {% if not schedule.is_work_day %}disabled{% endif %}
+                                   class="glass-input w-24 px-3 py-2 rounded-lg text-sm">
+                            <span class="text-sm text-slate-400">jam</span>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        {% if schedule.is_work_day %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            Aktif
+                        </span>
+                        {% else %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(71, 85, 105, 0.2); color: var(--text-secondary);">
+                            Libur
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Weekly Total -->
+            <div class="info-box mt-6 p-4 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-calculator text-xl" style="color: #60a5fa;"></i>
+                        <div>
+                            <p class="text-sm font-semibold" style="color: #60a5fa;">Total Jam Kerja Mingguan</p>
+                            <p class="text-xs" style="color: rgba(96, 165, 250, 0.8);">Berdasarkan pengaturan di atas</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-3xl font-bold" id="weekly-total" style="color: #60a5fa;">
+                            {% widthratio daily_schedules.0.get_weekly_hours 1 1 %}
+                        </p>
+                        <p class="text-xs" style="color: rgba(96, 165, 250, 0.8);">jam/minggu</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-end gap-3">
+            <a href="{% url 'admin_produksi:work_duration_tracking' %}" 
+               class="btn-secondary px-6 py-3 rounded-lg font-medium transition">
+                <i class="fas fa-times mr-2"></i>Batal
+            </a>
+            <button type="submit" 
+                    class="btn-primary px-6 py-3 text-white rounded-lg font-medium transition">
+                <i class="fas fa-save mr-2"></i>Simpan Pengaturan
+            </button>
+        </div>
+    </form>
+
+</div>
+
+<script>
+function toggleDayHours(dayNum) {
+    const checkbox = document.querySelector(`input[name="day_${dayNum}_work"]`);
+    const hoursInput = document.getElementById(`day_${dayNum}_hours`);
+    
+    if (checkbox.checked) {
+        hoursInput.disabled = false;
+        hoursInput.value = '8.00';
+    } else {
+        hoursInput.disabled = true;
+        hoursInput.value = '0.00';
+    }
+    
+    updateWeeklyTotal();
+}
+
+function updateWeeklyTotal() {
+    let total = 0;
+    for (let i = 0; i < 7; i++) {
+        const checkbox = document.querySelector(`input[name="day_${i}_work"]`);
+        const hoursInput = document.getElementById(`day_${i}_hours`);
+        
+        if (checkbox && checkbox.checked && hoursInput) {
+            total += parseFloat(hoursInput.value) || 0;
+        }
+    }
+    
+    document.getElementById('weekly-total').textContent = total.toFixed(2);
+}
+
+// Update total when hours input changes
+document.querySelectorAll('input[type="number"][name^="day_"]').forEach(input => {
+    input.addEventListener('input', updateWeeklyTotal);
+});
+</script>
+
+{% endblock %}

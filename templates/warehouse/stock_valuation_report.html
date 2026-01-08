@@ -1,0 +1,167 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Stock Valuation Report - Warehouse{% endblock %}
+{% block page_title %}Stock Valuation Report{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header with Export Buttons -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1">Stock Valuation Report</h2>
+            <p class="text-slate-500 text-sm">Total nilai inventori per item (Sunplus Compatible)</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'warehouse:export_stock_valuation_pdf' %}?{{ request.GET.urlencode }}" 
+               class="inline-flex items-center px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition shadow-lg hover:shadow-xl">
+                <i class="fas fa-file-pdf mr-2"></i>
+                Export PDF
+            </a>
+            <a href="{% url 'warehouse:export_stock_valuation_excel' %}?{{ request.GET.urlencode }}" 
+               class="inline-flex items-center px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition shadow-lg hover:shadow-xl">
+                <i class="fas fa-file-excel mr-2"></i>
+                Export Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Card -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center p-4 bg-blue-50 rounded-xl">
+                <p class="text-sm text-slate-600 mb-2 font-medium">Total Items</p>
+                <p class="text-3xl font-bold text-blue-600">{{ stock_list|length }}</p>
+            </div>
+            <div class="text-center p-4 bg-purple-50 rounded-xl">
+                <p class="text-sm text-slate-600 mb-2 font-medium">Total Quantity</p>
+                <p class="text-3xl font-bold text-purple-600">{{ grand_total_quantity|floatformat:2 }}</p>
+            </div>
+            <div class="text-center p-4 bg-green-50 rounded-xl">
+                <p class="text-sm text-slate-600 mb-2 font-medium">Total Value</p>
+                <p class="text-3xl font-bold text-green-600">Rp {{ grand_total_value|floatformat:0 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sunplus Info Banner -->
+    <div class="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
+        <div class="flex items-start gap-3">
+            <div class="flex-shrink-0 mt-0.5">
+                <i class="fas fa-info-circle text-blue-600 text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-blue-900 mb-1">Sunplus Finance System Compatible</h4>
+                <p class="text-xs text-blue-700">
+                    Laporan ini telah disesuaikan dengan format sistem finance Sunplus yang digunakan oleh organisasi Seventh-day Adventist. 
+                    Export PDF dan Excel dapat langsung digunakan untuk rekonsiliasi dengan sistem keuangan.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rest of the template remains the same... -->
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Category</label>
+                <select name="category" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.code }}" {% if category_filter == cat.code %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Location</label>
+                <select name="location" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+                    <option value="">All Locations</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc.code }}" {% if location_filter == loc.code %}selected{% endif %}>
+                        {{ loc.code }} - {{ loc.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition font-semibold">
+                    <i class="fas fa-filter mr-2"></i>Apply Filter
+                </button>
+                <a href="#" class="px-4 py-3 bg-slate-200 text-slate-700 rounded-xl hover:bg-slate-300 transition">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Valuation Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {% if stock_list %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">#</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Item</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Category</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Quantity</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Avg Unit Cost</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Value</th>
+                        <th class="text-center py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for stock_data in stock_list %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-4 px-6 text-slate-500 text-sm">{{ forloop.counter }}</td>
+                        <td class="py-4 px-6">
+                            <p class="font-medium text-slate-800 text-sm">{{ stock_data.item.name }}</p>
+                            <p class="text-xs font-mono text-purple-600 mt-1">{{ stock_data.item.sku }}</p>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                                {{ stock_data.item.category.name }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <p class="text-sm font-semibold text-slate-800">{{ stock_data.total_quantity|floatformat:2 }}</p>
+                            <p class="text-xs text-slate-500">{{ stock_data.item.uom_stock }}</p>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="text-sm text-slate-700">Rp {{ stock_data.avg_unit_cost|floatformat:0 }}</span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="text-sm font-bold text-green-600">Rp {{ stock_data.total_value|floatformat:0 }}</span>
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            <a href="{% url 'warehouse:stock_card' stock_data.item.sku %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 transition font-medium">
+                                <i class="fas fa-file-invoice mr-1.5"></i> View Card
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-100 border-t-2 border-slate-300">
+                    <tr>
+                        <td colspan="3" class="py-4 px-6 text-right font-bold text-slate-800 text-base">GRAND TOTAL:</td>
+                        <td class="py-4 px-6 text-right font-bold text-slate-800 text-base">{{ grand_total_quantity|floatformat:2 }}</td>
+                        <td colspan="1"></td>
+                        <td class="py-4 px-6 text-right font-bold text-green-700 text-lg">Rp {{ grand_total_value|floatformat:0 }}</td>
+                        <td colspan="1"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-16">
+            <i class="fas fa-coins text-slate-300 text-5xl mb-4"></i>
+            <p class="text-xl text-slate-400 font-medium">No stock data available</p>
+            <p class="text-sm text-slate-500 mt-2">Try adjusting your filters</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

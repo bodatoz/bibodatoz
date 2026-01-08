@@ -1,0 +1,539 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Create Indirect Requisition - Warehouse{% endblock %}
+{% block page_title %}Create Indirect Requisition{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'warehouse:indirect_requisition_list' %}" class="inline-flex items-center text-slate-500 hover:text-purple-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Kembali ke List
+        </a>
+    </div>
+
+    <form method="POST" id="indirectReqForm" class="space-y-8">
+        {% csrf_token %}
+        
+        <!-- Header Information -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Informasi Requisition</h3>
+                    <p class="text-sm text-slate-500">Detail permintaan material indirect</p>
+                </div>
+                <div class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-purple-600 shadow-sm">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Requisition Number <span class="text-rose-500">*</span></label>
+                        <input type="text" name="req_number" value="{{ suggested_req_number }}" required
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 bg-slate-50 font-mono font-bold focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition uppercase placeholder-slate-400">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tanggal Requisition <span class="text-rose-500">*</span></label>
+                        <input type="date" name="issue_date" value="{% now 'Y-m-d' %}" required
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tipe Kategori <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <select name="category_type" id="categoryType" required
+                                    class="w-full pl-4 pr-10 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition appearance-none cursor-pointer bg-white">
+                                <option value="">-- Pilih Tipe Kategori --</option>
+                                {% for value, label in category_choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Bulan Periode <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <select name="period_month" required class="w-full pl-4 pr-10 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition appearance-none cursor-pointer bg-white">
+                                <option value="1" {% if current_month == 1 %}selected{% endif %}>Januari</option>
+                                <option value="2" {% if current_month == 2 %}selected{% endif %}>Februari</option>
+                                <option value="3" {% if current_month == 3 %}selected{% endif %}>Maret</option>
+                                <option value="4" {% if current_month == 4 %}selected{% endif %}>April</option>
+                                <option value="5" {% if current_month == 5 %}selected{% endif %}>Mei</option>
+                                <option value="6" {% if current_month == 6 %}selected{% endif %}>Juni</option>
+                                <option value="7" {% if current_month == 7 %}selected{% endif %}>Juli</option>
+                                <option value="8" {% if current_month == 8 %}selected{% endif %}>Agustus</option>
+                                <option value="9" {% if current_month == 9 %}selected{% endif %}>September</option>
+                                <option value="10" {% if current_month == 10 %}selected{% endif %}>Oktober</option>
+                                <option value="11" {% if current_month == 11 %}selected{% endif %}>November</option>
+                                <option value="12" {% if current_month == 12 %}selected{% endif %}>Desember</option>
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tahun Periode <span class="text-rose-500">*</span></label>
+                        <input type="number" name="period_year" value="{{ current_year }}" required min="2020" max="2100"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Departemen / Cost Center</label>
+                        <input type="text" name="department" placeholder="Contoh: Produksi, Maintenance..."
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tujuan Penggunaan <span class="text-rose-500">*</span></label>
+                        <input type="text" name="purpose" required placeholder="Contoh: Pembersihan lantai produksi"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Catatan</label>
+                    <textarea name="notes" rows="2" placeholder="Catatan tambahan..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white resize-none"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Section -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" id="itemsSection">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Item yang Diminta</h3>
+                        <p class="text-sm text-slate-500 mt-1">Pilih tipe kategori untuk menampilkan item</p>
+                    </div>
+                    <div id="itemsCounter" class="hidden px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-sm font-bold">
+                        <i class="fas fa-box mr-1"></i>
+                        <span id="itemsCountText">0 items</span>
+                    </div>
+                </div>
+
+                <!-- Live Search Box (hidden by default) -->
+                <div id="searchBox" class="mt-4 hidden">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
+                        <input type="text" id="itemSearch" placeholder="Cari item berdasarkan nama atau SKU..."
+                               class="w-full pl-11 pr-4 py-3 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden text-center py-16">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-purple-50 rounded-full mb-4">
+                        <i class="fas fa-spinner fa-spin text-3xl text-purple-500"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-semibold">Loading items...</h3>
+                    <p class="text-sm text-slate-500 mt-1">Mohon tunggu sebentar</p>
+                </div>
+
+                <!-- No Category Selected State -->
+                <div id="noCategoryState" class="text-center py-16">
+                    <div class="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-amber-100">
+                        <i class="fas fa-hand-pointer text-3xl text-amber-400"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-semibold">Pilih Tipe Kategori</h3>
+                    <p class="text-sm text-slate-500 mt-1">Silakan pilih tipe kategori terlebih dahulu untuk menampilkan item</p>
+                </div>
+
+                <!-- No Items Found State -->
+                <div id="noItemsState" class="hidden text-center py-16">
+                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-slate-100">
+                        <i class="fas fa-box-open text-3xl text-slate-300"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-semibold">Tidak ada item ditemukan</h3>
+                    <p class="text-sm text-slate-500 mt-1">Tidak ada item dengan kategori yang dipilih atau sesuai pencarian Anda</p>
+                </div>
+
+                <!-- Items Table -->
+                <div id="itemsTable" class="hidden overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200">
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-5/12">Item</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase text-center w-32">Current Stock</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-40">Quantity Request</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-1/4">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody" class="divide-y divide-slate-100">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-4 pt-4 border-t border-slate-200">
+            <a href="{% url 'warehouse:indirect_requisition_list' %}" 
+               class="px-6 py-3 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 hover:text-slate-900 transition shadow-sm">
+                Batal
+            </a>
+            <button type="submit" id="submitBtn"
+                    class="px-8 py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 hover:shadow-lg hover:-translate-y-0.5 transition shadow-purple-200 flex items-center gap-2">
+                <i class="fas fa-save"></i>
+                Simpan Requisition
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Info Alert -->
+<div class="max-w-7xl mx-auto mt-6">
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0 text-amber-600">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-amber-900 mb-2">Tips Pengisian</h4>
+                <ul class="text-sm text-amber-800 space-y-1 list-disc list-inside">
+                    <li>Pilih <strong>Tipe Kategori</strong> untuk menampilkan item yang tersedia</li>
+                    <li>Gunakan <strong>Search Box</strong> untuk mencari item dengan cepat</li>
+                    <li><strong>Current Stock</strong> menampilkan stok tersedia saat ini</li>
+                    <li><strong>Periode</strong> digunakan untuk alokasi biaya overhead ke HPP produk</li>
+                    <li>Isi <strong>Quantity</strong> hanya untuk item yang benar-benar diperlukan</li>
+                    <li>Setelah disimpan, requisition harus di-approve oleh Supervisor sebelum bisa diproses</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// State management
+let currentItems = [];
+let filteredItems = [];
+
+// DOM Elements
+const categoryTypeSelect = document.getElementById('categoryType');
+const itemSearch = document.getElementById('itemSearch');
+const searchBox = document.getElementById('searchBox');
+const loadingState = document.getElementById('loadingState');
+const noCategoryState = document.getElementById('noCategoryState');
+const noItemsState = document.getElementById('noItemsState');
+const itemsTable = document.getElementById('itemsTable');
+const itemsTableBody = document.getElementById('itemsTableBody');
+const itemsCounter = document.getElementById('itemsCounter');
+const itemsCountText = document.getElementById('itemsCountText');
+const indirectReqForm = document.getElementById('indirectReqForm');
+
+// Event: Category Type Changed
+categoryTypeSelect.addEventListener('change', async function() {
+    const categoryType = this.value;
+    
+    if (!categoryType) {
+        resetToInitialState();
+        return;
+    }
+    
+    await loadItemsByCategory(categoryType);
+});
+
+// Event: Search Input
+itemSearch.addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase().trim();
+    filterItems(searchTerm);
+});
+
+// Function: Load Items by Category via AJAX
+async function loadItemsByCategory(categoryType) {
+    try {
+        // Show loading
+        showLoading();
+        
+        // Fetch items from API
+        const response = await fetch(`/warehouse/api/indirect-items/${categoryType}/`);
+        const data = await response.json();
+        
+        if (!data.success) {
+            throw new Error(data.error || 'Failed to load items');
+        }
+        
+        currentItems = data.items;
+        filteredItems = [...currentItems];
+        
+        if (currentItems.length === 0) {
+            showNoItems();
+        } else {
+            renderItems(filteredItems);
+            showItemsTable();
+        }
+        
+    } catch (error) {
+        console.error('Error loading items:', error);
+        alert('Gagal memuat item: ' + error.message);
+        resetToInitialState();
+    }
+}
+
+// Function: Filter Items by Search Term
+function filterItems(searchTerm) {
+    if (!searchTerm) {
+        filteredItems = [...currentItems];
+    } else {
+        filteredItems = currentItems.filter(item => {
+            return item.name.toLowerCase().includes(searchTerm) ||
+                   item.sku.toLowerCase().includes(searchTerm) ||
+                   item.category_name.toLowerCase().includes(searchTerm);
+        });
+    }
+    
+    if (filteredItems.length === 0) {
+        showNoItems();
+    } else {
+        renderItems(filteredItems);
+        showItemsTable();
+    }
+}
+
+// Function: Render Items to Table
+function renderItems(items) {
+    itemsTableBody.innerHTML = '';
+    
+    items.forEach(item => {
+        const row = createItemRow(item);
+        itemsTableBody.appendChild(row);
+    });
+    
+    // Update counter
+    updateItemsCounter(items.length);
+}
+
+// Function: Create Item Row
+function createItemRow(item) {
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-50 transition item-row';
+    tr.dataset.sku = item.sku;
+    
+    // Stock status
+    const stockStatus = getStockStatus(item);
+    
+    tr.innerHTML = `
+        <td class="py-3 px-4">
+            <div>
+                <p class="font-semibold text-slate-800 text-sm">${escapeHtml(item.name)}</p>
+                <p class="text-xs font-mono text-slate-500 bg-slate-100 inline-block px-1.5 py-0.5 rounded mt-1">${escapeHtml(item.sku)}</p>
+                <p class="text-xs text-blue-600 mt-1">${escapeHtml(item.category_name)}</p>
+            </div>
+        </td>
+        <td class="py-3 px-4 text-center">
+            <div class="flex flex-col items-center gap-1">
+                <span class="text-sm font-mono font-bold ${stockStatus.colorClass}">${item.current_stock.toFixed(2)}</span>
+                <span class="text-xs text-slate-500">${escapeHtml(item.uom_usage)}</span>
+                ${stockStatus.badge}
+            </div>
+        </td>
+        <td class="py-3 px-4">
+            <div class="flex items-center gap-2">
+                <input type="number" 
+                       name="quantity_${item.sku}" 
+                       step="0.01" 
+                       min="0"
+                       max="${item.current_stock}"
+                       placeholder="0.00"
+                       class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-slate-800 text-sm font-semibold text-right focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none quantity-input">
+                <span class="text-xs text-slate-500 font-medium whitespace-nowrap">${escapeHtml(item.uom_usage)}</span>
+            </div>
+        </td>
+        <td class="py-3 px-4">
+            <input type="text" 
+                   name="notes_${item.sku}" 
+                   placeholder="Optional..."
+                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none">
+        </td>
+    `;
+    
+    return tr;
+}
+
+// Function: Get Stock Status
+function getStockStatus(item) {
+    if (item.current_stock <= 0) {
+        return {
+            colorClass: 'text-rose-600',
+            badge: '<span class="text-xs px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full font-medium">Out of Stock</span>'
+        };
+    } else if (item.is_low_stock) {
+        return {
+            colorClass: 'text-amber-600',
+            badge: '<span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full font-medium">Low Stock</span>'
+        };
+    } else {
+        return {
+            colorClass: 'text-emerald-600',
+            badge: ''
+        };
+    }
+}
+
+// Function: Update Items Counter
+function updateItemsCounter(count) {
+    itemsCountText.textContent = `${count} item${count !== 1 ? 's' : ''}`;
+    itemsCounter.classList.remove('hidden');
+}
+
+// Function: Show Loading State
+function showLoading() {
+    hideAllStates();
+    loadingState.classList.remove('hidden');
+    searchBox.classList.add('hidden');
+}
+
+// Function: Show No Items State
+function showNoItems() {
+    hideAllStates();
+    noItemsState.classList.remove('hidden');
+    searchBox.classList.remove('hidden');
+}
+
+// Function: Show Items Table
+function showItemsTable() {
+    hideAllStates();
+    itemsTable.classList.remove('hidden');
+    searchBox.classList.remove('hidden');
+}
+
+// Function: Hide All States
+function hideAllStates() {
+    loadingState.classList.add('hidden');
+    noCategoryState.classList.add('hidden');
+    noItemsState.classList.add('hidden');
+    itemsTable.classList.add('hidden');
+}
+
+// Function: Reset to Initial State
+function resetToInitialState() {
+    currentItems = [];
+    filteredItems = [];
+    itemsTableBody.innerHTML = '';
+    itemSearch.value = '';
+    hideAllStates();
+    noCategoryState.classList.remove('hidden');
+    searchBox.classList.add('hidden');
+    itemsCounter.classList.add('hidden');
+}
+
+// Function: Escape HTML
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Form Submission Validation
+indirectReqForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Check if category type is selected
+    const categoryType = categoryTypeSelect.value;
+    if (!categoryType) {
+        alert('Harap pilih Tipe Kategori terlebih dahulu!');
+        categoryTypeSelect.focus();
+        return;
+    }
+    
+    // Check if at least one item has quantity
+    let hasItems = false;
+    const quantityInputs = document.querySelectorAll('.quantity-input');
+    
+    quantityInputs.forEach(input => {
+        const value = parseFloat(input.value);
+        if (value && value > 0) {
+            hasItems = true;
+        }
+    });
+    
+    if (!hasItems) {
+        alert('Mohon isi quantity untuk minimal satu item!');
+        return;
+    }
+    
+    // Validate quantities don't exceed stock
+    let hasOverstock = false;
+    quantityInputs.forEach(input => {
+        const value = parseFloat(input.value);
+        const max = parseFloat(input.getAttribute('max'));
+        
+        if (value && value > max) {
+            hasOverstock = true;
+            input.classList.add('border-rose-500');
+        } else {
+            input.classList.remove('border-rose-500');
+        }
+    });
+    
+    if (hasOverstock) {
+        alert('Beberapa item melebihi stok tersedia! Harap periksa kembali.');
+        return;
+    }
+    
+    // Submit form
+    this.submit();
+});
+
+// Auto-focus on search when category is selected and items are loaded
+categoryTypeSelect.addEventListener('change', function() {
+    if (this.value) {
+        setTimeout(() => {
+            if (currentItems.length > 0) {
+                itemSearch.focus();
+            }
+        }, 500);
+    }
+});
+</script>
+
+<style>
+/* Smooth transitions */
+.item-row {
+    transition: all 0.2s ease;
+}
+
+/* Quantity input focus effect */
+.quantity-input:focus {
+    transform: scale(1.02);
+}
+
+/* Loading spinner animation */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Custom scrollbar for table */
+#itemsTable::-webkit-scrollbar {
+    height: 8px;
+}
+
+#itemsTable::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+#itemsTable::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+#itemsTable::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+</style>
+
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}General Requisition{% endblock %}
+{% block page_title %}General Requisition{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-file-invoice"></i>
+                    </div>
+                    <span>General Requisition</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Permintaan pengadaan barang</p>
+            </div>
+            {% if can_create %}
+            <a href="{% url 'warehouse:general_requisition_create' %}" 
+               class="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl font-medium flex items-center space-x-2">
+                <i class="fas fa-plus"></i>
+                <span>Create New GR</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+            <div class="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                <div class="text-xs text-slate-500 font-medium mb-1">Total</div>
+                <div class="text-2xl font-bold text-slate-800">{{ stats.total }}</div>
+            </div>
+            <div class="bg-amber-50 rounded-lg p-4 border border-amber-200">
+                <div class="text-xs text-amber-600 font-medium mb-1">Draft</div>
+                <div class="text-2xl font-bold text-amber-700">{{ stats.draft }}</div>
+            </div>
+            <div class="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                <div class="text-xs text-yellow-600 font-medium mb-1">Pending</div>
+                <div class="text-2xl font-bold text-yellow-700">{{ stats.pending }}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-lg p-4 border border-emerald-200">
+                <div class="text-xs text-emerald-600 font-medium mb-1">Approved</div>
+                <div class="text-2xl font-bold text-emerald-700">{{ stats.approved }}</div>
+            </div>
+            <div class="bg-rose-50 rounded-lg p-4 border border-rose-200">
+                <div class="text-xs text-rose-600 font-medium mb-1">Declined</div>
+                <div class="text-2xl font-bold text-rose-700">{{ stats.declined }}</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="text" name="search" placeholder="Search GR Number, Creator..." 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                <option value="">All Status</option>
+                {% for value, label in STATUS_CHOICES %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="jenis" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                <option value="">All Types</option>
+                {% for value, label in JENIS_CHOICES %}
+                <option value="{{ value }}" {% if jenis_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>Filter</span>
+            </button>
+            
+            {% if search_query or status_filter or jenis_filter %}
+            <a href="{% url 'warehouse:general_requisition_list' %}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- GR List -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">GR Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Created By</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Created</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in grs %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ item.gr.gr_number }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm text-slate-600">{{ item.gr.get_jenis_permintaan_display }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.gr.created_by_fullname }}</div>
+                            <div class="text-xs text-slate-500">{{ item.gr.created_by_role }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-bold text-slate-700">{{ item.total_items }}</span>
+                            <span class="text-xs text-slate-500">items</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.gr.status == 'draft' %}
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">Draft</span>
+                            {% elif item.gr.status == 'pending_approval' %}
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold">Pending</span>
+                            {% elif item.gr.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">Approved</span>
+                            {% elif item.gr.status == 'declined' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">Declined</span>
+                            {% elif item.gr.status == 'completed' %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Completed</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-600">
+                            {{ item.gr.created_at|date:"d M Y H:i" }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'warehouse:general_requisition_detail' item.gr.gr_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium">
+                                <i class="fas fa-eye mr-1.5"></i>
+                                Detail
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                            <p class="text-sm">No General Requisitions found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

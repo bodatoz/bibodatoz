@@ -1,0 +1,224 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Job Requisition{% endblock %}
+{% block page_title %}Job Requisition{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <div class="bg-gradient-to-br from-slate-500 to-slate-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-clipboard-list text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Total</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.total }}</div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-file text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Draft</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.draft }}</div>
+        </div>
+
+        <div class="bg-gradient-to-br from-yellow-500 to-amber-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-user-check text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Pending SPV</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.pending_supervisor }}</div>
+        </div>
+
+        <div class="bg-gradient-to-br from-orange-500 to-red-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-user-tie text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Pending MGR</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.pending_manager }}</div>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-check-double text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Approved</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.approved }}</div>
+        </div>
+
+        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-cog text-3xl opacity-80"></i>
+                <span class="text-xs font-medium opacity-80">Processing</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats.processing }}</div>
+        </div>
+    </div>
+
+    <!-- Header & Filters -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <span>Job Requisition</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Permintaan material untuk job produksi (2-Level Approval)</p>
+            </div>
+            
+            {% if can_create %}
+            <a href="{% url 'warehouse:job_requisition_create' %}" 
+               class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all shadow-lg font-medium flex items-center space-x-2">
+                <i class="fas fa-plus-circle"></i>
+                <span>Create Requisition</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="text" name="search" placeholder="Search REQ Number, Job Number..." 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm">
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm">
+                <option value="">All Status</option>
+                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+                <option value="pending_supervisor" {% if status_filter == 'pending_supervisor' %}selected{% endif %}>Pending Supervisor</option>
+                <option value="pending_manager" {% if status_filter == 'pending_manager' %}selected{% endif %}>Pending Manager</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved (Final)</option>
+                <option value="rejected_supervisor" {% if status_filter == 'rejected_supervisor' %}selected{% endif %}>Rejected by Supervisor</option>
+                <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected by Manager</option>
+                <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            </select>
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>Filter</span>
+            </button>
+            
+            {% if search_query or status_filter %}
+            <a href="{% url 'warehouse:job_requisition_list' %}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Requisition List -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">REQ Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Job Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Created By</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for req in requisitions %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ req.req_number }}</div>
+                            <div class="text-xs text-slate-500">{{ req.created_at|date:"d M Y H:i" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if req.job_number %}
+                            <div class="font-medium text-purple-600">{{ req.job_number.job_number }}</div>
+                            <div class="text-xs text-slate-500">{{ req.job_number.item_name|truncatewords:3 }}</div>
+                            {% elif req.manual_job_number %}
+                            <div class="font-medium text-amber-600">{{ req.manual_job_number }}</div>
+                            <div class="text-xs text-amber-500">Manual Entry</div>
+                            {% else %}
+                            <span class="text-xs text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ req.created_by_fullname }}</div>
+                            <div class="text-xs text-slate-500">{{ req.created_by_role }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-700">{{ req.items.count }}</span>
+                            <span class="text-xs text-slate-500">items</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if req.status == 'draft' %}
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">Draft</span>
+                            {% elif req.status == 'pending_supervisor' %}
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-bold flex items-center justify-center gap-1">
+                                <i class="fas fa-user-check text-xs"></i> Pending SPV
+                            </span>
+                            {% elif req.status == 'pending_manager' %}
+                            <span class="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-bold flex items-center justify-center gap-1">
+                                <i class="fas fa-user-tie text-xs"></i> Pending MGR
+                            </span>
+                            {% elif req.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold flex items-center justify-center gap-1">
+                                <i class="fas fa-check-double text-xs"></i> Approved
+                            </span>
+                            {% elif req.status == 'rejected_supervisor' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">Rejected (SPV)</span>
+                            {% elif req.status == 'rejected' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">Rejected (MGR)</span>
+                            {% elif req.status == 'processing' %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Processing</span>
+                            {% elif req.status == 'completed' %}
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">Completed</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="{% url 'warehouse:job_requisition_detail' req.req_number %}" 
+                                   class="inline-flex items-center px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium">
+                                    <i class="fas fa-eye mr-1.5"></i>
+                                    View
+                                </a>
+                                
+                                {% if req.status == 'draft' and can_create %}
+                                <form method="post" action="{% url 'warehouse:job_requisition_submit' req.req_number %}" 
+                                      onsubmit="return confirm('Submit requisition ini untuk approval?')">
+                                    {% csrf_token %}
+                                    <button type="submit" 
+                                            class="inline-flex items-center px-3 py-1.5 bg-yellow-50 text-yellow-600 rounded-lg hover:bg-yellow-100 transition-colors text-sm font-medium">
+                                        <i class="fas fa-paper-plane mr-1.5"></i>
+                                        Submit
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-slate-500">
+                            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                            <p class="text-sm">No job requisitions found</p>
+                            {% if can_create %}
+                            <a href="{% url 'warehouse:job_requisition_create' %}" 
+                               class="inline-block mt-3 text-purple-600 hover:text-purple-800 font-medium text-sm">
+                                Create your first requisition →
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

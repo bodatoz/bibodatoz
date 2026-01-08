@@ -1,0 +1,345 @@
+<!-- templates/operators/profile_edit.html -->
+{% extends 'operators/base.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Edit Profile" %} - ManuTrack{% endblock %}
+{% block page_title %}{% trans "Edit Profile" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" x-data="{ activeTab: 'profile' }">
+    
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="{% url 'operators:profile_view' %}" 
+           class="inline-flex items-center gap-2 text-slate-600 hover:text-emerald-600 transition-colors text-sm font-medium">
+            <i class="fas fa-arrow-left"></i>
+            {% trans "Back to Profile" %}
+        </a>
+    </div>
+    
+    <!-- Tab Navigation -->
+    <div class="bg-white rounded-t-2xl shadow-sm border border-slate-200 border-b-0">
+        <div class="flex border-b border-slate-200">
+            <button @click="activeTab = 'profile'" 
+                    :class="activeTab === 'profile' ? 'border-emerald-500 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    class="flex-1 px-6 py-4 text-sm font-semibold border-b-2 transition-colors">
+                <i class="fas fa-user-edit mr-2"></i>
+                {% trans "Edit Profile" %}
+            </button>
+            
+            <button @click="activeTab = 'password'" 
+                    :class="activeTab === 'password' ? 'border-emerald-500 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                    class="flex-1 px-6 py-4 text-sm font-semibold border-b-2 transition-colors">
+                <i class="fas fa-key mr-2"></i>
+                {% trans "Change Password" %}
+            </button>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-b-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        
+        <!-- Edit Profile Tab -->
+        <div x-show="activeTab === 'profile'" 
+             x-transition:enter="transition ease-out duration-200" 
+             x-transition:enter-start="opacity-0 transform scale-95" 
+             x-transition:enter-end="opacity-100 transform scale-100">
+            
+            <form method="POST" enctype="multipart/form-data" id="profileForm">
+                {% csrf_token %}
+                
+                <!-- Cover Image Upload -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-slate-700 mb-3">{% trans "Cover Image" %}</label>
+                    
+                    <div class="relative h-48 bg-gradient-to-r from-emerald-500 to-teal-400 rounded-xl overflow-hidden group cursor-pointer"
+                         onclick="document.getElementById('cover-input').click()">
+                        
+                        {% if form.instance.cover_image %}
+                            <img src="{{ form.instance.cover_image.url }}" 
+                                 id="cover-preview"
+                                 alt="{% trans 'Cover' %}" 
+                                 class="w-full h-full object-cover"
+                                 loading="lazy">
+                        {% else %}
+                            <img id="cover-preview" 
+                                 alt="{% trans 'Cover Preview' %}" 
+                                 class="w-full h-full object-cover hidden">
+                        {% endif %}
+                        
+                        <div class="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <div class="text-center text-white">
+                                <i class="fas fa-camera text-3xl mb-2"></i>
+                                <p class="text-sm font-semibold">{% trans "Click to change cover image" %}</p>
+                                <p class="text-xs opacity-75">{% trans "Max 3MB • 1200x400px recommended" %}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {{ form.cover_image }}
+                </div>
+                
+                <!-- Avatar Upload -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-slate-700 mb-3">{% trans "Profile Picture" %}</label>
+                    
+                    <div class="flex items-center gap-6">
+                        <div class="relative group cursor-pointer" onclick="document.getElementById('avatar-input').click()">
+                            {% if form.instance.avatar %}
+                                <img src="{{ form.instance.avatar.url }}" 
+                                     id="avatar-preview"
+                                     alt="{% trans 'Avatar' %}" 
+                                     class="w-24 h-24 rounded-2xl object-cover border-2 border-slate-200"
+                                     loading="lazy">
+                            {% else %}
+                                <div id="avatar-preview-placeholder" class="w-24 h-24 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-3xl font-bold border-2 border-slate-200">
+                                    {{ form.instance.full_name|slice:":1"|upper }}
+                                </div>
+                                <img id="avatar-preview" 
+                                     alt="{% trans 'Avatar Preview' %}" 
+                                     class="w-24 h-24 rounded-2xl object-cover border-2 border-slate-200 hidden">
+                            {% endif %}
+                            
+                            <div class="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-camera text-white text-xl"></i>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-sm font-semibold text-slate-700 mb-1">{% trans "Upload new picture" %}</p>
+                            <p class="text-xs text-slate-400">{% trans "Max 2MB • JPG, PNG" %}</p>
+                        </div>
+                    </div>
+                    
+                    {{ form.avatar }}
+                </div>
+                
+                <!-- Personal Information -->
+                <div class="space-y-5">
+                    <h3 class="text-lg font-bold text-slate-800 border-b border-slate-200 pb-3">{% trans "Personal Information" %}</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Gender" %}</label>
+                            {{ form.gender }}
+                            {% if form.gender.errors %}
+                                <p class="text-xs text-rose-600 mt-1">{{ form.gender.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Email" %}</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <p class="text-xs text-rose-600 mt-1">{{ form.email.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Phone" %}</label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                                <p class="text-xs text-rose-600 mt-1">{{ form.phone.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Bio" %}</label>
+                        {{ form.bio }}
+                        {% if form.bio.errors %}
+                            <p class="text-xs text-rose-600 mt-1">{{ form.bio.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Location -->
+                <div class="space-y-5 mt-8">
+                    <h3 class="text-lg font-bold text-slate-800 border-b border-slate-200 pb-3">{% trans "Location" %}</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Address" %}</label>
+                        {{ form.address }}
+                        {% if form.address.errors %}
+                            <p class="text-xs text-rose-600 mt-1">{{ form.address.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "City" %}</label>
+                            {{ form.city }}
+                            {% if form.city.errors %}
+                                <p class="text-xs text-rose-600 mt-1">{{ form.city.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Country" %}</label>
+                            {{ form.country }}
+                            {% if form.country.errors %}
+                                <p class="text-xs text-rose-600 mt-1">{{ form.country.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Skills -->
+                <div class="space-y-5 mt-8">
+                    <h3 class="text-lg font-bold text-slate-800 border-b border-slate-200 pb-3">{% trans "Skills & Expertise" %}</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Skills" %}</label>
+                        {{ form.skills_text }}
+                        {% if form.skills_text.errors %}
+                            <p class="text-xs text-rose-600 mt-1">{{ form.skills_text.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Submit Button -->
+                <div class="flex gap-3 mt-8 pt-6 border-t border-slate-200">
+                    <a href="{% url 'operators:profile_view' %}" 
+                       class="flex-1 sm:flex-none px-6 py-3 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors font-semibold text-center">
+                        {% trans "Cancel" %}
+                    </a>
+                    <button type="submit" 
+                            class="flex-1 sm:flex-none px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-semibold">
+                        <i class="fas fa-save mr-2"></i>{% trans "Save Changes" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Change Password Tab -->
+        <div x-show="activeTab === 'password'" 
+             x-transition:enter="transition ease-out duration-200" 
+             x-transition:enter-start="opacity-0 transform scale-95" 
+             x-transition:enter-end="opacity-100 transform scale-100">
+            
+            <form method="POST" action="{% url 'operators:change_password' %}" id="passwordForm">
+                {% csrf_token %}
+                
+                <div class="max-w-md mx-auto space-y-5">
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                        <div class="flex gap-3">
+                            <i class="fas fa-info-circle text-blue-500 mt-0.5"></i>
+                            <div class="text-sm text-blue-700">
+                                <p class="font-semibold mb-1">{% trans "Password Requirements:" %}</p>
+                                <ul class="list-disc list-inside space-y-0.5 text-blue-600">
+                                    <li>{% trans "Minimum 5 characters" %}</li>
+                                    <li>{% trans "Enter your current password first" %}</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Current Password" %} *</label>
+                        <div class="relative">
+                            <input type="password" name="old_password" id="old_password" required minlength="5"
+                                   class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all pr-12"
+                                   placeholder="{% trans 'Enter your current password' %}">
+                            <button type="button" onclick="togglePassword('old_password')" 
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "New Password" %} *</label>
+                        <div class="relative">
+                            <input type="password" name="new_password" id="new_password" required minlength="5"
+                                   class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all pr-12"
+                                   placeholder="{% trans 'Enter new password (min. 5 characters)' %}">
+                            <button type="button" onclick="togglePassword('new_password')" 
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">{% trans "Confirm New Password" %} *</label>
+                        <div class="relative">
+                            <input type="password" name="confirm_password" id="confirm_password" required minlength="5"
+                                   class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all pr-12"
+                                   placeholder="{% trans 'Confirm new password' %}">
+                            <button type="button" onclick="togglePassword('confirm_password')" 
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-semibold">
+                        <i class="fas fa-key mr-2"></i>{% trans "Change Password" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image Preview for Avatar
+    document.getElementById('avatar-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('avatar-preview');
+                const placeholder = document.getElementById('avatar-preview-placeholder');
+                
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                
+                if (placeholder) {
+                    placeholder.classList.add('hidden');
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Image Preview for Cover
+    document.getElementById('cover-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('cover-preview');
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Toggle Password Visibility
+    function togglePassword(fieldId) {
+        const field = document.getElementById(fieldId);
+        const icon = field.nextElementSibling.querySelector('i');
+        
+        if (field.type === 'password') {
+            field.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            field.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    }
+</script>
+{% endblock %}

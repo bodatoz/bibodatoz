@@ -1,0 +1,398 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Warehouse Admin Panel{% endblock %}</title>
+    <!-- jQuery (REQUIRED for Select2) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+     <!-- SignaturePad.js -->
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+    <!-- PRINT CSS -->
+    <link rel="stylesheet" href="{% static 'css/print.css' %}">
+    
+    <!-- IMPORTANT: Block untuk custom CSS dari child templates -->
+    {% block extra_css %}{% endblock %}
+    
+    <style>
+        [x-cloak] { 
+            display: none !important; 
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        :root {
+            --primary: #7c3aed;
+            --primary-soft: #f5f3ff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --bg-body: #f8fafc;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.03) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.03) 0px, transparent 50%);
+            color: var(--text-muted);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #sidebar {
+            background: #ffffff;
+            border-right: 1px solid var(--border-color);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease;
+            z-index: 50;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+        }
+
+        .nav-link {
+            position: relative;
+            transition: all 0.2s ease;
+            color: #475569;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: #f8fafc;
+            color: #1e293b;
+            transform: translateX(4px);
+        }
+
+        .nav-link i {
+            transition: transform 0.2s;
+        }
+
+        .nav-link:hover i {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+
+        .active-nav {
+            background: #f3e8ff !important;
+            color: #6b21a8 !important;
+            border-left: 3px solid #9333ea;
+            font-weight: 600;
+        }
+
+        .active-nav i {
+            color: #9333ea !important;
+        }
+
+        .nav-section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            padding-left: 1.25rem;
+        }
+
+        .custom-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+
+        .main-content {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+
+        @media (min-width: 1024px) {
+            body.sidebar-hidden #sidebar { transform: translateX(-100%); }
+            body.sidebar-hidden .main-content { margin-left: 0 !important; }
+            body:not(.sidebar-hidden) .main-content { margin-left: 17rem; }
+        }
+
+        @media (max-width: 1023px) {
+            #sidebar { transform: translateX(-100%); width: 17rem; }
+            #sidebar.sidebar-open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+
+        .tooltip-trigger:hover .tooltip-content {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .tooltip-content {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-purple-100 selection:text-purple-900">
+
+    <div id="notification-container" class="fixed top-4 right-4 z-[60] space-y-3 max-w-sm">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-lg flex items-start space-x-3 animate-fade-in-right ring-1 ring-black/5">
+                <div class="flex-shrink-0 pt-0.5">
+                    {% if message.tags == 'success' %}<i class="fas fa-check-circle text-emerald-500 text-lg"></i>
+                    {% elif message.tags == 'error' %}<i class="fas fa-times-circle text-rose-500 text-lg"></i>
+                    {% elif message.tags == 'warning' %}<i class="fas fa-exclamation-triangle text-amber-500 text-lg"></i>
+                    {% else %}<i class="fas fa-info-circle text-blue-500 text-lg"></i>{% endif %}
+                </div>
+                <div class="flex-1 text-sm text-slate-700 font-medium">{{ message }}</div>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-[17rem] flex flex-col bg-white z-50 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-transform duration-300">
+        <div class="h-16 flex items-center px-6 border-b border-slate-100 flex-shrink-0 bg-white/50 backdrop-blur">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
+                    <i class="fas fa-cube text-sm"></i>
+                </div>
+                <span class="text-lg font-extrabold text-slate-800 tracking-tight">ManuTrack <span class="text-purple-600">Ware.H</span></span>
+            </div>
+        </div>
+
+        <div class="px-4 py-4 border-b border-slate-100 flex-shrink-0">
+            <div class="bg-slate-50/80 rounded-xl p-3 flex items-center space-x-3 border border-slate-200/50">
+                <div class="relative">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" class="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm">
+                    {% else %}
+                        <div class="w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 flex items-center justify-center text-xs text-slate-600 font-bold shadow-sm">
+                            {{ request.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-sm font-bold text-slate-800 truncate">{{ request.user.full_name }}</p>
+                    <p class="text-xs text-slate-500 truncate font-medium">{{ request.user.role }}</p>  
+                </div>
+            </div>
+        </div>
+
+        <nav id="sidebar-scroll-area" class="flex-1 overflow-y-auto custom-scroll py-3 px-3 space-y-1">
+            {% with url_name=request.resolver_match.url_name %}
+            
+            <a href="{% url 'warehouse:dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-pie w-6 text-center mr-2.5 text-indigo-500"></i>
+                Dashboard
+            </a>
+
+            <div class="nav-section-title">Master Data</div>
+            <a href="{% url 'warehouse:categories_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'categories_list' %}active-nav{% endif %}">
+                <i class="fas fa-layer-group w-6 text-center mr-2.5 text-cyan-500"></i> Categories
+            </a>
+            <a href="{% url 'warehouse:items_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'items_list' or url_name == 'item_create' or url_name == 'item_edit' %}active-nav{% endif %}">
+                <i class="fas fa-boxes-stacked w-6 text-center mr-2.5 text-blue-500"></i> Items
+            </a>
+            <a href="{% url 'warehouse:suppliers_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'suppliers_list' %}active-nav{% endif %}">
+                <i class="fas fa-handshake w-6 text-center mr-2.5 text-sky-500"></i> Suppliers
+            </a>
+            <a href="{% url 'warehouse:locations_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'locations_list' %}active-nav{% endif %}">
+                <i class="fas fa-map-location-dot w-6 text-center mr-2.5 text-teal-500"></i> Locations
+            </a>
+
+            <div class="nav-section-title">Procurement</div>
+            <a href="{% url 'warehouse:general_requisition_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'general_requisition' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-file-invoice w-6 text-center mr-2.5 text-blue-500"></i> General Requisition
+            </a>
+            <a href="{% url 'warehouse:purchase_order_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'purchase_order' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-shopping-cart w-6 text-center mr-2.5 text-green-500"></i> Purchase Orders
+            </a>
+            <a href="{% url 'warehouse:incoming_goods_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'incoming_goods' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-truck-loading w-6 text-center mr-2.5 text-emerald-500"></i> Incoming Goods
+            </a>
+            <a href="{% url 'warehouse:grn_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'grn_list' or url_name == 'grn_create' or url_name == 'grn_detail' %}active-nav{% endif %}">
+                <i class="fas fa-dolly w-6 text-center mr-2.5 text-emerald-500"></i> Goods Receive Notes
+            </a>
+
+            <div class="nav-section-title">Production Trade-Off</div>
+            <a href="{% url 'warehouse:job_requisition_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'job_requisition' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-clipboard-list w-6 text-center mr-2.5 text-purple-500"></i> Job Requisition
+            </a>
+            <a href="{% url 'warehouse:indirect_requisition_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'indirect_requisition_list' %}active-nav{% endif %}">
+                <i class="fas fa-tools w-6 text-center mr-2.5 text-slate-500"></i> Indirect Requisition
+            </a>
+            <a href="{% url 'warehouse:outgoing_goods_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'outgoing_goods' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-truck-ramp-box w-6 text-center mr-2.5 text-orange-500"></i> Outgoing Goods
+            </a>
+            <a href="{% url 'warehouse:production_return_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'production_return_list' %}active-nav{% endif %}">
+                <i class="fas fa-rotate-left w-6 text-center mr-2.5 text-rose-500"></i> Production Returns
+            </a>
+            <a href="{% url 'warehouse:job_material_movement_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'job_material_movement_list' %}active-nav{% endif %}">
+                <i class="fas fa-file-invoice-dollar w-6 text-center mr-2.5 text-violet-500"></i> Job Material Movement
+            </a>
+
+            <div class="nav-section-title text-orange-400">System Reports</div>
+            <a href="{% url 'warehouse:warehouse_reports_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'warehouse_reports_dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-line w-6 text-center mr-2.5 text-fuchsia-500"></i> Stock Reports
+            </a>
+            {% if request.user.is_superuser or request.user.role == 'superadmin' %}
+            <div class="nav-section-title text-rose-400">System SuperAdmin</div>
+            <a href="{% url 'warehouse:stock_adjustment_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'stock_adjustment_list' %}active-nav{% endif %}">
+                <i class="fas fa-sliders w-6 text-center mr-2.5 text-rose-500"></i> Adjustments
+            </a>
+            {% endif %}
+
+            <div class="h-16"></div>
+            {% endwith %}
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+            <a href="{% url 'accounts:logout' %}" class="flex items-center justify-center space-x-2 w-full py-2.5 px-4 rounded-lg border border-slate-200 text-slate-500 hover:bg-white hover:border-rose-200 hover:text-rose-500 hover:shadow-md transition-all text-sm font-bold group">
+                <i class="fas fa-power-off group-hover:scale-110 transition-transform"></i>
+                <span>Sign Out</span>
+            </a>
+        </div>
+    </aside>
+
+    <div id="overlay" class="fixed inset-0 bg-slate-900/20 backdrop-blur-[2px] z-40 lg:hidden opacity-0 pointer-events-none transition-opacity duration-300" onclick="toggleSidebar()"></div>
+
+    <div class="main-content flex flex-col min-h-screen">
+        
+        <header class="h-16 sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200/80 flex items-center justify-between px-4 lg:px-8 shadow-sm">
+            <div class="flex items-center space-x-4">
+                <div class="relative tooltip-trigger">
+                    <button onclick="toggleSidebarDesktop()" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-purple-600 hover:border-purple-200 hover:bg-purple-50 transition-all shadow-sm">
+                        <i class="fas fa-outdent"></i>
+                    </button>
+                    
+                    <button onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-purple-600 p-2">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+
+                    <div class="hidden lg:block absolute left-0 top-full mt-2 w-32 p-2 bg-slate-800 text-white text-xs text-center rounded shadow-xl z-50 tooltip-content">
+                        Show/Hide Menu
+                    </div>
+                </div>
+
+                <div class="pl-1">
+                    <h1 class="text-lg font-bold text-slate-800 leading-tight">{% block page_title %}Dashboard{% endblock %}</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block font-medium">{% now "l, d F Y" %}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none group">
+                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden group-hover:border-purple-300 transition-colors">
+                            {% if request.user.avatar %}
+                            <img src="{{ request.user.avatar.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <span class="text-xs font-bold text-slate-600 group-hover:text-purple-600">{{ request.user.full_name|slice:":1"|upper }}</span>
+                            {% endif %}
+                        </div>
+                        <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-purple-500 transition-colors"></i>
+                    </button>
+
+                    <div x-show="open" @click.away="open = false" 
+                        class="absolute right-0 mt-3 w-56 bg-white border border-slate-100 rounded-xl shadow-xl py-2 z-50 ring-1 ring-black/5"
+                        style="display: none;">
+                        <div class="px-4 py-3 border-b border-slate-50 mb-1 bg-slate-50/50">
+                            <p class="text-sm font-bold text-slate-800">{{ request.user.full_name }}</p>
+                            <p class="text-xs text-slate-500">{{ request.user.username }}</p>
+                        </div>
+                        <a href="{% url 'warehouse:profile_view' %}" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-purple-600 transition-colors">
+                            <i class="fas fa-user-cog w-5 opacity-70"></i> Profile
+                        </a>
+                        <div class="border-t border-slate-50 mt-1 pt-1">
+                            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"><i class="fas fa-sign-out-alt w-5 opacity-70"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 flex-1">
+            {% block content %}{% endblock %}
+        </main>
+        
+        <footer class="p-6 text-center text-xs font-medium text-slate-400">
+            &copy; {% now "Y" %} Warehouse System. All rights reserved.
+        </footer>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const sidebarNav = document.getElementById('sidebar-scroll-area');
+            const STORAGE_KEY = 'sidebar_scroll_pos_light';
+
+            const savedPos = localStorage.getItem(STORAGE_KEY);
+            if (savedPos) {
+                sidebarNav.scrollTop = savedPos;
+            } else {
+                const activeItem = document.querySelector('.active-nav');
+                if (activeItem) activeItem.scrollIntoView({ block: 'center' });
+            }
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    localStorage.setItem(STORAGE_KEY, sidebarNav.scrollTop);
+                });
+            });
+        });
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('sidebar-open');
+            
+            if (sidebar.classList.contains('sidebar-open')) {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function toggleSidebarDesktop() {
+            document.body.classList.toggle('sidebar-hidden');
+            
+            const btn = document.querySelector('button[onclick="toggleSidebarDesktop()"] i');
+            if (document.body.classList.contains('sidebar-hidden')) {
+                btn.classList.remove('fa-outdent');
+                btn.classList.add('fa-indent');
+            } else {
+                btn.classList.remove('fa-indent');
+                btn.classList.add('fa-outdent');
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('sidebar-open');
+                document.getElementById('overlay').classList.add('opacity-0', 'pointer-events-none');
+                document.body.classList.remove('sidebar-hidden');
+            }
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button.html' %}
+    {% include 'chat/chat_panel.html' %}
+</body>
+</html>

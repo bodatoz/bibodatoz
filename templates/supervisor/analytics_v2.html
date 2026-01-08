@@ -1,0 +1,2713 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Analytics Dashboard" %}{% endblock %}
+{% block page_title %}{% trans "Analytics Dashboard" %}{% endblock %}
+{% block breadcrumb %}{% trans "Advanced Analytics" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Enhanced Analytics Specific Styles */
+    .analytics-card {
+        background: rgba(24, 24, 27, 0.6);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .analytics-card:hover {
+        border-color: rgba(249, 115, 22, 0.3);
+        box-shadow: 0 8px 32px rgba(249, 115, 22, 0.1);
+        transform: translateY(-2px);
+    }
+
+    /* Tab Navigation Styles */
+    .tab-nav {
+        display: flex;
+        gap: 0.5rem;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+        margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+        padding: 1rem 2rem;
+        background: transparent;
+        border: none;
+        color: #71717a;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border-bottom: 3px solid transparent;
+        position: relative;
+        bottom: -2px;
+    }
+
+    .tab-btn:hover {
+        color: #fb923c;
+        background: rgba(249, 115, 22, 0.05);
+    }
+
+    .tab-btn.active {
+        color: #f97316;
+        border-bottom-color: #f97316;
+        background: rgba(249, 115, 22, 0.08);
+    }
+
+    .tab-content {
+        display: none;
+        animation: fadeIn 0.4s ease;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Chart Container */
+    .chart-wrapper {
+        position: relative;
+        height: 400px;
+        margin: 1rem 0;
+    }
+
+    .chart-wrapper-small {
+        position: relative;
+        height: 300px;
+        margin: 1rem 0;
+    }
+
+    .chart-wrapper-mini {
+        position: relative;
+        height: 250px;
+        margin: 1rem 0;
+    }
+
+    /* Stats Cards */
+    .stat-card {
+        background: rgba(24, 24, 27, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #f97316, #fb923c);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        border-color: rgba(249, 115, 22, 0.3);
+    }
+
+    .stat-card:hover::before {
+        opacity: 1;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #a1a1aa;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.875rem;
+        font-weight: 800;
+        color: #f4f4f5;
+        line-height: 1;
+    }
+
+    .stat-icon {
+        position: absolute;
+        right: 1.25rem;
+        top: 1.25rem;
+        font-size: 2rem;
+        opacity: 0.15;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: rgba(24, 24, 27, 0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 0;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #a1a1aa;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: rgba(9, 9, 11, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 0.5rem;
+        color: #f4f4f5;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #f97316;
+        box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+        background: rgba(9, 9, 11, 1);
+    }
+
+    /* Buttons */
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 0.5rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
+    }
+
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: #f4f4f5;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Data Table */
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .data-table thead {
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .data-table th {
+        padding: 1rem;
+        text-align: left;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #a1a1aa;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .data-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e4e4e7;
+        font-size: 0.9rem;
+    }
+
+    .data-table tbody tr {
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(249, 115, 22, 0.05);
+    }
+
+    /* Badges */
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-warning {
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-danger {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .badge-info {
+        background: rgba(59, 130, 246, 0.15);
+        color: #3b82f6;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .badge-orange {
+        background: rgba(249, 115, 22, 0.15);
+        color: #f97316;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+    }
+
+    /* Loading State */
+    .loading-state {
+        text-align: center;
+        padding: 3rem;
+        color: #71717a;
+    }
+
+    .loading-spinner {
+        font-size: 3rem;
+        animation: spin 1s linear infinite;
+        color: #f97316;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #71717a;
+    }
+
+    .empty-state-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.3;
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+    }
+
+    .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+    }
+
+    /* Job Details Accordion */
+    .job-details-panel {
+        background: rgba(9, 9, 11, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+
+    .job-item {
+        padding: 0.875rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s ease;
+    }
+
+    .job-item:last-child {
+        border-bottom: none;
+    }
+
+    .job-item:hover {
+        background: rgba(249, 115, 22, 0.05);
+        padding-left: 1.25rem;
+    }
+
+    /* Section Headers */
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #f4f4f5;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .section-title i {
+        color: #f97316;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .grid-4 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .grid-3, .grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .grid-4 {
+            grid-template-columns: 1fr;
+        }
+        .tab-nav {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab-btn {
+            white-space: nowrap;
+        }
+    }
+
+    /* Chart Legend Custom */
+    .chart-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: #a1a1aa;
+    }
+
+    .legend-color {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0.25rem;
+    }
+    /* ========== NEW STYLES FOR OVERVIEW TAB ========== */
+    
+    /* Summary Cards Grid */
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .summary-card {
+        background: linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(234, 88, 12, 0.05) 100%);
+        border: 1px solid rgba(249, 115, 22, 0.2);
+        border-radius: 1rem;
+        padding: 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .summary-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #f97316, #fb923c);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .summary-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(249, 115, 22, 0.4);
+        box-shadow: 0 8px 24px rgba(249, 115, 22, 0.2);
+    }
+    
+    .summary-card:hover::before {
+        opacity: 1;
+    }
+    
+    .summary-card-icon {
+        width: 3rem;
+        height: 3rem;
+        border-radius: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .summary-card-label {
+        font-size: 0.75rem;
+        color: #a1a1aa;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+    }
+    
+    .summary-card-value {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: #f4f4f5;
+        line-height: 1;
+        margin-bottom: 0.25rem;
+    }
+    
+    .summary-card-subtitle {
+        font-size: 0.75rem;
+        color: #71717a;
+    }
+    
+    /* Status Breakdown Pills */
+    .status-pills {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+    
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid;
+    }
+    
+    .status-pill-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+    }
+    
+    /* Chart enhancements */
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .chart-title {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #f4f4f5;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .chart-title i {
+        color: #f97316;
+        font-size: 1rem;
+    }
+    
+    .chart-info {
+        display: flex;
+        gap: 1rem;
+        font-size: 0.75rem;
+        color: #71717a;
+    }
+    
+    .chart-info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+    
+    .chart-info-item strong {
+        color: #f4f4f5;
+    }
+    
+    /* Job Details Panel (enhanced) */
+    .job-details-panel {
+        background: rgba(9, 9, 11, 0.8);
+        border: 1px solid rgba(249, 115, 22, 0.2);
+        border-radius: 1rem;
+        padding: 1.25rem;
+        margin-top: 1.5rem;
+        animation: slideDown 0.3s ease;
+    }
+    
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .job-details-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .job-details-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #f97316;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .job-item {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s ease;
+        border-radius: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .job-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+    
+    .job-item:hover {
+        background: rgba(249, 115, 22, 0.08);
+        padding-left: 1.25rem;
+        border-color: rgba(249, 115, 22, 0.2);
+    }
+    
+    .job-item-main {
+        flex: 1;
+    }
+    
+    .job-item-title {
+        font-weight: 700;
+        color: #f4f4f5;
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .job-item-subtitle {
+        font-size: 0.75rem;
+        color: #a1a1aa;
+    }
+    
+    .job-item-meta {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 0.375rem;
+        font-size: 0.7rem;
+        color: #71717a;
+    }
+    
+    .job-item-side {
+        text-align: right;
+    }
+    
+    .job-item-value {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: #f97316;
+        margin-bottom: 0.125rem;
+    }
+    
+    .job-item-label {
+        font-size: 0.65rem;
+        color: #71717a;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 1280px) {
+        .summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .chart-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        
+        .job-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        
+        .job-item-side {
+            text-align: left;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Tab Navigation -->
+<div class="tab-nav">
+    <button class="tab-btn active" data-tab="overview">
+        <i class="fas fa-chart-line mr-2"></i>
+        {% trans "Overview" %}
+    </button>
+    <button class="tab-btn" data-tab="job-analysis">
+        <i class="fas fa-search mr-2"></i>
+        {% trans "Job Analysis" %}
+    </button>
+    <button class="tab-btn" data-tab="operator-performance">
+        <i class="fas fa-user-chart mr-2"></i>
+        {% trans "Operator Performance" %}
+    </button>
+</div>
+
+<!-- ==================== TAB 1: OVERVIEW (UPDATED) ==================== -->
+<div class="tab-content active" id="overview-tab">
+    
+    <!-- Year Filter -->
+    <div class="filter-section">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="form-group flex-1 min-w-[200px]">
+                <label class="form-label">
+                    <i class="fas fa-calendar mr-1"></i>
+                    {% trans "Select Year" %}
+                </label>
+                <select id="yearFilter" class="form-control">
+                    {% for year in available_years %}
+                    <option value="{{ year }}" {% if year == current_year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="loadOverviewData()">
+                <i class="fas fa-sync"></i>
+                {% trans "Refresh Data" %}
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid" id="summaryCards">
+        <!-- Will be populated by JavaScript -->
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Loading" %}...</div>
+            <div class="summary-card-value">-</div>
+        </div>
+    </div>
+
+    <!-- Monthly Production Trend (LINE CHART) -->
+    <div class="analytics-card mb-6">
+        <div class="chart-header">
+            <div class="chart-title">
+                <i class="fas fa-chart-line"></i>
+                {% trans "Monthly Production Entry Trend" %}
+            </div>
+            <div class="chart-info" id="chartInfo">
+                <div class="chart-info-item">
+                    <i class="fas fa-calendar text-orange-500"></i>
+                    <span id="yearDisplay">{{ current_year }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="monthlyProductionChart"></canvas>
+        </div>
+        <div id="monthlyJobDetails" style="display: none;"></div>
+    </div>
+
+    <!-- Grid: Machine Utilization + Budget -->
+    <div class="grid-2">
+        <!-- Machine Utilization -->
+        <div class="analytics-card">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <i class="fas fa-cogs"></i>
+                    {% trans "Machine Utilization" %}
+                </div>
+            </div>
+            <div class="chart-wrapper-small">
+                <canvas id="machineUtilizationChart"></canvas>
+            </div>
+            <div id="machineUtilSummary" class="chart-info" style="margin-top: 1rem; justify-content: center;">
+                <!-- Summary will be added here -->
+            </div>
+        </div>
+
+        <!-- Budget vs Actual -->
+        <div class="analytics-card">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <i class="fas fa-dollar-sign"></i>
+                    {% trans "Budget vs Actual" %}
+                </div>
+            </div>
+            <div class="chart-wrapper-small">
+                <canvas id="budgetSummaryChart"></canvas>
+            </div>
+            <div id="budgetSummary" class="chart-info" style="margin-top: 1rem; justify-content: center;">
+                <!-- Summary will be added here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== TAB 2: JOB ANALYSIS (UPDATED WITH AUTOCOMPLETE) ==================== -->
+<div class="tab-content" id="job-analysis-tab">
+    <!-- Search Filter with Autocomplete -->
+    <div class="filter-section">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="form-group flex-1" x-data="jobAutocomplete()">
+                <label class="form-label">
+                    <i class="fas fa-search mr-1"></i>
+                    {% trans "Job Number or Item Name" %}
+                </label>
+                
+                <!-- Search Input with Autocomplete -->
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="jobSearch" 
+                        class="form-control" 
+                        placeholder="Type to search job number or item name..."
+                        x-model="searchQuery"
+                        @input="handleSearch()"
+                        @focus="showSuggestions = true"
+                        @blur="setTimeout(() => showSuggestions = false, 250)"
+                        @keydown.enter="selectFirstSuggestion()"
+                        @keydown.escape="showSuggestions = false"
+                        @keydown.arrow-down.prevent="navigateSuggestions(1)"
+                        @keydown.arrow-up.prevent="navigateSuggestions(-1)"
+                        autocomplete="off"
+                    >
+                    
+                    <!-- Loading Spinner -->
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2" x-show="isSearching">
+                        <i class="fas fa-spinner fa-spin text-orange-400"></i>
+                    </div>
+                    
+                    <!-- Autocomplete Suggestions Dropdown -->
+                    <div 
+                        x-show="showSuggestions && suggestions.length > 0"
+                        x-transition
+                        class="absolute top-full left-0 right-0 mt-2 bg-dark-800 border border-white/10 rounded-xl shadow-2xl z-50 max-h-[400px] overflow-y-auto custom-scroll"
+                        style="backdrop-filter: blur(12px);"
+                    >
+                        <template x-for="(job, index) in suggestions" :key="job.job_number">
+                            <div 
+                                class="suggestion-item p-3 border-b border-white/5 hover:bg-orange-500/10 cursor-pointer transition-all"
+                                @mousedown.prevent="selectJob(job)"
+                                :class="{ 'bg-orange-500/5': index === selectedIndex }"
+                            >
+                                <div class="flex items-start justify-between gap-3">
+                                    <!-- Left: Job Info -->
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="font-mono font-bold text-white text-sm" x-text="job.job_number"></span>
+                                            <span 
+                                                class="badge text-xs"
+                                                :class="{
+                                                    'badge-success': job.status === 'FINISH',
+                                                    'badge-info': job.status === 'ONGOING',
+                                                    'badge-secondary': job.status === 'IDLE'
+                                                }"
+                                                x-text="job.status"
+                                            ></span>
+                                        </div>
+                                        <p class="text-sm text-gray-300 mb-1 truncate" x-text="job.item_name"></p>
+                                        <div class="flex items-center gap-3 text-xs text-gray-500">
+                                            <span>
+                                                <i class="fas fa-cube mr-1"></i>
+                                                <span x-text="job.product_name"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Right: Action Icon -->
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-arrow-right text-orange-400 text-sm"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    
+                    <!-- No Results Message -->
+                    <div 
+                        x-show="showSuggestions && searchQuery.length >= 2 && suggestions.length === 0 && !isSearching"
+                        x-transition
+                        class="absolute top-full left-0 right-0 mt-2 bg-dark-800 border border-white/10 rounded-xl shadow-2xl z-50 p-4 text-center"
+                    >
+                        <i class="fas fa-search text-gray-600 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-500">{% trans "No jobs found matching" %} "<span class="text-white font-bold" x-text="searchQuery"></span>"</p>
+                    </div>
+                </div>
+                
+                <!-- Helper Text -->
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-lightbulb mr-1 text-yellow-500"></i>
+                    {% trans "Type at least 2 characters to see suggestions • Use ↑↓ to navigate • Enter to select" %}
+                </p>
+            </div>
+            
+            <button class="btn btn-primary" onclick="manualSearchJob()">
+                <i class="fas fa-chart-bar"></i>
+                {% trans "Analyze" %}
+            </button>
+        </div>
+    </div>
+
+    <!-- Job Analysis Results -->
+    <div id="jobAnalysisResults" class="empty-state">
+        <i class="fas fa-search empty-state-icon"></i>
+        <h3 class="text-xl font-bold text-gray-400 mb-2">{% trans "Search for a Job" %}</h3>
+        <p class="text-gray-500">{% trans "Enter job number or item name to see comprehensive analysis" %}</p>
+    </div>
+</div>
+
+<!-- ==================== TAB 3: OPERATOR PERFORMANCE ==================== -->
+<div class="tab-content" id="operator-performance-tab">
+    <!-- Operator Filter -->
+    <div class="filter-section">
+        <div class="flex flex-wrap gap-4 items-end">
+            <div class="form-group flex-1 min-w-[200px]">
+                <label class="form-label">
+                    <i class="fas fa-user mr-1"></i> {% trans "Select Operator" %}
+                </label>
+                <select id="operatorSelect" class="form-control">
+                    <option value="">-- {% trans "Select Operator" %} --</option>
+                    {% for operator in operators %}
+                    <option value="{{ operator.id }}">{{ operator.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- NEW: Analyze By -->
+            <div class="form-group flex-1 min-w-[180px]">
+                <label class="form-label">
+                    <i class="fas fa-project-diagram mr-1"></i> {% trans "Analyze By" %}
+                </label>
+                <select id="analyzeBy" class="form-control">
+                    <option value="machine">{% trans "Machine" %}</option>
+                    <option value="non_operator">{% trans "Non-Operator Job Type" %}</option>
+                </select>
+            </div>
+            
+            <!-- NEW: Role As -->
+            <div class="form-group flex-1 min-w-[150px]">
+                <label class="form-label">
+                    <i class="fas fa-user-tag mr-1"></i> {% trans "Role As" %}
+                </label>
+                <select id="roleAs" class="form-control">
+                    <option value="head">{% trans "Head Operator" %}</option>
+                    <option value="assistant">{% trans "Assistant" %}</option>
+                </select>
+            </div>
+            
+            <div class="form-group flex-1 min-w-[150px]">
+                <label class="form-label">
+                    <i class="fas fa-calendar mr-1"></i> {% trans "Start Date" %}
+                </label>
+                <input type="date" id="operatorStartDate" class="form-control">
+            </div>
+            <div class="form-group flex-1 min-w-[150px]">
+                <label class="form-label">
+                    <i class="fas fa-calendar mr-1"></i> {% trans "End Date" %}
+                </label>
+                <input type="date" id="operatorEndDate" class="form-control">
+            </div>
+            <button class="btn btn-primary" onclick="loadOperatorPerformance()">
+                <i class="fas fa-chart-line"></i>
+                {% trans "Analyze" %}
+            </button>
+        </div>
+    </div>
+
+    <!-- Operator Performance Results -->
+    <div id="operatorPerformanceResults" class="empty-state">
+        <i class="fas fa-user-chart empty-state-icon"></i>
+        <h3 class="text-xl font-bold text-gray-400 mb-2">{% trans "Analyze Operator Performance" %}</h3>
+        <p class="text-gray-500">{% trans "Select operator and criteria to view detailed performance metrics" %}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ==================== GLOBAL VARIABLES ====================
+let monthlyProductionChart = null;
+let machineUtilizationChart = null;
+let budgetSummaryChart = null;
+let currentMonthData = null;
+let currentYearData = null;
+
+// Machine color mapping
+const machineColorMap = {};
+const machineColors = [
+    '#f97316', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444',
+    '#06b6d4', '#ec4899', '#f59e0b', '#14b8a6', '#a855f7'
+];
+
+// Initialize machine colors
+{% for machine in machines %}
+machineColorMap['{{ machine.machine_name }}'] = machineColors[{{ forloop.counter0 }} % 10];
+{% endfor %}
+
+// Chart.js default config
+Chart.defaults.color = '#a1a1aa';
+Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+// ==================== TAB SWITCHING ====================
+document.querySelectorAll('.tab-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        // Remove active from all
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        // Add active to clicked
+        this.classList.add('active');
+        const tabId = this.dataset.tab + '-tab';
+        document.getElementById(tabId).classList.add('active');
+        
+        // Load data if needed
+        if (this.dataset.tab === 'overview' && !window.overviewLoaded) {
+            loadOverviewData();
+            window.overviewLoaded = true;
+        }
+    });
+});
+
+// ==================== OVERVIEW TAB (UPDATED) ====================
+function loadOverviewData() {
+    const year = document.getElementById('yearFilter').value;
+    document.getElementById('yearDisplay').textContent = year;
+    
+    // Show loading state
+    showLoadingState();
+    
+    // Load all three charts
+    loadMonthlyProduction(year);
+    loadMachineUtilization(year);
+    loadBudgetSummary(year);
+}
+
+function showLoadingState() {
+    const summaryContainer = document.getElementById('summaryCards');
+    summaryContainer.innerHTML = `
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Loading" %}...</div>
+            <div class="summary-card-value">-</div>
+        </div>
+    `.repeat(4);
+}
+
+function loadMonthlyProduction(year) {
+    console.log('[Monthly Production] Loading data for year:', year);
+    
+    fetch(`/supervisor/api/overview/monthly-production/?year=${year}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                console.log('[Monthly Production] Data loaded successfully');
+                currentMonthData = result.data.job_details;
+                currentYearData = result.data.summary;
+                
+                renderSummaryCards(result.data.summary);
+                renderMonthlyProductionChart(result.data);
+            } else {
+                console.error('[Monthly Production] API error:', result.error);
+            }
+        })
+        .catch(error => {
+            console.error('[Monthly Production] Fetch error:', error);
+        });
+}
+
+function renderSummaryCards(summary) {
+    const container = document.getElementById('summaryCards');
+    
+    // Format numbers
+    const totalJobs = summary.total_jobs.toLocaleString();
+    const avgPerMonth = summary.avg_per_month.toFixed(1);
+    const totalOrders = summary.total_orders.toLocaleString();
+    const valueDisplay = summary.value_display;
+    
+    container.innerHTML = `
+        <!-- Total Jobs -->
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                <i class="fas fa-briefcase"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Total Jobs Entered" %}</div>
+            <div class="summary-card-value">${totalJobs}</div>
+            <div class="summary-card-subtitle">
+                <i class="fas fa-chart-line text-blue-400 mr-1"></i>
+                Peak: ${summary.max_month} (${summary.max_count} jobs)
+            </div>
+        </div>
+        
+        <!-- Avg Per Month -->
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Avg Jobs/Month" %}</div>
+            <div class="summary-card-value">${avgPerMonth}</div>
+            <div class="summary-card-subtitle">
+                <i class="fas fa-info-circle text-emerald-400 mr-1"></i>
+                ${(summary.total_jobs / 12 * 100).toFixed(0)}% of year capacity
+            </div>
+        </div>
+        
+        <!-- Total Orders -->
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                <i class="fas fa-box"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Total Orders" %}</div>
+            <div class="summary-card-value">${totalOrders}</div>
+            <div class="summary-card-subtitle">
+                <i class="fas fa-layer-group text-purple-400 mr-1"></i>
+                ${(summary.total_orders / summary.total_jobs).toFixed(0)} avg/job
+            </div>
+        </div>
+        
+        <!-- Production Value -->
+        <div class="summary-card">
+            <div class="summary-card-icon" style="background: rgba(249, 115, 22, 0.1); color: #f97316;">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="summary-card-label">{% trans "Production Value" %}</div>
+            <div class="summary-card-value text-orange-400">${valueDisplay}</div>
+            
+            <!-- Status Breakdown Pills -->
+            <div class="status-pills">
+                <div class="status-pill" style="background: rgba(234, 179, 8, 0.1); border-color: rgba(234, 179, 8, 0.3); color: #eab308;">
+                    <span class="status-pill-dot" style="background: #eab308;"></span>
+                    ${summary.status_breakdown.sent} Sent
+                </div>
+                <div class="status-pill" style="background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.3); color: #3b82f6;">
+                    <span class="status-pill-dot" style="background: #3b82f6;"></span>
+                    ${summary.status_breakdown.in_production} Active
+                </div>
+                <div class="status-pill" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #10b981;">
+                    <span class="status-pill-dot" style="background: #10b981;"></span>
+                    ${summary.status_breakdown.completed} Done
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderMonthlyProductionChart(data) {
+    const ctx = document.getElementById('monthlyProductionChart').getContext('2d');
+    
+    if (monthlyProductionChart) {
+        monthlyProductionChart.destroy();
+    }
+    
+    // Create gradient for line
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(249, 115, 22, 0.3)');
+    gradient.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+    
+    monthlyProductionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Jobs Entering Production',
+                data: data.job_counts,
+                borderColor: '#f97316',
+                backgroundColor: gradient,
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                pointBackgroundColor: '#f97316',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: '#f97316',
+                pointHoverBorderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            onClick: (event, elements) => {
+                if (elements.length > 0) {
+                    const index = elements[0].index;
+                    const month = index + 1;
+                    showMonthDetails(month);
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    titleColor: '#f97316',
+                    bodyColor: '#fff',
+                    padding: 16,
+                    cornerRadius: 8,
+                    displayColors: false,
+                    callbacks: {
+                        label: function(context) {
+                            const jobs = context.parsed.y;
+                            return [
+                                `Jobs Entered: ${jobs}`,
+                                `Click to see details`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        color: '#71717a',
+                        font: { size: 11 }
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Number of Jobs',
+                        color: '#a1a1aa',
+                        font: { size: 12, weight: '600' }
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: '#71717a',
+                        font: { size: 11 }
+                    },
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+}
+
+function showMonthDetails(month) {
+    const container = document.getElementById('monthlyJobDetails');
+    const jobs = currentMonthData[month];
+    
+    if (!jobs || jobs.length === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                        'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    let html = `
+        <div class="job-details-panel">
+            <div class="job-details-header">
+                <div class="job-details-title">
+                    <i class="fas fa-list-ul"></i>
+                    ${monthNames[month-1]} - ${jobs.length} Jobs Entered Production
+                </div>
+                <button onclick="document.getElementById('monthlyJobDetails').style.display='none'" 
+                        class="text-gray-500 hover:text-gray-300 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-2">
+    `;
+    
+    jobs.forEach(job => {
+        const statusColors = {
+            'SENT': 'yellow',
+            'IN PRODUCTION': 'blue',
+            'COMPLETED': 'emerald'
+        };
+        const color = statusColors[job.status] || 'gray';
+        
+        html += `
+            <div class="job-item">
+                <div class="job-item-main">
+                    <div class="job-item-title">
+                        <span>${job.job_number}</span>
+                        <span class="badge badge-${color}">${job.status}</span>
+                    </div>
+                    <div class="job-item-subtitle">${job.product_name}</div>
+                    <div class="job-item-meta">
+                        <span><i class="fas fa-tag mr-1"></i>${job.product_category}</span>
+                        <span><i class="fas fa-user mr-1"></i>${job.created_by}</span>
+                        <span><i class="fas fa-calendar mr-1"></i>${new Date(job.sent_at).toLocaleDateString()}</span>
+                    </div>
+                </div>
+                <div class="job-item-side">
+                    <div class="job-item-value">${job.total_order.toLocaleString()}</div>
+                    <div class="job-item-label">Orders</div>
+                    <div class="job-item-value text-sm text-gray-400 mt-1">
+                        Rp ${(job.harga_faktur * job.total_order).toLocaleString()}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div></div>';
+    container.innerHTML = html;
+    container.style.display = 'block';
+    
+    // Scroll to details
+    container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function loadMachineUtilization(year, month = null) {
+    let url = `/supervisor/api/overview/machine-utilization/?year=${year}`;
+    if (month) {
+        url += `&month=${month}`;
+    }
+    
+    console.log('[Machine Util] Loading:', url);
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                console.log('[Machine Util] Data loaded');
+                renderMachineUtilizationChart(result.data);
+                
+                // Show summary
+                const summaryEl = document.getElementById('machineUtilSummary');
+                summaryEl.innerHTML = `
+                    <div class="chart-info-item">
+                        <i class="fas fa-cogs text-orange-500"></i>
+                        <strong>${result.data.summary.total_machines}</strong> machines
+                    </div>
+                    <div class="chart-info-item">
+                        <i class="fas fa-clock text-blue-500"></i>
+                        <strong>${result.data.summary.total_hours}h</strong> total
+                    </div>
+                    <div class="chart-info-item">
+                        <i class="fas fa-briefcase text-emerald-500"></i>
+                        <strong>${result.data.summary.total_jobs}</strong> reports
+                    </div>
+                `;
+            }
+        })
+        .catch(error => console.error('[Machine Util] Error:', error));
+}
+
+function renderMachineUtilizationChart(data) {
+    const ctx = document.getElementById('machineUtilizationChart').getContext('2d');
+    
+    if (machineUtilizationChart) {
+        machineUtilizationChart.destroy();
+    }
+    
+    const colors = data.labels.map(label => machineColorMap[label] || '#71717a');
+    
+    machineUtilizationChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Operating Hours',
+                data: data.hours,
+                backgroundColor: colors.map(c => c + 'cc'),
+                borderColor: colors,
+                borderWidth: 2,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const hours = context.parsed.x;
+                            const jobs = data.job_counts[context.dataIndex];
+                            const rate = data.rates[context.dataIndex];
+                            return [
+                                `Hours: ${hours}`,
+                                `Reports: ${jobs}`,
+                                `Rate: Rp ${rate.toLocaleString()}/hr`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                y: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function loadBudgetSummary(year) {
+    console.log('[Budget Summary] Loading for year:', year);
+    
+    fetch(`/supervisor/api/overview/budget-summary/?year=${year}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                console.log('[Budget Summary] Data loaded');
+                renderBudgetSummaryChart(result.data);
+                
+                // Show summary
+                const summaryEl = document.getElementById('budgetSummary');
+                const summary = result.data.summary;
+                
+                summaryEl.innerHTML = `
+                    <div class="chart-info-item">
+                        <i class="fas fa-file-invoice text-blue-500"></i>
+                        <strong>${summary.budget_count}</strong> budgets
+                    </div>
+                    <div class="chart-info-item">
+                        <i class="fas fa-calculator text-emerald-500"></i>
+                        <strong>${summary.actual_count}</strong> actuals
+                    </div>
+                    <div class="chart-info-item">
+                        <i class="fas fa-chart-line text-${summary.status_color}-500"></i>
+                        <strong>${summary.variance_pct.toFixed(1)}%</strong> ${summary.status_label}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => console.error('[Budget Summary] Error:', error));
+}
+
+function renderBudgetSummaryChart(data) {
+    const ctx = document.getElementById('budgetSummaryChart').getContext('2d');
+    
+    if (budgetSummaryChart) {
+        budgetSummaryChart.destroy();
+    }
+    
+    budgetSummaryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.categories,
+            datasets: [
+                {
+                    label: 'Budget',
+                    data: data.budget,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                    borderRadius: 6
+                },
+                {
+                    label: 'Actual',
+                    data: data.actual,
+                    backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                    borderColor: '#10b981',
+                    borderWidth: 2,
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#a1a1aa',
+                        padding: 15,
+                        font: { size: 11, weight: '600' }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed.y;
+                            return context.dataset.label + ': Rp ' + value.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#71717a',
+                        font: { size: 10 },
+                        callback: function(value) {
+                            if (value >= 1000000) {
+                                return 'Rp ' + (value / 1000000).toFixed(1) + 'M';
+                            }
+                            return 'Rp ' + value.toLocaleString();
+                        }
+                    },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                x: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+// ==================== JOB ANALYSIS TAB ====================
+
+// Alpine.js Component for Job Autocomplete
+function jobAutocomplete() {
+    return {
+        searchQuery: '',
+        suggestions: [],
+        showSuggestions: false,
+        isSearching: false,
+        searchTimeout: null,
+        selectedIndex: 0,
+        
+        handleSearch() {
+            // Clear previous timeout
+            if (this.searchTimeout) {
+                clearTimeout(this.searchTimeout);
+            }
+            
+            // Reset selected index
+            this.selectedIndex = 0;
+            
+            // Don't search if query too short
+            if (this.searchQuery.length < 2) {
+                this.suggestions = [];
+                this.showSuggestions = false;
+                return;
+            }
+            
+            // Debounce search
+            this.searchTimeout = setTimeout(() => {
+                this.performSearch();
+            }, 300);
+        },
+        
+        performSearch() {
+            this.isSearching = true;
+            
+            // Use existing API: /supervisor/api/search-jobs/
+            fetch(`/supervisor/api/search-jobs/?q=${encodeURIComponent(this.searchQuery)}`)
+                .then(response => response.json())
+                .then(data => {
+                    this.isSearching = false;
+                    
+                    if (data.success) {
+                        this.suggestions = data.results;
+                        this.showSuggestions = true;
+                    } else {
+                        this.suggestions = [];
+                    }
+                })
+                .catch(error => {
+                    console.error('[Autocomplete] Error:', error);
+                    this.isSearching = false;
+                    this.suggestions = [];
+                });
+        },
+        
+        selectJob(job) {
+            // Set the search input to selected job number
+            this.searchQuery = job.job_number;
+            this.showSuggestions = false;
+            
+            // Trigger analysis
+            searchJob();
+        },
+        
+        selectFirstSuggestion() {
+            if (this.suggestions.length > 0) {
+                const selected = this.suggestions[this.selectedIndex];
+                this.selectJob(selected);
+            } else {
+                // If no suggestions, just search with current query
+                manualSearchJob();
+            }
+        },
+        
+        navigateSuggestions(direction) {
+            if (this.suggestions.length === 0) return;
+            
+            this.selectedIndex += direction;
+            
+            // Wrap around
+            if (this.selectedIndex < 0) {
+                this.selectedIndex = this.suggestions.length - 1;
+            } else if (this.selectedIndex >= this.suggestions.length) {
+                this.selectedIndex = 0;
+            }
+            
+            // Scroll selected item into view
+            this.$nextTick(() => {
+                const items = document.querySelectorAll('.suggestion-item');
+                if (items[this.selectedIndex]) {
+                    items[this.selectedIndex].scrollIntoView({
+                        block: 'nearest',
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        }
+    }
+}
+
+// Manual search function (called by button or Enter on empty suggestions)
+function manualSearchJob() {
+    const searchInput = document.getElementById('jobSearch');
+    const searchTerm = searchInput.value.trim();
+    
+    if (!searchTerm) {
+        alert('Please enter job number or item name');
+        return;
+    }
+    
+    // Call existing searchJob function
+    searchJob();
+}
+
+function searchJob() {
+    const searchTerm = document.getElementById('jobSearch').value.trim();
+    
+    if (!searchTerm) {
+        alert('Please enter job number or item name');
+        return;
+    }
+    
+    const resultsContainer = document.getElementById('jobAnalysisResults');
+    resultsContainer.innerHTML = `
+        <div class="loading-state">
+            <i class="fas fa-spinner loading-spinner"></i>
+            <p class="mt-4 text-lg">Analyzing job data...</p>
+        </div>
+    `;
+    
+    fetch(`/supervisor/api/job-analysis/?search=${encodeURIComponent(searchTerm)}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                renderJobAnalysis(result.data);
+            } else if (result.multiple) {
+                renderMultipleJobsFound(result.jobs);
+            } else {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-circle empty-state-icon"></i>
+                        <h3 class="text-xl font-bold text-gray-400 mb-2">Job Not Found</h3>
+                        <p class="text-gray-500">${result.error}</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            resultsContainer.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-triangle empty-state-icon"></i>
+                    <h3 class="text-xl font-bold text-gray-400 mb-2">Error</h3>
+                    <p class="text-gray-500">Failed to load job analysis</p>
+                </div>
+            `;
+        });
+}
+
+function renderMultipleJobsFound(jobs) {
+    const container = document.getElementById('jobAnalysisResults');
+    
+    let html = `
+        <div class="analytics-card">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-list"></i>
+                    Multiple Jobs Found - Select One
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Job Number</th>
+                            <th>Item Name</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+    `;
+    
+    jobs.forEach(job => {
+        const statusClass = job.status === 'FINISH' ? 'badge-success' : 'badge-warning';
+        html += `
+            <tr>
+                <td><strong>${job.job_number}</strong></td>
+                <td>${job.item_name}</td>
+                <td><span class="badge ${statusClass}">${job.status}</span></td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick="selectJob('${job.job_number}')">
+                        <i class="fas fa-search"></i> Analyze
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+
+function selectJob(jobNumber) {
+    document.getElementById('jobSearch').value = jobNumber;
+    searchJob();
+}
+
+function renderJobAnalysis(data) {
+    const container = document.getElementById('jobAnalysisResults');
+    const job = data.job_info;
+    
+    let html = `
+        <!-- Job Info Stats -->
+        <div class="grid-4 mb-6">
+            <div class="stat-card">
+                <i class="fas fa-briefcase stat-icon"></i>
+                <div class="stat-label">Job Number</div>
+                <div class="stat-value text-lg">${job.job_number}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-box stat-icon"></i>
+                <div class="stat-label">Orders</div>
+                <div class="stat-value">${(job.orders || 0).toLocaleString()}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-layer-group stat-icon"></i>
+                <div class="stat-label">Oplagh</div>
+                <div class="stat-value">${(job.oplagh || 0).toLocaleString()}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-check-circle stat-icon"></i>
+                <div class="stat-label">Output (Hasil)</div>
+                <div class="stat-value text-emerald-400">${(job.hasil || 0).toLocaleString()}</div>
+            </div>
+        </div>
+
+        <div class="analytics-card mb-6">
+            <div class="font-bold text-xl text-white mb-2">${job.item_name}</div>
+            <div class="flex gap-3 items-center text-sm">
+                <span class="badge ${job.status === 'FINISH' ? 'badge-success' : 'badge-warning'}">${job.status}</span>
+                <span class="text-gray-400">Product: ${job.product_name}</span>
+            </div>
+        </div>
+    `;
+
+    // Machine Utilization Chart
+    if (data.machine_utilization && data.machine_utilization.length > 0) {
+        html += `
+            <div class="analytics-card mb-6">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fas fa-cogs"></i>
+                        {% trans "Machine Utilization & Performance" %}
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="chart-wrapper-small">
+                        <canvas id="jobMachineChart"></canvas>
+                    </div>
+                    <div class="chart-wrapper-small">
+                        <canvas id="jobMachinePerformanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Operator Distribution
+    if (data.operator_utilization && data.operator_utilization.length > 0) {
+        html += `
+            <div class="analytics-card mb-6">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fas fa-users"></i>
+                        Operator Distribution
+                    </div>
+                </div>
+                <div class="chart-wrapper-small">
+                    <canvas id="jobOperatorChart"></canvas>
+                </div>
+            </div>
+        `;
+    }
+
+    // Waste Analysis Chart
+    if (data.waste_analysis && data.waste_analysis.length > 0) {
+        html += `
+            <div class="analytics-card mb-6">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Waste Analysis
+                    </div>
+                </div>
+                <div class="chart-wrapper-small">
+                    <canvas id="jobWasteChart"></canvas>
+                </div>
+            </div>
+        `;
+    }
+
+    // Budget Comparison
+    if (data.budget) {
+        html += `
+            <div class="analytics-card mb-6">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fas fa-dollar-sign"></i>
+                        Budget vs Actual Cost Analysis
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="chart-wrapper-mini">
+                        <canvas id="jobBudgetChart"></canvas>
+                    </div>
+                    <div class="chart-wrapper-mini">
+                        <canvas id="jobBudgetBreakdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Non-Operator Activities
+    if (data.non_operator_utilization && data.non_operator_utilization.length > 0) {
+        html += `
+            <div class="analytics-card mb-6">
+                <div class="section-header">
+                    <div class="section-title">
+                        <i class="fas fa-tasks"></i>
+                        Non-Operator Activities
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Activity Type</th>
+                                <th>Total Hours</th>
+                                <th>Jobs</th>
+                                <th>Workers</th>
+                                <th>Avg Speed Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+        `;
+        
+        data.non_operator_utilization.forEach(item => {
+            html += `
+                <tr>
+                    <td><strong>${item.job_type}</strong></td>
+                    <td>${item.hours} hrs</td>
+                    <td>${item.jobs}</td>
+                    <td>${item.worker_count} (${item.workers.join(', ')})</td>
+                    <td>${item.avg_speed_rate > 0 ? item.avg_speed_rate + '/hr' : '<span class="text-gray-500">Not set</span>'}</td>
+                </tr>
+            `;
+        });
+        
+        html += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+    
+    // Render charts after DOM update
+    setTimeout(() => {
+        if (data.machine_utilization && data.machine_utilization.length > 0) {
+            renderJobMachineCharts(data.machine_utilization);
+        }
+        if (data.operator_utilization && data.operator_utilization.length > 0) {
+            renderJobOperatorChart(data.operator_utilization);
+        }
+        if (data.waste_analysis && data.waste_analysis.length > 0) {
+            renderJobWasteChart(data.waste_analysis);
+        }
+        if (data.budget) {
+            renderJobBudgetCharts(data.budget);
+        }
+    }, 100);
+}
+
+// Chart rendering functions for Job Analysis
+function renderJobMachineCharts(machineData) {
+    // Machine Hours Chart
+    const ctx1 = document.getElementById('jobMachineChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: machineData.map(m => m.machine_name),
+            datasets: [{
+                data: machineData.map(m => m.hours),
+                backgroundColor: machineData.map((_, i) => machineColors[i % 10] + 'cc'),
+                borderColor: machineData.map((_, i) => machineColors[i % 10]),
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#a1a1aa',
+                        padding: 15,
+                        font: { size: 11 }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Machine Hours Distribution',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const machine = machineData[context.dataIndex];
+                            return [
+                                `${machine.machine_name}`,
+                                `Hours: ${machine.hours}`,
+                                `Jobs: ${machine.jobs}`,
+                                `Output: ${machine.hasil.toLocaleString()}`
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Machine Performance Chart
+    const ctx2 = document.getElementById('jobMachinePerformanceChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: machineData.map(m => m.machine_name),
+            datasets: [{
+                label: 'Performance %',
+                data: machineData.map(m => m.performance_pct),
+                backgroundColor: machineData.map(m => {
+                    if (m.performance_pct >= 90) return 'rgba(14, 182, 36, 0.77)';
+                    if (m.performance_pct >= 70) return 'rgba(245, 158, 11, 0.7)';
+                    return 'rgba(239, 68, 68, 0.7)';
+                }),
+                borderColor: machineData.map(m => {
+                    if (m.performance_pct >= 90) return '#17d827ff';
+                    if (m.performance_pct >= 70) return '#f59e0b';
+                    return '#ef4444';
+                }),
+                borderWidth: 2,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: 'Machine Performance',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const machine = machineData[context.dataIndex];
+                            return [
+                                `Performance: ${machine.performance_pct}%`,
+                                `Actual: ${machine.actual_speed}/hr`,
+                                `Expected: ${machine.expected_speed}/hr`,
+                                `Cost: Rp ${machine.cost.toLocaleString()}`
+                            ];
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        color: '#71717a',
+                        callback: value => value + '%'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                },
+                x: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderJobOperatorChart(operatorData) {
+    // Group by operator
+    const opHours = {};
+    operatorData.forEach(item => {
+        opHours[item.operator_name] = (opHours[item.operator_name] || 0) + item.hours;
+    });
+
+    const ctx = document.getElementById('jobOperatorChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(opHours),
+            datasets: [{
+                label: 'Hours Worked',
+                data: Object.values(opHours),
+                backgroundColor: 'rgba(139, 92, 246, 0.7)',
+                borderColor: '#8b5cf6',
+                borderWidth: 2,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: 'Operator Hours Distribution',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { color: '#71717a' },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                y: {
+                    ticks: { color: '#71717a', font: { size: 11 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderJobWasteChart(wasteData) {
+    const ctx = document.getElementById('jobWasteChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: wasteData.map(w => w.step_name),
+            datasets: [
+                {
+                    label: 'Threshold',
+                    data: wasteData.map(w => w.threshold),
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                    borderRadius: 6
+                },
+                {
+                    label: 'Actual',
+                    data: wasteData.map(w => w.actual),
+                    backgroundColor: wasteData.map(w => {
+                        return Math.abs(w.variance_pct) <= 10 
+                            ? 'rgba(16, 185, 129, 0.6)' 
+                            : 'rgba(239, 68, 68, 0.6)';
+                    }),
+                    borderColor: wasteData.map(w => {
+                        return Math.abs(w.variance_pct) <= 10 ? '#10b981' : '#ef4444';
+                    }),
+                    borderWidth: 2,
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#a1a1aa', padding: 15 }
+                },
+                title: {
+                    display: true,
+                    text: 'Threshold vs Actual Output',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        footer: function(items) {
+                            const idx = items[0].dataIndex;
+                            const variance = wasteData[idx].variance_pct;
+                            return `Variance: ${variance}%`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#71717a' },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                x: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderJobBudgetCharts(budgetData) {
+    const budget = budgetData.budget;
+    const actual = budgetData.actual;
+
+    // Budget Comparison Chart
+    const ctx1 = document.getElementById('jobBudgetChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: ['Material', 'Labor', 'Overhead'],
+            datasets: [{
+                data: [budget.material, budget.labor, budget.overhead],
+                backgroundColor: [
+                    'rgba(59, 130, 246, 0.7)',
+                    'rgba(16, 185, 129, 0.7)',
+                    'rgba(245, 158, 11, 0.7)'
+                ],
+                borderColor: ['#3b82f6', '#10b981', '#f59e0b'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: '#a1a1aa', padding: 10, font: { size: 11 } }
+                },
+                title: {
+                    display: true,
+                    text: 'Budget Breakdown',
+                    color: '#f4f4f5',
+                    font: { size: 13, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': Rp ' + context.parsed.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Budget vs Actual if actual exists
+    if (actual) {
+        const ctx2 = document.getElementById('jobBudgetBreakdownChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Material', 'Labor', 'Overhead'],
+                datasets: [
+                    {
+                        label: 'Budget',
+                        data: [budget.material, budget.labor, budget.overhead],
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: '#3b82f6',
+                        borderWidth: 2,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Actual',
+                        data: [actual.material, actual.labor, actual.overhead],
+                        backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                        borderColor: '#10b981',
+                        borderWidth: 2,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#a1a1aa', padding: 10, font: { size: 11 } }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Budget vs Actual',
+                        color: '#f4f4f5',
+                        font: { size: 13, weight: 'bold' }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': Rp ' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#71717a',
+                            font: { size: 10 },
+                            callback: value => 'Rp ' + (value / 1000000).toFixed(1) + 'M'
+                        },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#71717a', font: { size: 10 } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    } else {
+        // Show budget only message
+        document.getElementById('jobBudgetBreakdownChart').parentElement.innerHTML = `
+            <div class="empty-state" style="padding: 2rem;">
+                <i class="fas fa-info-circle text-4xl text-gray-600 mb-2"></i>
+                <p class="text-gray-400">Actual cost data not yet available</p>
+            </div>
+        `;
+    }
+}
+
+// ==================== OPERATOR PERFORMANCE TAB ====================
+function loadOperatorPerformance() {
+    const operatorId = document.getElementById('operatorSelect').value;
+    const analyzeBy = document.getElementById('analyzeBy').value;
+    const roleAs = document.getElementById('roleAs').value;
+    const startDate = document.getElementById('operatorStartDate').value;
+    const endDate = document.getElementById('operatorEndDate').value;
+    
+    if (!operatorId) {
+        alert('Please select an operator');
+        return;
+    }
+    
+    const resultsContainer = document.getElementById('operatorPerformanceResults');
+    resultsContainer.innerHTML = `
+        <div class="loading-state">
+            <i class="fas fa-spinner loading-spinner"></i>
+            <p class="mt-4 text-lg">Analyzing operator performance...</p>
+        </div>
+    `;
+    
+    let url = `/supervisor/api/operator-performance/?operator_id=${operatorId}&analyze_by=${analyzeBy}&role_as=${roleAs}`;
+    if (startDate) url += `&start_date=${startDate}T00:00:00`;
+    if (endDate) url += `&end_date=${endDate}T23:59:59`;
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                if (result.data.analysis && result.data.analysis.results && result.data.analysis.results.length > 0) {
+                    renderOperatorPerformance(result.data);
+                } else {
+                    // No data found
+                    resultsContainer.innerHTML = `
+                        <div class="analytics-card">
+                            <div class="empty-state">
+                                <i class="fas fa-exclamation-circle empty-state-icon"></i>
+                                <h3 class="text-xl font-bold text-gray-400 mb-2">No Data Found</h3>
+                                <p class="text-gray-500 mb-4">No reports found for the selected operator in this date range as ${roleAs} operator.</p>
+                                <div class="text-sm text-gray-400 space-y-2">
+                                    <p>• Operator: <strong class="text-white">${result.data.operator_info.full_name}</strong></p>
+                                    <p>• Role: <strong class="text-white">${roleAs === 'head' ? 'Head Operator' : 'Assistant'}</strong></p>
+                                    <p>• Analyze By: <strong class="text-white">${analyzeBy === 'machine' ? 'Machine' : 'Non-Operator Job Type'}</strong></p>
+                                    <p>• Date Range: <strong class="text-white">${startDate || 'Last 30 days'} to ${endDate || 'Today'}</strong></p>
+                                </div>
+                                <p class="text-amber-400 mt-4 text-sm">Try adjusting the date range or switching the role filter.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-circle empty-state-icon"></i>
+                        <h3 class="text-xl font-bold text-gray-400 mb-2">Error</h3>
+                        <p class="text-gray-500">${result.error}</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            resultsContainer.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-triangle empty-state-icon"></i>
+                    <h3 class="text-xl font-bold text-gray-400 mb-2">Error</h3>
+                    <p class="text-gray-500">Failed to load performance data</p>
+                </div>
+            `;
+        });
+}
+
+function renderOperatorPerformance(data) {
+    const container = document.getElementById('operatorPerformanceResults');
+    const operator = data.operator_info;
+    const summary = data.summary;
+    const analysis = data.analysis;
+    
+    let html = `
+        <!-- Summary Header -->
+        <div class="analytics-card mb-6" style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border-color: rgba(249, 115, 22, 0.3);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-2">
+                        ${operator.full_name}
+                    </h3>
+                    <div class="flex items-center gap-4 text-sm text-gray-300">
+                        <span><i class="fas fa-briefcase mr-2 text-orange-500"></i>${data.role_as === 'head' ? 'Head Operator' : 'Assistant'}</span>
+                        <span><i class="fas fa-project-diagram mr-2 text-orange-500"></i>${analysis.type === 'machine' ? 'By Machine' : 'By Job Type'}</span>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-3xl font-bold text-orange-500">${analysis.results.length}</p>
+                    <p class="text-gray-400 text-sm">${analysis.type === 'machine' ? 'Machines' : 'Job Types'}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operator Stats -->
+        <div class="grid-4 mb-6">
+            <div class="stat-card">
+                <i class="fas fa-clock stat-icon" style="color: #3b82f6;"></i>
+                <div class="stat-label">Total Hours</div>
+                <div class="stat-value" style="color: #3b82f6;">${summary.total_hours}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-briefcase stat-icon" style="color: #8b5cf6;"></i>
+                <div class="stat-label">Total Reports</div>
+                <div class="stat-value" style="color: #8b5cf6;">${summary.total_jobs}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-box stat-icon" style="color: #10b981;"></i>
+                <div class="stat-label">Total Output</div>
+                <div class="stat-value" style="color: #10b981;">${summary.total_hasil.toLocaleString()}</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-tachometer-alt stat-icon" style="color: #f59e0b;"></i>
+                <div class="stat-label">Avg Hours/Report</div>
+                <div class="stat-value" style="color: #f59e0b;">${summary.avg_hours_per_job}</div>
+            </div>
+        </div>
+
+        <!-- Performance Charts -->
+        <div class="analytics-card mb-6">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-chart-bar"></i>
+                    Performance Analysis
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="chart-wrapper-small">
+                    <canvas id="opPerformanceComparisonChart"></canvas>
+                </div>
+                <div class="chart-wrapper-small">
+                    <canvas id="opPerformancePercentageChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Table -->
+        <div class="analytics-card">
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fas fa-table"></i>
+                    Detailed Performance Breakdown
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>${analysis.type === 'machine' ? 'Machine' : 'Job Type'}</th>
+                            <th>Total Output</th>
+                            <th>Total Hours</th>
+                            <th>Reports</th>
+                            <th>Actual/Hour</th>
+                            <th>Expected/Hour</th>
+                            <th>Performance</th>
+                            <th>Status</th>
+    `;
+    
+    if (analysis.type === 'machine') {
+        html += `<th>Cost</th>`;
+    }
+    
+    html += `
+                        </tr>
+                    </thead>
+                    <tbody>
+    `;
+    
+    analysis.results.forEach(result => {
+        const statusClass = result.status === 'good' ? 'badge-success' : 
+                          result.status === 'warning' ? 'badge-warning' : 'badge-danger';
+        const perfColor = result.status === 'good' ? '#30d61bff' : 
+                         result.status === 'warning' ? '#f59e0b' : '#ef4444';
+        
+        html += `
+            <tr>
+                <td><strong>${result.name}</strong></td>
+                <td>${result.total_hasil.toLocaleString()}</td>
+                <td>${result.total_hours}h</td>
+                <td>${result.report_count}</td>
+                <td class="font-bold" style="color: #3b82f6;">${result.actual_performance}</td>
+                <td>${result.expected_performance > 0 ? result.expected_performance : '<span class="text-gray-500">N/A</span>'}</td>
+                <td class="font-bold" style="color: ${perfColor};">${result.performance_percentage > 0 ? result.performance_percentage + '%' : 'N/A'}</td>
+                <td><span class="badge ${statusClass}">${result.status.toUpperCase()}</span></td>
+        `;
+        
+        if (analysis.type === 'machine') {
+            html += `<td>Rp ${result.total_cost.toLocaleString()}</td>`;
+        }
+        
+        html += `</tr>`;
+    });
+    
+    html += `
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+    
+    // Render charts
+    setTimeout(() => {
+        renderOperatorPerformanceCharts(analysis.results);
+    }, 100);
+}
+
+function renderOperatorPerformanceCharts(results) {
+    const labels = results.map(r => r.name);
+    const actualData = results.map(r => r.actual_performance);
+    const expectedData = results.map(r => r.expected_performance);
+    const percentageData = results.map(r => r.performance_percentage);
+    
+    // Color based on status
+    const percentageColors = results.map(r => {
+        if (r.status === 'good') return 'rgba(16, 185, 129, 0.8)';
+        if (r.status === 'warning') return 'rgba(245, 158, 11, 0.8)';
+        return 'rgba(239, 68, 68, 0.8)';
+    });
+    
+    // Chart 1: Performance Comparison
+    const ctx1 = document.getElementById('opPerformanceComparisonChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Actual Performance',
+                    data: actualData,
+                    backgroundColor: 'rgba(57, 243, 32, 0.8)',
+                    borderColor: '#51f63bff',
+                    borderWidth: 2,
+                    borderRadius: 6
+                },
+                {
+                    label: 'Expected Performance',
+                    data: expectedData,
+                    backgroundColor: 'rgba(223, 37, 30, 0.83)',
+                    borderColor: '#b43333ff',
+                    borderWidth: 2,
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#a1a1aa', padding: 15 }
+                },
+                title: {
+                    display: true,
+                    text: 'Actual vs Expected Performance',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#71717a' },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    title: {
+                        display: true,
+                        text: 'Output per Hour',
+                        color: '#a1a1aa'
+                    }
+                },
+                x: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+    
+    // Chart 2: Performance Percentage
+    const ctx2 = document.getElementById('opPerformancePercentageChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Performance %',
+                data: percentageData,
+                backgroundColor: percentageColors,
+                borderColor: percentageColors.map(c => c.replace('0.8', '1')),
+                borderWidth: 2,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: 'Performance Percentage',
+                    color: '#f4f4f5',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return ' ' + context.parsed.y.toFixed(2) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 150,
+                    ticks: {
+                        color: '#71717a',
+                        callback: value => value + '%'
+                    },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    title: {
+                        display: true,
+                        text: 'Performance (%)',
+                        color: '#a1a1aa'
+                    }
+                },
+                x: {
+                    ticks: { color: '#71717a', font: { size: 10 } },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', function() {
+    loadOverviewData();
+    window.overviewLoaded = true;
+    
+    // Set default date range (last 30 days)
+    const today = new Date();
+    const thirtyDaysAgo = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));
+    
+    document.getElementById('operatorEndDate').value = today.toISOString().split('T')[0];
+    document.getElementById('operatorStartDate').value = thirtyDaysAgo.toISOString().split('T')[0];
+    
+    // Enter key for search
+    document.getElementById('jobSearch').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchJob();
+        }
+    });
+});
+</script>
+{% endblock %}

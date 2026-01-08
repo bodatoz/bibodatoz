@@ -1,0 +1,871 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Laporan Kerja Harian - Admin Produksi{% endblock %}
+{% block page_title %}Laporan Kerja Harian{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+    }
+
+    .filter-section {
+        background: rgba(15, 23, 42, 0.3);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .modal-backdrop {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(8px);
+    }
+
+    .modal-content {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.95));
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover {
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-export {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-export:hover {
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-reset {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-reset:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <div class="grid md:grid-cols-3 gap-6">
+        <div class="stat-card rounded-2xl p-5 group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(148, 163, 184, 0.8);">Total Laporan</p>
+                    <p class="text-3xl font-bold transition text-slate-100 group-hover:text-indigo-400">{{ total_reports }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc;">
+                    <i class="fas fa-file-alt text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card rounded-2xl p-5 group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(148, 163, 184, 0.8);">Total Durasi</p>
+                    <p class="text-3xl font-bold" style="color: #34d399;">{{ total_duration_hours }}h <span class="text-lg text-slate-400">{{ total_duration_minutes }}m</span></p>
+                </div>
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                    <i class="fas fa-clock text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card rounded-2xl p-5 group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(148, 163, 184, 0.8);">Rata-rata Durasi</p>
+                    <p class="text-3xl font-bold" style="color: #a78bfa;">{{ avg_duration_minutes|floatformat:0 }} <span class="text-lg text-slate-400">menit</span></p>
+                </div>
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa;">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleFilters()" 
+                class="w-full px-6 py-4 flex items-center justify-between text-left transition-colors" style="background: rgba(30, 41, 59, 0.3);">
+            <div class="flex items-center gap-3">
+                <div class="p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                    <i class="fas fa-filter text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Filter Laporan</h3>
+                    <p class="text-xs text-slate-400">Cari berdasarkan job, mesin, item, operator/asisten, atau tanggal</p>
+                </div>
+            </div>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center transition-transform duration-300" id="filterIcon" style="background: rgba(71, 85, 105, 0.3); color: var(--text-secondary);">
+                <i class="fas fa-chevron-down"></i>
+            </div>
+        </button>
+
+        <div id="filterSection" class="filter-section" style="display: none;">
+            <form method="get" class="p-6">
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Job Number</label>
+                        <input type="text" name="job_number" value="{{ job_number_filter }}"
+                               placeholder="Cari No. Job..."
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Item Name</label>
+                        <input type="text" name="item_name" value="{{ item_name_filter }}"
+                               placeholder="Cari Nama Item..."
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Mesin</label>
+                        <div class="relative">
+                            <select name="machine" class="glass-select w-full px-4 py-2.5 rounded-xl transition appearance-none cursor-pointer">
+                                <option value="">Semua Mesin</option>
+                                {% for machine in machines %}
+                                <option value="{{ machine.id }}" {% if machine_filter == machine.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ machine.machine_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Jenis Pekerjaan</label>
+                        <div class="relative">
+                            <select name="job_type" class="glass-select w-full px-4 py-2.5 rounded-xl transition appearance-none cursor-pointer">
+                                <option value="">Semua Jenis</option>
+                                {% for jt in job_types %}
+                                <option value="{{ jt.id }}" {% if job_type_filter == jt.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ jt.job_type_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">
+                            <i class="fas fa-users mr-1" style="color: #a78bfa;"></i>
+                            Operator / Asisten
+                        </label>
+                        <div class="relative">
+                            <select name="person" class="glass-select w-full px-4 py-2.5 rounded-xl transition appearance-none cursor-pointer">
+                                <option value="">Semua Orang</option>
+                                {% for person in all_people %}
+                                <option value="{{ person.id }}" {% if person_filter == person.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ person.full_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1 italic">*Termasuk operator kepala & asisten</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Dari Tanggal</label>
+                        <input type="date" name="start_date" value="{{ start_date }}"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase" style="color: rgba(148, 163, 184, 0.8);">Sampai Tanggal</label>
+                        <input type="date" name="end_date" value="{{ end_date }}"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    <button type="submit" class="btn-primary px-6 py-2.5 text-white font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fas fa-search"></i>
+                        <span>Terapkan Filter</span>
+                    </button>
+                    <a href="{% url 'admin_produksi:daily_work_reports' %}" class="btn-reset px-6 py-2.5 font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fas fa-redo-alt"></i>
+                        <span>Reset</span>
+                    </a>
+                    
+                    <button type="button" onclick="exportToExcel()" class="btn-export ml-auto px-6 py-2.5 text-white font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fas fa-file-excel"></i>
+                        <span>Export Excel</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="data-table rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 flex items-center justify-between" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-table" style="color: #60a5fa;"></i>
+                Daftar Laporan
+            </h3>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full" style="color: var(--text-secondary); background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255, 255, 255, 0.1);">
+                {{ page_obj.start_index }} - {{ page_obj.end_index }} dari {{ total_reports }}
+            </span>
+        </div>
+
+        {% if reports %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-4">Job Number</th>
+                        <th class="px-6 py-4">Item Name</th>
+                        <th class="px-6 py-4">Operator</th>
+                        <th class="px-6 py-4">Asisten</th>
+                        <th class="px-6 py-4">Jenis Pekerjaan</th>
+                        <th class="px-6 py-4">Waktu Selesai</th>
+                        <th class="px-6 py-4">Durasi</th>
+                        <th class="px-6 py-4">Hasil</th>
+                        <th class="px-6 py-4 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for report in reports %}
+                    <tr class="group">
+                        <td class="px-6 py-4 align-top">
+                            <div class="flex flex-col gap-1">
+                                <span class="font-mono font-bold" style="color: #60a5fa;">{{ report.job_number }}</span>
+                                {# ✅ UPDATED: Show both overtime badges #}
+                                {% if report.is_special_overtime %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase rounded w-fit" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                                    <i class="fas fa-calendar-times"></i> Lembur Libur
+                                </span>
+                                {% elif report.is_overtime %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase rounded w-fit" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">
+                                    <i class="fas fa-moon"></i> Lembur Biasa
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            <span class="text-slate-200 font-medium">{{ report.job_data.item_name|default:"-" }}</span>
+                        </td>
+                        
+                        <td class="px-6 py-4 align-top">
+                            <div class="flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background: rgba(71, 85, 105, 0.3); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.1);">
+                                    {{ report.operator_name|slice:":1" }}
+                                </div>
+                                <span class="font-medium text-slate-200">{{ report.operator_name }}</span>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            {% if report.assistant_data %}
+                                <div class="flex flex-col gap-1">
+                                    {% for asst in report.assistant_data %}
+                                    <div class="flex items-center gap-1.5">
+                                        <div class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3);">
+                                            {{ asst.name|slice:":1" }}
+                                        </div>
+                                        <span class="text-xs text-slate-300">{{ asst.name }}</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="text-slate-500 text-xs italic">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            {% if report.is_operator_job %}
+                            <div class="flex items-center gap-2 text-slate-300">
+                                <i class="fas fa-cog" style="color: #60a5fa;"></i>
+                                <span>{{ report.machine_name }}</span>
+                            </div>
+                            {% elif report.is_non_operator_job %}
+                            <div class="flex items-center gap-2 text-slate-300">
+                                <i class="fas fa-hand-holding" style="color: #22d3ee;"></i>
+                                <span>{{ report.non_operator_job_type_name }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-slate-500 italic">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            <p class="text-slate-100 font-medium">{{ report.end_time|date:"d M Y" }}</p>
+                            <p class="text-xs text-slate-400">{{ report.end_time|date:"H:i" }}</p>
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium" style="background: rgba(71, 85, 105, 0.3); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.1);">
+                                <i class="far fa-clock"></i> {{ report.get_duration_display }}
+                            </span>
+                        </td>
+
+                        <td class="px-6 py-4 align-top">
+                            {% if report.result_value %}
+                            <span class="font-bold" style="color: #34d399;">{{ report.get_hasil_display }}</span>
+                            {% else %}
+                            <span class="text-slate-500 italic">-</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="px-6 py-4 align-top text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                {# ✅ NEW: Two overtime buttons #}
+                                <button onclick="confirmToggleOvertime({{ report.id }}, {{ report.is_overtime|yesno:'true,false' }}, 'normal')" 
+                                        id="overtime-btn-{{ report.id }}"
+                                        class="p-2 rounded-lg transition
+                                        {% if report.is_overtime %}
+                                            text-amber-400 hover:text-amber-300
+                                        {% else %}
+                                            text-slate-500 hover:text-amber-400
+                                        {% endif %}"
+                                        style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);"
+                                        title="{% if report.is_overtime %}Batalkan Lembur Biasa{% else %}Tandai Lembur Biasa{% endif %}">
+                                    <i class="fas fa-moon"></i>
+                                </button>
+
+                                <button onclick="confirmToggleOvertime({{ report.id }}, {{ report.is_special_overtime|yesno:'true,false' }}, 'special')" 
+                                        id="special-overtime-btn-{{ report.id }}"
+                                        class="p-2 rounded-lg transition
+                                        {% if report.is_special_overtime %}
+                                            text-red-400 hover:text-red-300
+                                        {% else %}
+                                            text-slate-500 hover:text-red-400
+                                        {% endif %}"
+                                        style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);"
+                                        title="{% if report.is_special_overtime %}Batalkan Lembur Libur{% else %}Tandai Lembur Libur{% endif %}">
+                                    <i class="fas fa-calendar-times"></i>
+                                </button>
+                                
+                                <a href="{% url 'admin_produksi:edit_daily_report' report.id %}"
+                                   class="p-2 rounded-lg transition"
+                                   style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); color: #34d399;"
+                                   title="Edit Laporan">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                
+                                <button onclick="showReportDetail({{ report.id }})" 
+                                        class="p-2 rounded-lg transition"
+                                        style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); color: #60a5fa;"
+                                        title="Lihat Detail">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="px-6 py-4 flex items-center justify-between" style="border-top: 1px solid rgba(255, 255, 255, 0.05); background: rgba(15, 23, 42, 0.3);">
+            <div class="text-xs font-medium" style="color: var(--text-secondary);">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+            <div class="flex gap-2">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if job_number_filter %}&job_number={{ job_number_filter }}{% endif %}{% if item_name_filter %}&item_name={{ item_name_filter }}{% endif %}{% if machine_filter %}&machine={{ machine_filter }}{% endif %}{% if job_type_filter %}&job_type={{ job_type_filter }}{% endif %}{% if person_filter %}&person={{ person_filter }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                    Prev
+                </a>
+                {% endif %}
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if job_number_filter %}&job_number={{ job_number_filter }}{% endif %}{% if item_name_filter %}&item_name={{ item_name_filter }}{% endif %}{% if machine_filter %}&machine={{ machine_filter }}{% endif %}{% if job_type_filter %}&job_type={{ job_type_filter }}{% endif %}{% if person_filter %}&person={{ person_filter }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                    Next
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="p-16 text-center">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.05);">
+                <i class="fas fa-inbox text-3xl" style="color: rgba(148, 163, 184, 0.5);"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-100 mb-2">Tidak Ada Laporan</h3>
+            <p class="text-slate-400 text-sm max-w-xs mx-auto">
+                {% if job_number_filter or machine_filter or item_name_filter or person_filter %}
+                Tidak ada laporan yang cocok dengan filter Anda.
+                {% else %}
+                Belum ada laporan kerja yang masuk hari ini.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{# ✅ UPDATED: Overtime Confirmation Modal (Support both types) #}
+<div id="overtimeModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-content rounded-2xl w-full max-w-md transform transition-all">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2" id="overtimeModalTitle">
+                <i class="fas fa-moon" style="color: #fbbf24;"></i>
+                <span>Konfirmasi Lembur</span>
+            </h3>
+        </div>
+
+        <div class="p-6">
+            <p class="text-slate-300 mb-4" id="overtimeModalMessage">
+                Apakah Anda yakin ingin menandai laporan ini sebagai <strong>lembur</strong>?
+            </p>
+            <div class="rounded-xl p-4" id="overtimeModalAlert" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
+                <p class="text-sm" id="overtimeModalInfo" style="color: #fbbf24;">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    <span>Laporan yang ditandai lembur akan memiliki badge khusus.</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 flex gap-3" style="border-top: 1px solid rgba(255, 255, 255, 0.05); background: rgba(15, 23, 42, 0.3);">
+            <button onclick="closeOvertimeModal()" 
+                    class="flex-1 px-4 py-2.5 font-medium rounded-xl transition" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                Batal
+            </button>
+            <button onclick="executeToggleOvertime()" 
+                    id="confirmOvertimeBtn"
+                    class="flex-1 px-4 py-2.5 text-white font-bold rounded-xl transition" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: 1px solid rgba(245, 158, 11, 0.3); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.2);">
+                Ya, Lanjutkan
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="detailModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="modal-content rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col transform transition-all scale-100">
+        <div class="px-6 py-4 flex justify-between items-center" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-file-contract" style="color: #60a5fa;"></i>
+                Detail Laporan Kerja
+            </h3>
+            <button onclick="closeModal()" class="text-slate-500 hover:text-slate-300 transition p-1">
+                <i class="fas fa-times text-lg"></i>
+            </button>
+        </div>
+
+        <div id="modalContent" class="p-0 overflow-y-auto custom-scroll" style="background: rgba(15, 23, 42, 0.2);">
+            <div class="text-center py-12">
+                <i class="fas fa-circle-notch fa-spin text-3xl mb-3" style="color: #60a5fa;"></i>
+                <p class="text-slate-400 text-sm font-medium">Memuat data...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Filter Toggle Logic
+    function toggleFilters() {
+        const section = document.getElementById('filterSection');
+        const icon = document.getElementById('filterIcon');
+        
+        if (section.style.display === 'none') {
+            section.style.display = 'block';
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            section.style.display = 'none';
+            icon.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    // Auto-open filters if active
+    document.addEventListener('DOMContentLoaded', function() {
+        const hasFilters = '{{ job_number_filter }}' || '{{ machine_filter }}' || '{{ job_type_filter }}' || '{{ item_name_filter }}' || '{{ person_filter }}';
+        if (hasFilters) {
+            document.getElementById('filterSection').style.display = 'block';
+            document.getElementById('filterIcon').style.transform = 'rotate(180deg)';
+        }
+    });
+
+    // Export to Excel Function
+    function exportToExcel() {
+        const params = new URLSearchParams(window.location.search);
+        const exportUrl = '{% url "admin_produksi:export_daily_reports_excel" %}?' + params.toString();
+        showToast('Membuat file Excel...', 'info');
+        window.location.href = exportUrl;
+    }
+
+    function showToast(message, type) {
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 
+                       type === 'error' ? 'linear-gradient(135deg, #ef4444, #dc2626)' : 
+                       'linear-gradient(135deg, #3b82f6, #2563eb)';
+        
+        toast.className = 'fixed top-4 right-4 text-white px-6 py-3 rounded-xl shadow-lg z-[200] animate-fade-in-down';
+        toast.style.background = bgColor;
+        toast.innerHTML = `
+            <div class="flex items-center gap-2">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                <span class="font-medium">${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    // CSRF Helper
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // ✅ UPDATED: Overtime Confirmation Modal (Support both types)
+    let pendingOvertimeReportId = null;
+    let pendingOvertimeCurrentStatus = null;
+    let pendingOvertimeType = null; // 'normal' or 'special'
+
+    function confirmToggleOvertime(reportId, currentStatus, overtimeType) {
+        pendingOvertimeReportId = reportId;
+        pendingOvertimeCurrentStatus = currentStatus;
+        pendingOvertimeType = overtimeType;
+        
+        const modal = document.getElementById('overtimeModal');
+        const title = document.getElementById('overtimeModalTitle');
+        const message = document.getElementById('overtimeModalMessage');
+        const info = document.getElementById('overtimeModalInfo');
+        const alert = document.getElementById('overtimeModalAlert');
+        const btn = document.getElementById('confirmOvertimeBtn');
+        
+        if (overtimeType === 'special') {
+            // Special Overtime (Holiday)
+            if (currentStatus) {
+                title.innerHTML = '<i class="fas fa-calendar-times" style="color: #f87171;"></i> Batalkan Lembur Libur';
+                message.innerHTML = 'Apakah Anda yakin ingin <strong>membatalkan</strong> status lembur hari libur untuk laporan ini?';
+                info.textContent = 'Badge lembur hari libur akan dihapus dari laporan ini.';
+            } else {
+                title.innerHTML = '<i class="fas fa-calendar-times" style="color: #f87171;"></i> Tandai Sebagai Lembur Libur';
+                message.innerHTML = 'Apakah Anda yakin ingin menandai laporan ini sebagai <strong>lembur hari libur</strong>?';
+                info.innerHTML = '<i class="fas fa-info-circle mr-1"></i> Lembur hari libur memiliki rate lebih tinggi dari lembur biasa.';
+            }
+            alert.style.background = 'rgba(239, 68, 68, 0.1)';
+            alert.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            info.style.color = '#f87171';
+            btn.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+            btn.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            btn.style.boxShadow = '0 4px 15px rgba(239, 68, 68, 0.2)';
+        } else {
+            // Normal Overtime
+            if (currentStatus) {
+                title.innerHTML = '<i class="fas fa-moon" style="color: #fbbf24;"></i> Batalkan Lembur Biasa';
+                message.innerHTML = 'Apakah Anda yakin ingin <strong>membatalkan</strong> status lembur biasa untuk laporan ini?';
+                info.textContent = 'Badge lembur biasa akan dihapus dari laporan ini.';
+            } else {
+                title.innerHTML = '<i class="fas fa-moon" style="color: #fbbf24;"></i> Tandai Sebagai Lembur Biasa';
+                message.innerHTML = 'Apakah Anda yakin ingin menandai laporan ini sebagai <strong>lembur biasa</strong>?';
+                info.innerHTML = '<i class="fas fa-info-circle mr-1"></i> Lembur biasa untuk pekerjaan di luar jam kerja normal.';
+            }
+            alert.style.background = 'rgba(245, 158, 11, 0.1)';
+            alert.style.borderColor = 'rgba(245, 158, 11, 0.2)';
+            info.style.color = '#fbbf24';
+            btn.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            btn.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+            btn.style.boxShadow = '0 4px 15px rgba(245, 158, 11, 0.2)';
+        }
+        
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeOvertimeModal() {
+        const modal = document.getElementById('overtimeModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingOvertimeReportId = null;
+        pendingOvertimeCurrentStatus = null;
+        pendingOvertimeType = null;
+    }
+
+    async function executeToggleOvertime() {
+        if (!pendingOvertimeReportId || !pendingOvertimeType) return;
+        
+        const btn = document.getElementById('confirmOvertimeBtn');
+        const originalHTML = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Memproses...';
+        
+        try {
+            // ✅ Route to different endpoints based on type
+            const endpoint = pendingOvertimeType === 'special' 
+                ? `/admin-produksi/daily-work-reports/${pendingOvertimeReportId}/toggle-special-overtime/`
+                : `/admin-produksi/daily-work-reports/${pendingOvertimeReportId}/toggle-overtime/`;
+            
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json',
+                },
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok && data.success) {
+                closeOvertimeModal();
+                showToast(data.message || 'Status lembur berhasil diupdate', 'success');
+                
+                // Reload after short delay
+                setTimeout(() => {
+                    location.reload();
+                }, 500);
+            } else {
+                alert(data.error || 'Gagal update status');
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan sistem');
+            btn.innerHTML = originalHTML;
+            btn.disabled = false;
+        }
+    }
+
+    // Show Detail Modal
+    async function showReportDetail(reportId) {
+        const modal = document.getElementById('detailModal');
+        const content = document.getElementById('modalContent');
+        
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        
+        try {
+            const response = await fetch(`/admin-produksi/daily-work-reports/${reportId}/detail/`);
+            const data = await response.json();
+            
+            if (response.ok) {
+                content.innerHTML = renderReportDetail(data);
+            } else {
+                content.innerHTML = `<div class="p-8 text-center" style="color: #f87171;">Error: ${data.error}</div>`;
+            }
+        } catch (error) {
+            content.innerHTML = `<div class="p-8 text-center" style="color: #f87171;">Network Error</div>`;
+        }
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('detailModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    
+    // ✅ UPDATED: Render Detail HTML with Both Overtime Types
+    function renderReportDetail(data) {
+        // Assistants HTML
+        let assistantsHTML = '';
+        if (data.assistant_data && data.assistant_data.length > 0) {
+            assistantsHTML = data.assistant_data.map(asst => `
+                <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.05);">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                            ${asst.name.charAt(0)}
+                        </div>
+                        <span class="text-sm font-medium text-slate-200">${asst.name}</span>
+                    </div>
+                    <span class="text-xs font-mono px-2 py-1 rounded" style="color: var(--text-secondary); background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.05);">
+                        ${Math.floor(asst.duration / 60)}h ${asst.duration % 60}m
+                    </span>
+                </div>
+            `).join('');
+        } else {
+            assistantsHTML = '<p class="text-sm text-slate-500 italic p-2">Tidak ada asisten</p>';
+        }
+
+        // ✅ UPDATED: Overtime Badge (Support both types)
+        let overtimeBadge = '';
+        if (data.is_special_overtime) {
+            overtimeBadge = `
+                <div class="rounded-xl p-4 flex items-center gap-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2);">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(239, 68, 68, 0.2);">
+                        <i class="fas fa-calendar-times text-lg" style="color: #f87171;"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold" style="color: #f87171;">Lembur Hari Libur</p>
+                        <p class="text-xs" style="color: rgba(248, 113, 113, 0.8);">Pekerjaan ini dilakukan pada hari libur (rate lebih tinggi)</p>
+                    </div>
+                </div>
+            `;
+        } else if (data.is_overtime) {
+            overtimeBadge = `
+                <div class="rounded-xl p-4 flex items-center gap-3" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background: rgba(245, 158, 11, 0.2);">
+                        <i class="fas fa-moon text-lg" style="color: #fbbf24;"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold" style="color: #fbbf24;">Lembur Biasa</p>
+                        <p class="text-xs" style="color: rgba(251, 191, 36, 0.8);">Pekerjaan ini dilakukan di luar jam kerja normal</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Item Name
+        const itemName = data.job_data && data.job_data.item_name ? data.job_data.item_name : '-';
+
+        return `
+            <div class="p-6 space-y-6">
+                ${overtimeBadge}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Operator</p>
+                            <p class="text-base font-bold text-slate-100">${data.operator_name}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Job Number</p>
+                            <p class="text-base font-mono font-bold inline-block px-2 py-0.5 rounded" style="color: #60a5fa; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">${data.job_number}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Item Name</p>
+                            <p class="text-base font-medium text-slate-200">${itemName}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Waktu Pengerjaan</p>
+                            <p class="text-sm text-slate-200 font-medium">
+                                <i class="far fa-calendar mr-1"></i> ${new Date(data.start_time).toLocaleDateString()}
+                            </p>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                ${new Date(data.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - 
+                                ${new Date(data.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Total Durasi</p>
+                            <p class="text-lg font-bold" style="color: #a78bfa;">${data.duration_display}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr style="border-color: rgba(255, 255, 255, 0.05);">
+                
+                <div class="rounded-xl p-4" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <p class="text-xs font-bold uppercase mb-2 flex items-center gap-2" style="color: #34d399;">
+                        <i class="fas fa-box-open"></i> Hasil Produksi
+                    </p>
+                    <p class="text-xl font-bold" style="color: #34d399;">${data.hasil_display || '-'}</p>
+                </div>
+                
+                <div>
+                    <p class="text-xs font-bold uppercase mb-3" style="color: rgba(148, 163, 184, 0.8);">Tim / Asisten</p>
+                    <div class="space-y-2">
+                        ${assistantsHTML}
+                    </div>
+                </div>
+                
+                ${data.keterangan ? `
+                <div class="p-4 rounded-xl" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.05);">
+                    <p class="text-xs font-bold uppercase mb-1" style="color: rgba(148, 163, 184, 0.8);">Keterangan</p>
+                    <p class="text-sm text-slate-300 italic">"${data.keterangan}"</p>
+                </div>
+                ` : ''}
+            </div>
+        `;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Report Detail" %}{% endblock %}
+{% block page_title %}{% trans "Daily Report Detail" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="card p-6">
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">{{ report.job.book_name }}</h2>
+                <p class="text-gray-600">{% trans "Report by" %} {{ report.reported_by.full_name }}</p>
+            </div>
+            {% if can_edit %}
+            <div class="flex gap-2">
+                <a href="{% url 'editorial:report_update' report.pk %}" class="btn border border-gray-300 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-edit mr-2"></i> {% trans "Edit" %}
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Report Details -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Work Date" %}</p>
+                    <p class="text-lg font-semibold text-gray-900">{{ report.work_date|date:"F d, Y" }}</p>
+                </div>
+                
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Activity Type" %}</p>
+                    <p class="text-lg font-semibold text-gray-900">{{ report.get_activity_type_display }}</p>
+                </div>
+                
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Progress" %}</p>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 bg-gray-200 rounded-full h-3">
+                            <div class="bg-teal-500 h-3 rounded-full" style="width: {{ report.progress_percentage }}%"></div>
+                        </div>
+                        <span class="text-lg font-bold text-teal-600">{{ report.progress_percentage }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Time Range" %}</p>
+                    <p class="text-lg font-semibold text-gray-900">{{ report.get_time_range_display }}</p>
+                </div>
+                
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Duration" %}</p>
+                    <p class="text-lg font-semibold text-gray-900">{{ report.get_duration_display }}</p>
+                </div>
+                
+                {% if report.has_attachment %}
+                <div>
+                    <p class="text-sm text-gray-600">{% trans "Attachment" %}</p>
+                    <a href="{{ report.attachment.url }}" target="_blank" class="inline-flex items-center text-teal-600 hover:text-teal-700">
+                        <i class="fas fa-paperclip mr-2"></i>
+                        {{ report.get_attachment_filename }}
+                        <span class="ml-2 text-xs text-gray-500">({{ report.get_attachment_size }})</span>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if report.description %}
+        <div class="mt-6 pt-6 border-t border-gray-200">
+            <p class="text-sm text-gray-600 mb-2">{% trans "Description" %}</p>
+            <p class="text-gray-900 whitespace-pre-wrap">{{ report.description }}</p>
+        </div>
+        {% endif %}
+
+        <div class="mt-6 pt-6 border-t border-gray-200 flex gap-3">
+            <a href="{% url 'editorial:report_list' %}" class="btn border border-gray-300 text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-arrow-left mr-2"></i> {% trans "Back to Reports" %}
+            </a>
+            <a href="{% url 'editorial:job_detail' report.job.pk %}" class="btn btn-primary">
+                <i class="fas fa-book mr-2"></i> {% trans "View Job" %}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

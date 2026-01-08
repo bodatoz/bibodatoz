@@ -1,0 +1,564 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Request {{ material_request.request_number }} - Admin Produksi{% endblock %}
+{% block page_title %}Material Request Detail{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Product Category Colors */
+    .cat-book { --cat-color: #3b82f6; --cat-bg: #eff6ff; --cat-border: #bfdbfe; }
+    .cat-brochure { --cat-color: #10b981; --cat-bg: #ecfdf5; --cat-border: #a7f3d0; }
+    .cat-banner { --cat-color: #8b5cf6; --cat-bg: #f5f3ff; --cat-border: #ddd6fe; }
+    .cat-sticker { --cat-color: #f97316; --cat-bg: #fff7ed; --cat-border: #fed7aa; }
+    
+    .product-badge-lg {
+        background: var(--cat-bg);
+        color: var(--cat-color);
+        border: 2px solid var(--cat-border);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    @media print {
+        .no-print { display: none !important; }
+        body { background: white; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6" x-data="{ isModalOpen: false }">
+    
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <a href="{% url 'admin_produksi:required_materials' %}" 
+               class="no-print inline-flex items-center text-slate-500 hover:text-blue-600 transition font-medium group mb-3">
+                <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                Back to Material Requests
+            </a>
+            
+            <div class="flex items-center gap-3 flex-wrap">
+                <h2 class="text-3xl font-bold text-slate-800 font-mono">{{ material_request.request_number }}</h2>
+                
+                {% with status_info=material_request.get_status_display_with_icon %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border shadow-sm
+                             bg-{{ status_info.color }}-50 text-{{ status_info.color }}-700 border-{{ status_info.color }}-200">
+                    <i class="fas {{ status_info.icon }}"></i>
+                    {{ status_info.text }}
+                </span>
+                {% endwith %}
+                
+                <!-- Product Category Badge -->
+                {% if job_info.product_category == 'book' %}
+                    <span class="product-badge-lg cat-book">
+                        <i class="fas fa-book"></i> Book
+                    </span>
+                {% elif job_info.product_category == 'brochure' %}
+                    <span class="product-badge-lg cat-brochure">
+                        <i class="fas fa-file-alt"></i> Brochure
+                    </span>
+                {% elif job_info.product_category == 'banner' %}
+                    <span class="product-badge-lg cat-banner">
+                        <i class="fas fa-flag"></i> Banner
+                    </span>
+                {% elif job_info.product_category == 'sticker' %}
+                    <span class="product-badge-lg cat-sticker">
+                        <i class="fas fa-sticky-note"></i> Sticker
+                    </span>
+                {% endif %}
+            </div>
+            
+            <p class="text-slate-500 mt-2 font-medium">
+                Job: <span class="font-mono font-bold text-slate-700">{{ job_info.job_number }}</span> 
+                <span class="mx-2 text-slate-300">•</span> 
+                <span class="font-semibold">{{ job_info.product_name|truncatewords:8 }}</span>
+            </p>
+        </div>
+        
+        <div class="no-print flex gap-2">
+            <button onclick="window.print()" 
+                    class="px-4 py-2 bg-white border border-slate-300 text-slate-700 font-bold rounded-lg hover:bg-slate-50 transition shadow-sm flex items-center gap-2">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+            
+            <!-- Timeline -->
+            {% if timeline %}
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-indigo-50 flex items-center gap-2">
+                    <i class="fas fa-stream text-blue-600"></i>
+                    <h3 class="font-bold text-slate-800">Request Status Timeline</h3>
+                </div>
+                
+                <div class="p-6">
+                    <div class="relative border-l-2 border-slate-100 ml-3 space-y-6 pb-2">
+                        {% for step in timeline %}
+                        <div class="relative pl-8 group">
+                            <!-- Timeline Dot -->
+                            <div class="absolute -left-[9px] top-0 w-5 h-5 rounded-full border-2 border-white shadow-md flex items-center justify-center z-10 transition-all duration-300
+                                {% if step.completed %}
+                                    bg-emerald-500 scale-110 ring-2 ring-emerald-100
+                                {% elif step.active %}
+                                    bg-blue-500 ring-4 ring-blue-100 animate-pulse
+                                {% else %}
+                                    bg-slate-200
+                                {% endif %}">
+                                {% if step.completed %}
+                                    <i class="fas fa-check text-white text-[10px]"></i>
+                                {% elif step.active %}
+                                    <span class="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75 animate-ping"></span>
+                                {% endif %}
+                            </div>
+
+                            <!-- Timeline Content -->
+                            <div class="flex flex-col">
+                                <span class="font-bold text-sm 
+                                    {% if step.completed %}text-emerald-700
+                                    {% elif step.active %}text-blue-700
+                                    {% else %}text-slate-400{% endif %}">
+                                    {{ step.label }}
+                                </span>
+                                
+                                <div class="mt-1 text-xs">
+                                    {% if step.timestamp %}
+                                        <span class="text-slate-700 font-medium bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
+                                            {{ step.timestamp|date:"d M Y, H:i" }}
+                                        </span>
+                                        {% if step.user %}
+                                        <span class="text-slate-400 ml-1 flex items-center gap-1 mt-0.5">
+                                            <i class="fas fa-user-circle"></i>
+                                            {{ step.user.get_full_name }}
+                                        </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-slate-400 italic">Pending...</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Materials Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fas fa-boxes-stacked"></i>
+                        Required Materials
+                        <span class="ml-2 px-2 py-0.5 bg-white/20 text-white text-[10px] uppercase font-bold rounded border border-white/30">
+                            {{ materials|length }} Items
+                        </span>
+                        {% if can_edit %}
+                        <span class="ml-1 px-2 py-0.5 bg-amber-400 text-amber-900 text-[10px] uppercase font-bold rounded">
+                            Editable
+                        </span>
+                        {% endif %}
+                    </h3>
+                    
+                    {% if can_send %}
+                    <button type="button" @click="isModalOpen = true"
+                            class="no-print px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold rounded-lg transition shadow-sm hover:shadow-md flex items-center gap-2 border border-emerald-400">
+                        <i class="fas fa-paper-plane"></i> Send to Warehouse
+                    </button>
+                    
+                    <form method="POST" action="{% url 'admin_produksi:send_material_request_to_warehouse' request_number=material_request.request_number %}" id="sendToWarehouseForm" class="hidden">
+                        {% csrf_token %}
+                    </form>
+                    {% endif %}
+                </div>
+                
+                <div class="p-0">
+                    {% if can_edit %}
+                    <!-- Editable Form -->
+                    <form method="POST" action="{% url 'admin_produksi:update_material_request' request_number=material_request.request_number %}" id="materialsForm" class="p-6">
+                        {% csrf_token %}
+                        <input type="hidden" name="materials_data" id="materialsDataInput">
+                        
+                        <div class="overflow-x-auto border rounded-xl border-slate-200 mb-4 shadow-sm">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-gradient-to-r from-slate-50 to-slate-100 text-slate-700 font-bold border-b-2 border-slate-200">
+                                    <tr>
+                                        <th class="py-3 px-4 w-12 text-center">#</th>
+                                        <th class="py-3 px-4 w-1/5">Category</th>
+                                        <th class="py-3 px-4 w-1/3">Description</th>
+                                        <th class="py-3 px-4 w-24 text-right">Quantity</th>
+                                        <th class="py-3 px-4 w-20">Unit</th>
+                                        <th class="py-3 px-4">Notes</th>
+                                        <th class="py-3 px-4 w-12 text-center no-print">
+                                            <i class="fas fa-cog text-slate-400"></i>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="materialsTableBody" class="divide-y divide-slate-100">
+                                    {% for material in materials %}
+                                    <tr class="material-row bg-white hover:bg-blue-50/30 transition">
+                                        <td class="py-2.5 px-4 text-slate-400 font-mono text-center font-bold">{{ material.no }}</td>
+                                        <td class="py-2.5 px-4">
+                                            <input type="text" value="{{ material.category }}" 
+                                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-category hover:border-slate-400 transition"
+                                                   placeholder="e.g., Paper, Ink">
+                                        </td>
+                                        <td class="py-2.5 px-4">
+                                            <input type="text" value="{{ material.description }}" 
+                                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-description hover:border-slate-400 transition"
+                                                   placeholder="Material name / specification">
+                                        </td>
+                                        <td class="py-2.5 px-4">
+                                            <input type="number" step="0.01" value="{{ material.quantity }}" 
+                                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm text-right font-mono font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-quantity hover:border-slate-400 transition"
+                                                   placeholder="0">
+                                        </td>
+                                        <td class="py-2.5 px-4">
+                                            <input type="text" value="{{ material.unit }}" 
+                                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-unit hover:border-slate-400 transition"
+                                                   placeholder="pcs/kg/rim">
+                                        </td>
+                                        <td class="py-2.5 px-4">
+                                            <input type="text" value="{{ material.notes }}" 
+                                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-600 text-sm focus:border-blue-500 focus:ring-2 focus:ring-100 outline-none material-notes hover:border-slate-400 transition"
+                                                   placeholder="Additional notes...">
+                                        </td>
+                                        <td class="py-2.5 px-4 text-center no-print">
+                                            <button type="button" onclick="removeRow(this)" 
+                                                    class="text-slate-400 hover:text-rose-500 transition p-2 rounded-lg hover:bg-rose-50">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="no-print flex justify-between items-center pt-2">
+                            <button type="button" onclick="addRow()" 
+                                    class="px-4 py-2 bg-gradient-to-r from-slate-100 to-slate-50 hover:from-slate-200 hover:to-slate-100 text-slate-700 rounded-lg text-sm font-bold transition border border-slate-300 shadow-sm flex items-center gap-2">
+                                <i class="fas fa-plus"></i> Add Material Row
+                            </button>
+                            
+                            <button type="submit" 
+                                    class="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg font-bold transition shadow-lg shadow-blue-200 flex items-center gap-2">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                    
+                    {% else %}
+                    <!-- Read-Only View -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gradient-to-r from-slate-50 to-slate-100 text-slate-700 font-bold border-b-2 border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-6 w-12 text-center">#</th>
+                                    <th class="py-3 px-6">Category</th>
+                                    <th class="py-3 px-6">Description</th>
+                                    <th class="py-3 px-6 text-right">Qty</th>
+                                    <th class="py-3 px-6">Unit</th>
+                                    <th class="py-3 px-6">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for material in materials %}
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <td class="py-3 px-6 text-slate-400 font-mono font-bold text-center">{{ material.no }}</td>
+                                    <td class="py-3 px-6">
+                                        <span class="inline-block px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold">
+                                            {{ material.category }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-6 text-slate-800 font-medium">{{ material.description }}</td>
+                                    <td class="py-3 px-6 text-right font-bold text-slate-800 font-mono">
+                                        {{ material.quantity|floatformat:2 }}
+                                    </td>
+                                    <td class="py-3 px-6">
+                                        <span class="text-slate-600 font-medium">{{ material.unit }}</span>
+                                    </td>
+                                    <td class="py-3 px-6 text-slate-500 italic">{{ material.notes|default:"—" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+            
+            <!-- Job Information Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden sticky top-24">
+                <div class="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-purple-50 to-indigo-50">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-briefcase text-purple-600"></i> 
+                        Job Information
+                    </h3>
+                </div>
+                
+                <div class="p-6 space-y-4">
+                    <!-- Job Number -->
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Job Number</p>
+                        <p class="text-lg font-bold text-slate-800 font-mono bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                            {{ job_info.job_number }}
+                        </p>
+                    </div>
+                    
+                    <!-- Product Name -->
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Product Name</p>
+                        <p class="text-sm font-semibold text-slate-700 leading-relaxed">
+                            {{ job_info.product_name }}
+                        </p>
+                    </div>
+                    
+                    <!-- Production Specs -->
+                    <div class="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Orders</p>
+                            <p class="text-sm font-semibold text-slate-700">{{ job_info.total_order|intcomma }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Oplagh</p>
+                            <p class="text-sm font-semibold text-slate-700">{{ job_info.oplagh|intcomma }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Product Specifications -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Specifications</p>
+                        <div class="space-y-2">
+                            {% if job_info.product_size %}
+                            <div class="flex items-center gap-2 text-xs">
+                                <i class="fas fa-ruler-combined text-slate-400 w-4"></i>
+                                <span class="text-slate-700">{{ job_info.product_size }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            {% if job_info.product_type %}
+                            <div class="flex items-center gap-2 text-xs">
+                                <i class="fas fa-tag text-slate-400 w-4"></i>
+                                <span class="text-slate-700">{{ job_info.product_type }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Product-Specific Info -->
+                            {% if job_info.product_category == 'book' %}
+                                {% if job_info.total_pages %}
+                                <div class="flex items-center gap-2 text-xs">
+                                    <i class="fas fa-file-alt text-blue-400 w-4"></i>
+                                    <span class="text-slate-700">{{ job_info.total_pages }} pages</span>
+                                </div>
+                                {% endif %}
+                                {% if job_info.signature_count %}
+                                <div class="flex items-center gap-2 text-xs">
+                                    <i class="fas fa-layer-group text-indigo-400 w-4"></i>
+                                    <span class="text-slate-700">{{ job_info.signature_count }} signatures</span>
+                                </div>
+                                {% endif %}
+                            {% elif job_info.product_category == 'brochure' %}
+                                {% if job_info.plano_capacity %}
+                                <div class="flex items-center gap-2 text-xs">
+                                    <i class="fas fa-th text-green-400 w-4"></i>
+                                    <span class="text-slate-700">{{ job_info.plano_capacity }}/plano capacity</span>
+                                </div>
+                                {% endif %}
+                                {% if job_info.total_planos %}
+                                <div class="flex items-center gap-2 text-xs">
+                                    <i class="fas fa-clone text-emerald-400 w-4"></i>
+                                    <span class="text-slate-700">{{ job_info.total_planos|floatformat:1 }} total planos</span>
+                                </div>
+                                {% endif %}
+                            {% endif %}
+                            
+                            {% if job_info.color_option %}
+                            <div class="flex items-center gap-2 text-xs">
+                                <i class="fas fa-palette text-pink-400 w-4"></i>
+                                <span class="text-pink-600 font-semibold">Full Color</span>
+                            </div>
+                            {% else %}
+                            <div class="flex items-center gap-2 text-xs">
+                                <i class="fas fa-adjust text-slate-400 w-4"></i>
+                                <span class="text-slate-600">Black & White</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Warehouse Notes -->
+                {% if material_request.warehouse_notes %}
+                <div class="p-4 bg-amber-50 border-t border-amber-100">
+                    <p class="text-xs font-bold text-amber-800 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <i class="fas fa-sticky-note text-amber-600"></i> 
+                        Warehouse Notes
+                    </p>
+                    <p class="text-sm text-slate-700 leading-relaxed bg-white/70 p-3 rounded-lg border border-amber-100/50">
+                        {{ material_request.warehouse_notes }}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Send Confirmation Modal -->
+    <div x-show="isModalOpen" 
+         style="display: none;" 
+         @keydown.escape.window="isModalOpen = false"
+         class="fixed inset-0 z-[70] flex items-center justify-center p-4">
+        
+        <div x-show="isModalOpen" 
+             x-transition:enter="ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="isModalOpen = false"
+             class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
+        
+        <div x-show="isModalOpen" 
+             x-transition:enter="ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="ease-in duration-200"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+            
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600">
+                    <i class="fas fa-paper-plane text-3xl ml-1"></i>
+                </div>
+                
+                <h3 class="text-xl font-bold text-slate-800 mb-2">Send to Warehouse?</h3>
+                <p class="text-slate-500 text-sm mb-6 leading-relaxed">
+                    This material request will be sent to the warehouse team for processing. 
+                    <br><br>
+                    Status will change to <strong class="text-amber-600">Terkirim</strong> and you won't be able to edit items anymore.
+                </p>
+                
+                <div class="flex gap-3">
+                    <button type="button" @click="isModalOpen = false"
+                            class="flex-1 px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" form="sendToWarehouseForm"
+                            class="flex-1 px-4 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-2">
+                        <i class="fas fa-paper-plane"></i> Yes, Send
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let rowNumber = {{ materials|length }};
+    
+    function removeRow(btn) {
+        if (confirm('Remove this material row?')) {
+            btn.closest('.material-row').remove();
+            updateRowNumbers();
+        }
+    }
+    
+    function updateRowNumbers() {
+        const rows = document.querySelectorAll('.material-row');
+        rows.forEach((row, index) => {
+            row.querySelector('td:first-child').textContent = index + 1;
+        });
+        rowNumber = rows.length;
+    }
+    
+    function addRow() {
+        rowNumber++;
+        const tbody = document.getElementById('materialsTableBody');
+        const row = document.createElement('tr');
+        row.className = 'material-row bg-white hover:bg-blue-50/30 transition';
+        row.innerHTML = `
+            <td class="py-2.5 px-4 text-slate-400 font-mono text-center font-bold align-middle">${rowNumber}</td>
+            <td class="py-2.5 px-4">
+                <input type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-category hover:border-slate-400 transition" placeholder="e.g., Paper">
+            </td>
+            <td class="py-2.5 px-4">
+                <input type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-description hover:border-slate-400 transition" placeholder="Material name">
+            </td>
+            <td class="py-2.5 px-4">
+                <input type="number" step="0.01" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm text-right font-mono font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-quantity hover:border-slate-400 transition" placeholder="0">
+            </td>
+            <td class="py-2.5 px-4">
+                <input type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-unit hover:border-slate-400 transition" placeholder="pcs">
+            </td>
+            <td class="py-2.5 px-4">
+                <input type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-600 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none material-notes hover:border-slate-400 transition" placeholder="Notes...">
+            </td>
+            <td class="py-2.5 px-4 text-center align-middle no-print">
+                <button type="button" onclick="removeRow(this)" class="text-slate-400 hover:text-rose-500 transition p-2 rounded-lg hover:bg-rose-50">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    }
+    
+    // Handle Form Submission
+    const form = document.getElementById('materialsForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const materials = [];
+            const rows = document.querySelectorAll('.material-row');
+            
+            rows.forEach((row, index) => {
+                const desc = row.querySelector('.material-description').value.trim();
+                const qty = row.querySelector('.material-quantity').value;
+                
+                if(desc && qty) {
+                    materials.push({
+                        no: index + 1,
+                        category: row.querySelector('.material-category').value,
+                        description: desc,
+                        quantity: qty,
+                        unit: row.querySelector('.material-unit').value,
+                        notes: row.querySelector('.material-notes').value
+                    });
+                }
+            });
+            
+            if (materials.length === 0) {
+                alert("Please add at least 1 material item.");
+                return;
+            }
+            
+            document.getElementById('materialsDataInput').value = JSON.stringify(materials);
+            this.submit();
+        });
+    }
+</script>
+
+{% endblock %}

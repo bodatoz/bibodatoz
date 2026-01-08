@@ -1,0 +1,752 @@
+{% extends 'keuangan/base.html' %}
+{% load humanize %}
+
+{% block title %}COGM Calculator - {{ job.job_number }}{% endblock %}
+{% block page_title %}Calculate COGM - {{ job.job_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .section-box {
+        background: white;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .section-header {
+        background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+        padding: 1rem 1.5rem;
+        color: white;
+    }
+    .section-content {
+        padding: 1.5rem;
+    }
+    .cost-item {
+        padding: 0.75rem;
+        background: #f8fafc;
+        border-radius: 0.5rem;
+        border: 1px solid #e2e8f0;
+    }
+    #indirect-breakdown {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Job Info Header -->
+    <div class="bg-gradient-to-br from-teal-600 to-emerald-600 rounded-2xl shadow-lg p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="px-3 py-1 bg-white/20 backdrop-blur rounded-lg font-bold text-lg">
+                        {{ job.job_number }}
+                    </span>
+                    <span class="px-3 py-1 bg-emerald-500 rounded-lg font-semibold text-sm">
+                        {{ job.status }}
+                    </span>
+                </div>
+                <h2 class="text-2xl font-bold">{{ job.item_name }}</h2>
+                <div class="flex items-center gap-6 mt-3 text-teal-50">
+                    <div>
+                        <span class="text-xs opacity-80">Orders:</span>
+                        <span class="font-bold text-white ml-1">{{ job.orders }}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs opacity-80">Oplagh:</span>
+                        <span class="font-bold text-white ml-1">{{ job.oplagh|default:"-" }}</span>
+                    </div>
+                    {% if job.completed_at %}
+                    <div>
+                        <span class="text-xs opacity-80">Completed:</span>
+                        <span class="font-bold text-white ml-1">{{ job.completed_at|date:"d M Y" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <a href="{% url 'keuangan:cogm_calculation_list' %}" 
+               class="px-4 py-2 bg-white/20 hover:bg-white/30 backdrop-blur rounded-lg font-semibold transition-all">
+                <i class="fas fa-arrow-left mr-2"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <form method="post" id="cogmForm">
+        {% csrf_token %}
+        
+        <!-- 1. LABOR COST -->
+        <div class="section-box">
+            <div class="section-header">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-users"></i>
+                    1. Labor Cost (Biaya Tenaga Kerja)
+                </h3>
+            </div>
+            <div class="section-content space-y-4">
+                <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-teal-700 font-semibold">Operator Cost</p>
+                            <p class="text-2xl font-bold text-teal-800">Rp {{ labor_preview.operator_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-teal-700 font-semibold">Assistant Cost</p>
+                            <p class="text-2xl font-bold text-teal-800">Rp {{ labor_preview.assistant_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-emerald-700 font-semibold">Total Labor Cost</p>
+                            <p class="text-2xl font-bold text-emerald-800">Rp {{ labor_preview.total_labor_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="group">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-600 hover:text-teal-600 flex items-center gap-2">
+                        <i class="fas fa-chevron-right group-open:rotate-90 transition-transform"></i>
+                        Lihat Detail Breakdown ({{ labor_preview.operator_details|length }} operator, {{ labor_preview.assistant_details|length }} assistant)
+                    </summary>
+                    <div class="mt-3 space-y-2 pl-6">
+                        {% for detail in labor_preview.operator_details %}
+                        <div class="cost-item text-sm">
+                            <div class="flex justify-between">
+                                <span class="font-semibold text-slate-700">{{ detail.name }}</span>
+                                <span class="text-slate-500">({{ detail.month }})</span>
+                            </div>
+                            <div class="text-xs text-slate-600 mt-1">
+                                {{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0 }}/jam = 
+                                <span class="font-bold text-teal-700">Rp {{ detail.cost|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% for detail in labor_preview.assistant_details %}
+                        <div class="cost-item text-sm">
+                            <div class="flex justify-between">
+                                <span class="font-semibold text-slate-700">{{ detail.name }} (Assistant)</span>
+                                <span class="text-slate-500">({{ detail.month }})</span>
+                            </div>
+                            <div class="text-xs text-slate-600 mt-1">
+                                {{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0 }}/jam = 
+                                <span class="font-bold text-teal-700">Rp {{ detail.cost|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- 2. MACHINE COST -->
+        <div class="section-box">
+            <div class="section-header">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-cogs"></i>
+                    2. Machine Cost (Biaya Mesin)
+                </h3>
+            </div>
+            <div class="section-content space-y-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-blue-700 font-semibold">Total Hours</p>
+                            <p class="text-2xl font-bold text-blue-800">{{ machine_preview.total_machine_hours|floatformat:2 }} jam</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-blue-700 font-semibold">Total Machine Cost</p>
+                            <p class="text-2xl font-bold text-blue-800">Rp {{ machine_preview.total_machine_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {% if machine_preview.machine_details %}
+                <details class="group">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-600 hover:text-teal-600 flex items-center gap-2">
+                        <i class="fas fa-chevron-right group-open:rotate-90 transition-transform"></i>
+                        Lihat Detail per Mesin ({{ machine_preview.machine_details|length }} mesin)
+                    </summary>
+                    <div class="mt-3 space-y-2 pl-6">
+                        {% for detail in machine_preview.machine_details %}
+                        <div class="cost-item text-sm">
+                            <div class="font-semibold text-slate-700">{{ detail.machine_name }}</div>
+                            <div class="text-xs text-slate-600 mt-1">
+                                {{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0|intcomma }}/jam = 
+                                <span class="font-bold text-blue-700">Rp {{ detail.cost|floatformat:0|intcomma }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3. DIRECT MATERIAL COST -->
+        <div class="section-box">
+            <div class="section-header">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-boxes"></i>
+                    3. Direct Material Cost (Biaya Bahan Baku)
+                </h3>
+            </div>
+            <div class="section-content space-y-4">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-purple-700 font-semibold">Goods Issue (GI)</p>
+                            <p class="text-2xl font-bold text-purple-800">Rp {{ material_preview.gi_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-rose-700 font-semibold">Production Return (PR)</p>
+                            <p class="text-2xl font-bold text-rose-800">- Rp {{ material_preview.pr_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-emerald-700 font-semibold">Net Material Cost</p>
+                            <p class="text-2xl font-bold text-emerald-800">Rp {{ material_preview.net_material_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="group">
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-600 hover:text-teal-600 flex items-center gap-2">
+                        <i class="fas fa-chevron-right group-open:rotate-90 transition-transform"></i>
+                        Lihat Detail Material ({{ material_preview.gi_details|length }} GI, {{ material_preview.pr_details|length }} PR)
+                    </summary>
+                    <div class="mt-3 space-y-4 pl-6">
+                        {% if material_preview.gi_details %}
+                        <div>
+                            <h4 class="font-bold text-purple-700 mb-2 text-sm">Goods Issue:</h4>
+                            <div class="space-y-1">
+                                {% for detail in material_preview.gi_details %}
+                                <div class="cost-item text-xs">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold">{{ detail.item_sku }} - {{ detail.item_name }}</span>
+                                        <span class="font-bold text-purple-700">Rp {{ detail.total_cost|floatformat:0|intcomma }}</span>
+                                    </div>
+                                    <div class="text-slate-500 mt-0.5">
+                                        {{ detail.quantity }} {{ detail.uom }} × Rp {{ detail.unit_cost|floatformat:0|intcomma }}
+                                        <span class="mx-2">•</span>
+                                        {{ detail.transaction_date|date:"d M Y" }}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if material_preview.pr_details %}
+                        <div>
+                            <h4 class="font-bold text-rose-700 mb-2 text-sm">Production Returns:</h4>
+                            <div class="space-y-1">
+                                {% for detail in material_preview.pr_details %}
+                                <div class="cost-item text-xs bg-rose-50 border-rose-200">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold">{{ detail.item_sku }} - {{ detail.item_name }}</span>
+                                        <span class="font-bold text-rose-700">- Rp {{ detail.total_cost|floatformat:0|intcomma }}</span>
+                                    </div>
+                                    <div class="text-slate-500 mt-0.5">
+                                        {{ detail.quantity }} {{ detail.uom }} × Rp {{ detail.unit_cost|floatformat:0|intcomma }}
+                                        <span class="mx-2">•</span>
+                                        {{ detail.transaction_date|date:"d M Y" }}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- 4. FACTORY OVERHEAD (FOH) -->
+        <div class="section-box">
+            <div class="section-header">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-industry"></i>
+                    4. Factory Overhead (FOH)
+                </h3>
+            </div>
+            <div class="section-content space-y-6">
+
+                <!-- 4A. FOH Machine Cost -->
+                <div class="border-l-4 border-blue-500 pl-4">
+                    <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-cog text-blue-500"></i>
+                        FOH Machine Cost (Auto-Recommended)
+                    </h4>
+                    <div class="bg-blue-50 rounded-lg p-4 mb-3">
+                        <p class="text-sm text-slate-600 mb-2">Total Machine Cost: <span class="font-bold text-blue-700">Rp {{ machine_preview.total_machine_cost|floatformat:0|intcomma }}</span></p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">Allocation Method:</label>
+                                <select name="foh_machine_divider" id="foh_machine_divider" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" onchange="updateFOHMachineDivider()">
+                                    <option value="direct" selected>Direct (Full Cost)</option>
+                                    <option value="oplagh">Based on Oplagh</option>
+                                    <option value="orders">Based on Orders</option>
+                                    <option value="manual">Manual Divider</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">Divider Value:</label>
+                                <input type="number" name="foh_machine_divider_value" id="foh_machine_divider_value" value="1" step="0.01" 
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4B. FOH Indirect Material -->
+                <div class="border-l-4 border-amber-500 pl-4">
+                    <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-warehouse text-amber-500"></i>
+                        FOH Indirect Material
+                    </h4>
+                    <div class="bg-amber-50 rounded-lg p-4 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">Start Date:</label>
+                                <input type="date" name="foh_start_date" id="foh_start_date" value="{{ today|date:'Y-m-d' }}" 
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">End Date:</label>
+                                <input type="date" name="foh_end_date" id="foh_end_date" value="{{ today|date:'Y-m-d' }}" 
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        
+                        <button type="button" onclick="filterIndirectMaterial()" 
+                                class="w-full px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold transition-colors">
+                            <i class="fas fa-filter mr-2"></i> Filter Indirect Material
+                        </button>
+                        
+                        <!-- Breakdown Result -->
+                        <div id="indirect-breakdown-container" class="hidden">
+                            <div class="bg-white border border-amber-200 rounded p-3 mb-2">
+                                <div class="flex justify-between items-center mb-2">
+                                    <p class="text-sm font-bold text-amber-800">Filter Results:</p>
+                                    <button type="button" onclick="useIndirectTotal()" 
+                                            class="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded text-xs font-semibold transition-colors">
+                                        <i class="fas fa-check mr-1"></i> Use This Total Value
+                                    </button>
+                                </div>
+                                <p class="text-xs text-slate-600 mb-2">
+                                    Total Indirect Material: <span id="indirect-total-display" class="font-bold text-amber-700">Rp 0</span>
+                                </p>
+                                <p class="text-xs text-slate-500">
+                                    <span id="indirect-items-count">0</span> items found
+                                </p>
+                            </div>
+                            
+                            <div id="indirect-breakdown" class="space-y-1">
+                                <!-- Items will be inserted here by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- FOH Indirect Total Input (Hidden, auto-filled) -->
+                        <input type="hidden" name="foh_indirect_total" id="foh_indirect_total" value="0">
+                        <input type="hidden" name="foh_indirect_start_date" id="foh_indirect_start_hidden">
+                        <input type="hidden" name="foh_indirect_end_date" id="foh_indirect_end_hidden">
+                        
+                        <div id="foh-indirect-value-display" class="hidden bg-emerald-50 border border-emerald-200 rounded p-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs text-slate-600">FOH Indirect Value:</p>
+                                    <p class="text-lg font-bold text-emerald-700" id="foh-indirect-amount">Rp 0</p>
+                                </div>
+                                <button type="button" onclick="clearIndirectTotal()" 
+                                        class="px-2 py-1 bg-rose-500 hover:bg-rose-600 text-white rounded text-xs">
+                                    <i class="fas fa-times"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white border border-amber-200 rounded p-3">
+                            <p class="text-xs text-amber-700 font-semibold mb-1">
+                                <i class="fas fa-lightbulb mr-1"></i> Hint: Pembagi Rekomendasi
+                            </p>
+                            <p class="text-xs text-slate-600">
+                                Jumlah job FINISH bulan ini: <span class="font-bold text-amber-700">{{ finished_jobs_hint }}</span>
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">Allocation Method:</label>
+                                <select name="foh_indirect_divider" id="foh_indirect_divider" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" onchange="updateFOHIndirectDivider()">
+                                    <option value="manual" selected>Manual Divider</option>
+                                    <option value="oplagh">Based on Oplagh</option>
+                                    <option value="orders">Based on Orders</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-slate-600 mb-1 block">Divider Value:</label>
+                                <input type="number" name="foh_indirect_divider_value" id="foh_indirect_divider_value" value="{{ finished_jobs_hint }}" step="0.01" 
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4C. Other FOH (Manual Input) -->
+                <div class="border-l-4 border-emerald-500 pl-4">
+                    <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-plus-circle text-emerald-500"></i>
+                        Other FOH (Manual)
+                    </h4>
+                    
+                    <div id="foh-items-container" class="space-y-2 mb-3">
+                        <!-- FOH items will be added here dynamically -->
+                    </div>
+
+                    <button type="button" onclick="addFOHItem()" 
+                            class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-semibold transition-colors">
+                        <i class="fas fa-plus mr-2"></i> Add FOH Item
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 5. FINAL CALCULATION -->
+        <div class="section-box">
+            <div class="section-header">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-calculator"></i>
+                    5. Final Calculation
+                </h3>
+            </div>
+            <div class="section-content space-y-4">
+                <div>
+                    <label class="text-sm font-semibold text-slate-700 mb-2 block">
+                        Final Divider (untuk HPP per unit):
+                        <span class="tooltip-icon ml-1 relative inline-block cursor-help">
+                            <i class="fas fa-info-circle text-xs text-slate-400"></i>
+                            <div class="tooltip-content hidden absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-slate-800 text-white text-xs rounded px-3 py-2 w-64">
+                                Pilih divider untuk menghitung HPP per unit:<br>
+                                • <strong>Orders:</strong> Total pesanan<br>
+                                • <strong>Oplagh:</strong> Total oplagh<br>
+                                • <strong>Hasil:</strong> Hasil produksi aktual ✨
+                            </div>
+                        </span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-4">
+                        {# Option 1: Orders #}
+                        <label class="flex items-center gap-3 p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-teal-500 hover:bg-teal-50 transition-all group">
+                            <input type="radio" name="final_divider" value="orders" class="w-5 h-5 text-teal-600">
+                            <div class="flex-1">
+                                <p class="font-semibold text-slate-800 group-hover:text-teal-700">Orders</p>
+                                <p class="text-xs text-slate-500">Value: <span class="font-bold text-teal-600">{{ job.orders }}</span></p>
+                                <p class="text-xs text-slate-400 mt-1">Total pesanan</p>
+                            </div>
+                            <i class="fas fa-clipboard-list text-2xl text-slate-300 group-hover:text-teal-500"></i>
+                        </label>
+
+                        {# Option 2: Oplagh #}
+                        <label class="flex items-center gap-3 p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-teal-500 hover:bg-teal-50 transition-all group">
+                            <input type="radio" name="final_divider" value="oplagh" {% if not job.hasil %}checked{% endif %} class="w-5 h-5 text-teal-600">
+                            <div class="flex-1">
+                                <p class="font-semibold text-slate-800 group-hover:text-teal-700">Oplagh</p>
+                                <p class="text-xs text-slate-500">Value: <span class="font-bold text-teal-600">{{ job.oplagh|default:0 }}</span></p>
+                                <p class="text-xs text-slate-400 mt-1">Total oplagh</p>
+                            </div>
+                            <i class="fas fa-layer-group text-2xl text-slate-300 group-hover:text-teal-500"></i>
+                        </label>
+
+                        {# Option 3: Hasil (NEW!) #}
+                        <label class="flex items-center gap-3 p-4 border-2 {% if job.hasil %}border-emerald-500 bg-emerald-50{% else %}border-slate-200{% endif %} rounded-lg cursor-pointer hover:border-emerald-500 hover:bg-emerald-50 transition-all group">
+                            <input type="radio" name="final_divider" value="hasil" {% if job.hasil %}checked{% endif %} class="w-5 h-5 text-emerald-600">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <p class="font-semibold text-slate-800 group-hover:text-emerald-700">Hasil</p>
+                                    <span class="px-2 py-0.5 bg-emerald-500 text-white text-xs font-bold rounded">RECOMMENDED</span>
+                                </div>
+                                <p class="text-xs text-slate-500">Value: 
+                                    {% if job.hasil %}
+                                    <span class="font-bold text-emerald-600">{{ job.hasil }}</span>
+                                    {% else %}
+                                    <span class="font-bold text-rose-500">Not set</span>
+                                    {% endif %}
+                                </p>
+                                <p class="text-xs text-slate-400 mt-1">Hasil produksi aktual ✨</p>
+                            </div>
+                            <i class="fas fa-check-circle text-2xl {% if job.hasil %}text-emerald-500{% else %}text-slate-300{% endif %} group-hover:text-emerald-500"></i>
+                        </label>
+                    </div>
+
+                    {% if not job.hasil %}
+                    <div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2">
+                        <i class="fas fa-exclamation-triangle text-amber-600 mt-0.5"></i>
+                        <div class="flex-1 text-xs text-amber-700">
+                            <p class="font-semibold mb-1">⚠️ Hasil belum diisi!</p>
+                            <p>Hasil produksi aktual belum tercatat di Job. Gunakan Oplagh atau Orders sebagai divider sementara. Untuk accuracy terbaik, isi field 'hasil' di Job terlebih dahulu.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="text-sm font-semibold text-slate-700 mb-2 block">Notes (Optional):</label>
+                    <textarea name="notes" rows="3" 
+                            class="w-full px-4 py-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                            placeholder="Catatan tambahan untuk perhitungan ini...">{{ calculation.notes }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-between gap-4">
+            <button type="submit" name="action" value="reset" 
+                    onclick="return confirm('Reset semua perhitungan?')"
+                    class="px-6 py-3 bg-slate-500 hover:bg-slate-600 text-white rounded-xl font-bold transition-colors">
+                <i class="fas fa-redo mr-2"></i> Reset
+            </button>
+
+            <div class="flex gap-3">
+                <button type="submit" name="action" value="calculate" 
+                        class="px-8 py-3 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-teal-500/30 transition-all">
+                    <i class="fas fa-calculator mr-2"></i> Calculate COGM
+                </button>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<style>
+/* Tooltip hover effect */
+.tooltip-icon:hover .tooltip-content {
+    display: block;
+}
+</style>
+
+<script>
+let fohItemCount = 0;
+const jobOplagh = {{ job.oplagh|default:0 }};
+const jobOrders = {{ job.orders }};
+
+// Auto-fill FOH Machine divider value
+function updateFOHMachineDivider() {
+    const method = document.getElementById('foh_machine_divider').value;
+    const valueInput = document.getElementById('foh_machine_divider_value');
+    
+    if (method === 'direct') {
+        valueInput.value = 1;
+        valueInput.readOnly = true;
+    } else if (method === 'oplagh') {
+        valueInput.value = jobOplagh;
+        valueInput.readOnly = false;
+    } else if (method === 'orders') {
+        valueInput.value = jobOrders;
+        valueInput.readOnly = false;
+    } else {
+        valueInput.value = 1;
+        valueInput.readOnly = false;
+    }
+}
+
+// Auto-fill FOH Indirect divider value
+function updateFOHIndirectDivider() {
+    const method = document.getElementById('foh_indirect_divider').value;
+    const valueInput = document.getElementById('foh_indirect_divider_value');
+    
+    if (method === 'oplagh') {
+        valueInput.value = jobOplagh;
+    } else if (method === 'orders') {
+        valueInput.value = jobOrders;
+    } else {
+        valueInput.value = {{ finished_jobs_hint }};
+    }
+}
+
+// Filter Indirect Material (AJAX)
+function filterIndirectMaterial() {
+    const startDate = document.getElementById('foh_start_date').value;
+    const endDate = document.getElementById('foh_end_date').value;
+    
+    if (!startDate || !endDate) {
+        alert('Pilih date range terlebih dahulu!');
+        return;
+    }
+    
+    // Show loading
+    const breakdownContainer = document.getElementById('indirect-breakdown-container');
+    breakdownContainer.classList.remove('hidden');
+    document.getElementById('indirect-breakdown').innerHTML = '<p class="text-sm text-slate-500 text-center py-3"><i class="fas fa-spinner fa-spin mr-2"></i>Loading...</p>';
+    
+    // AJAX call
+    fetch(`/keuangan/ajax/filter-indirect-material/?start_date=${startDate}&end_date=${endDate}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update display
+                document.getElementById('indirect-total-display').textContent = `Rp ${parseInt(data.total_indirect).toLocaleString('id-ID')}`;
+                document.getElementById('indirect-items-count').textContent = data.details_count;
+                
+                // Show breakdown
+                const breakdownDiv = document.getElementById('indirect-breakdown');
+                breakdownDiv.innerHTML = '';
+                
+                if (data.details && data.details.length > 0) {
+                    data.details.forEach(item => {
+                        breakdownDiv.innerHTML += `
+                            <div class="text-xs bg-white border border-amber-100 rounded p-2">
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-slate-700">${item.item_name}</span>
+                                    <span class="text-amber-700 font-bold">Rp ${parseInt(item.cost).toLocaleString('id-ID')}</span>
+                                </div>
+                                <div class="text-slate-500 mt-0.5">
+                                    ${item.quantity} × ${item.date}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    if (data.details_count > 10) {
+                        breakdownDiv.innerHTML += `<p class="text-xs text-slate-500 text-center py-2">... and ${data.details_count - 10} more items</p>`;
+                    }
+                } else {
+                    breakdownDiv.innerHTML = '<p class="text-sm text-slate-500 text-center py-3">No indirect material found in this period</p>';
+                }
+                
+                // Store total for later use
+                window.indirectMaterialTotal = data.total_indirect;
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to load indirect material data');
+        });
+}
+
+// Use Indirect Total
+function useIndirectTotal() {
+    if (!window.indirectMaterialTotal) {
+        alert('Filter data terlebih dahulu!');
+        return;
+    }
+    
+    const startDate = document.getElementById('foh_start_date').value;
+    const endDate = document.getElementById('foh_end_date').value;
+    
+    // Set hidden fields
+    document.getElementById('foh_indirect_total').value = window.indirectMaterialTotal;
+    document.getElementById('foh_indirect_start_hidden').value = startDate;
+    document.getElementById('foh_indirect_end_hidden').value = endDate;
+    
+    // Show value display
+    document.getElementById('foh-indirect-value-display').classList.remove('hidden');
+    document.getElementById('foh-indirect-amount').textContent = `Rp ${parseInt(window.indirectMaterialTotal).toLocaleString('id-ID')}`;
+    
+    // Success message
+    alert('FOH Indirect total berhasil digunakan!');
+}
+
+// Clear Indirect Total
+function clearIndirectTotal() {
+    document.getElementById('foh_indirect_total').value = '0';
+    document.getElementById('foh_indirect_start_hidden').value = '';
+    document.getElementById('foh_indirect_end_hidden').value = '';
+    document.getElementById('foh-indirect-value-display').classList.add('hidden');
+    window.indirectMaterialTotal = null;
+}
+
+// Add FOH Item
+function addFOHItem() {
+    const container = document.getElementById('foh-items-container');
+    const itemHtml = `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3" id="foh-item-${fohItemCount}">
+            <div class="flex items-start gap-3">
+                <div class="flex-1 grid grid-cols-4 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 mb-1 block">Description:</label>
+                        <input type="text" name="overhead_desc_${fohItemCount}" 
+                               class="w-full px-3 py-2 border border-slate-300 rounded text-sm" 
+                               placeholder="e.g., Utilities">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 mb-1 block">Total Cost:</label>
+                        <input type="number" name="overhead_cost_${fohItemCount}" step="0.01"
+                               class="w-full px-3 py-2 border border-slate-300 rounded text-sm" 
+                               placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 mb-1 block">Method:</label>
+                        <select name="overhead_divider_${fohItemCount}" 
+                                class="w-full px-3 py-2 border border-slate-300 rounded text-sm"
+                                onchange="updateOverheadDivider(${fohItemCount})">
+                            <option value="direct">Direct</option>
+                            <option value="oplagh">Oplagh</option>
+                            <option value="orders">Orders</option>
+                            <option value="manual">Manual</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 mb-1 block">Divider:</label>
+                        <input type="number" name="overhead_divider_value_${fohItemCount}" value="1" step="0.01"
+                               id="overhead_divider_value_${fohItemCount}"
+                               class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+                    </div>
+                </div>
+                <button type="button" onclick="removeFOHItem(${fohItemCount})" 
+                        class="mt-6 px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded text-sm transition-colors">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', itemHtml);
+    fohItemCount++;
+    
+    // Update hidden count field
+    let countInput = document.querySelector('input[name="overhead_count"]');
+    if (!countInput) {
+        countInput = document.createElement('input');
+        countInput.type = 'hidden';
+        countInput.name = 'overhead_count';
+        document.getElementById('cogmForm').appendChild(countInput);
+    }
+    countInput.value = fohItemCount;
+}
+
+// Remove FOH Item
+function removeFOHItem(id) {
+    document.getElementById(`foh-item-${id}`).remove();
+}
+
+// Update Overhead Divider
+function updateOverheadDivider(index) {
+    const select = document.querySelector(`select[name="overhead_divider_${index}"]`);
+    const input = document.getElementById(`overhead_divider_value_${index}`);
+    
+    if (select.value === 'direct') {
+        input.value = 1;
+    } else if (select.value === 'oplagh') {
+        input.value = jobOplagh;
+    } else if (select.value === 'orders') {
+        input.value = jobOrders;
+    } else {
+        input.value = 1;
+    }
+}
+
+// Update JavaScript untuk get job values termasuk 'hasil'
+function updateJobValuesDisplay() {
+    const jobNumber = '{{ job.job_number }}';
+    
+    fetch(`/keuangan/ajax/get-job-values/?job_number=${jobNumber}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Values already displayed in template
+                console.log('Job values:', data);
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,673 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+{% load analytic_filters %}
+
+{% block title %}Analytics Dashboard - ManuTrack{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- ========== TAB NAVIGATION ========== -->
+    <div class="rounded-2xl p-2" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+        <div class="flex space-x-2" role="tablist">
+            <button onclick="switchTab('main')" id="tab-main" 
+                    class="tab-button active flex-1 px-6 py-3 rounded-xl font-semibold text-sm transition-all">
+                <i class="fas fa-chart-line mr-2"></i>
+                Main Overview
+            </button>
+            <button onclick="switchTab('operator')" id="tab-operator" 
+                    class="tab-button flex-1 px-6 py-3 rounded-xl font-semibold text-sm transition-all">
+                <i class="fas fa-user-chart mr-2"></i>
+                Operator Performance
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== MAIN TAB CONTENT ========== -->
+    <div id="content-main" class="tab-content">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- Card: Total Reports -->
+            <div class="rounded-2xl p-6 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 24px rgba(14, 165, 233, 0.2);">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-file-alt text-3xl opacity-80"></i>
+                    <span class="text-sm font-semibold px-3 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">Last 30d</span>
+                </div>
+                <p class="text-3xl font-bold">{{ total_reports_30days }}</p>
+                <p class="text-sm opacity-90 mt-2">Total Reports</p>
+            </div>
+
+            <!-- Card: Active Operators -->
+            <div class="rounded-2xl p-6 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-users text-3xl opacity-80"></i>
+                    <span class="text-sm font-semibold px-3 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">Active</span>
+                </div>
+                <p class="text-3xl font-bold">{{ total_operators_worked }}</p>
+                <p class="text-sm opacity-90 mt-2">Operators Worked</p>
+            </div>
+
+            <!-- Card: Avg Duration -->
+            <div class="rounded-2xl p-6 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #a855f7, #9333ea); box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2);">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-clock text-3xl opacity-80"></i>
+                    <span class="text-sm font-semibold px-3 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">Average</span>
+                </div>
+                <p class="text-3xl font-bold">{{ avg_work_duration }}</p>
+                <p class="text-sm opacity-90 mt-2">Minutes per Report</p>
+            </div>
+
+            <!-- Card: Analysis Tool -->
+            <div class="rounded-2xl p-6 text-white shadow-lg cursor-pointer transition-all duration-300 hover:transform hover:scale-105"
+                 onclick="switchTab('operator')" style="background: linear-gradient(135deg, #06b6d4, #0891b2); box-shadow: 0 8px 24px rgba(6, 182, 212, 0.2);">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-chart-bar text-3xl opacity-80"></i>
+                    <i class="fas fa-arrow-right text-xl opacity-80"></i>
+                </div>
+                <p class="text-lg font-bold">Analyze Performance</p>
+                <p class="text-sm opacity-90 mt-2">Click to start →</p>
+            </div>
+
+        </div>
+
+        <!-- Top Performers -->
+        <div class="rounded-2xl p-6 mt-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Top Performers</h3>
+                    <p class="text-xs mt-1" style="color: rgba(203, 213, 225, 0.5);">By total work hours (Last 30 days)</p>
+                </div>
+                <i class="fas fa-trophy text-amber-500 text-2xl"></i>
+            </div>
+            
+            <div class="space-y-3">
+                {% if top_performers %}
+                    {% for performer in top_performers %}
+                    <div class="flex items-center justify-between p-4 rounded-xl transition-all duration-200" style="background: rgba(15, 23, 42, 0.4);" onmouseover="this.style.background='rgba(14, 165, 164, 0.08)'" onmouseout="this.style.background='rgba(15, 23, 42, 0.4)'">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style="background: linear-gradient(to bottom right, #0ea5e9, #0284c7);">
+                                {{ forloop.counter }}
+                            </div>
+                            <div>
+                                <p class="font-semibold text-slate-100">{{ performer.operator_name }}</p>
+                                <p class="text-xs" style="color: rgba(203, 213, 225, 0.5);">{{ performer.report_count }} reports</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-bold" style="color: #22d3ee;">{{ performer.total_work_minutes|floatformat:0 }}</p>
+                            <p class="text-xs" style="color: rgba(203, 213, 225, 0.5);">minutes</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8" style="color: rgba(203, 213, 225, 0.4);">
+                        <i class="fas fa-inbox text-4xl mb-2"></i>
+                        <p class="text-sm">No data available</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== OPERATOR PERFORMANCE TAB CONTENT ========== -->
+    <div id="content-operator" class="tab-content hidden">
+        
+        <!-- Filter Form -->
+        <div class="rounded-2xl p-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-100">Performance Analysis Filters</h3>
+                <i class="fas fa-filter" style="color: rgba(203, 213, 225, 0.4);"></i>
+            </div>
+            
+            <form method="POST" id="analysisFilterForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {% csrf_token %}
+                
+                <!-- Operator Selection -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2" style="color: rgba(203, 213, 225, 0.7);">
+                        <i class="fas fa-user mr-1 text-blue-400"></i> Select Operator
+                    </label>
+                    <select name="operator_id" id="operator_id" required 
+                            class="w-full px-4 py-2.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500" 
+                            style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                        <option value="">Choose operator...</option>
+                        {% for operator in operators %}
+                        <option value="{{ operator.id }}" {% if selected_operator and selected_operator.id == operator.id %}selected{% endif %}>
+                            {{ operator.full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Analyze By -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2" style="color: rgba(203, 213, 225, 0.7);">
+                        <i class="fas fa-project-diagram mr-1 text-emerald-400"></i> Analyze By
+                    </label>
+                    <select name="analyze_by" id="analyze_by"
+                            class="w-full px-4 py-2.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500" 
+                            style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                        <option value="machine" {% if analyze_by == 'machine' %}selected{% endif %}>Machine</option>
+                        <option value="non_operator" {% if analyze_by == 'non_operator' %}selected{% endif %}>Non-Operator Job Type</option>
+                    </select>
+                </div>
+
+                <!-- Role As -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2" style="color: rgba(203, 213, 225, 0.7);">
+                        <i class="fas fa-user-tag mr-1 text-purple-400"></i> Role As
+                    </label>
+                    <select name="role_as" id="role_as"
+                            class="w-full px-4 py-2.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500" 
+                            style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                        <option value="head" {% if role_as == 'head' %}selected{% endif %}>Head Operator</option>
+                        <option value="assistant" {% if role_as == 'assistant' %}selected{% endif %}>Assistant</option>
+                    </select>
+                </div>
+
+                <!-- Date Start -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2" style="color: rgba(203, 213, 225, 0.7);">
+                        <i class="far fa-calendar mr-1 text-cyan-400"></i> Start Date
+                    </label>
+                    <input type="date" name="date_start" id="date_start" value="{{ date_start|date:'Y-m-d' }}"
+                           class="w-full px-4 py-2.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500" 
+                           style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                </div>
+
+                <!-- Date End -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2" style="color: rgba(203, 213, 225, 0.7);">
+                        <i class="far fa-calendar-check mr-1 text-cyan-400"></i> End Date
+                    </label>
+                    <input type="date" name="date_end" id="date_end" value="{{ date_end|date:'Y-m-d' }}"
+                           class="w-full px-4 py-2.5 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-cyan-500" 
+                           style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                </div>
+
+                <!-- Submit Button -->
+                <div class="md:col-span-2 lg:col-span-5 flex justify-end space-x-3">
+                    <button type="button" onclick="resetAnalysisForm()"
+                            class="px-6 py-2.5 rounded-lg font-semibold text-sm transition-all" 
+                            style="border: 1px solid rgba(255,255,255,0.1); color: rgba(203, 213, 225, 0.8);"
+                            onmouseover="this.style.background='rgba(255,255,255,0.05)'" 
+                            onmouseout="this.style.background='transparent'">
+                        <i class="fas fa-redo mr-2"></i>Reset
+                    </button>
+                    <button type="submit" 
+                            class="px-6 py-2.5 text-white rounded-lg font-semibold text-sm shadow-lg transition-all" 
+                            style="background: linear-gradient(to right, #0ea5e9, #0284c7);"
+                            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 12px 28px rgba(14, 165, 233, 0.3)'" 
+                            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 24px rgba(14, 165, 233, 0.2)'">
+                        <i class="fas fa-search mr-2"></i>Analyze Performance
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Analysis Results -->
+        {% if analysis_data %}
+            {% if analysis_data.results %}
+            <!-- HAS DATA - Show Analysis Results -->
+            <div class="space-y-6">
+                
+                <!-- Summary Header -->
+                <div class="rounded-2xl p-6 text-white shadow-lg" style="background: linear-gradient(135deg, #0ea5e9, #4f46e5); box-shadow: 0 8px 24px rgba(14, 165, 233, 0.2);">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2">
+                                {{ selected_operator.full_name }}
+                            </h3>
+                            <p class="text-sm" style="color: rgba(255, 255, 255, 0.8);">
+                                <i class="far fa-calendar mr-2"></i>{{ date_start|date:'d M Y' }} - {{ date_end|date:'d M Y' }}
+                                <span class="mx-3">|</span>
+                                <i class="fas fa-briefcase mr-2"></i>{{ role_as|title }}
+                                <span class="mx-3">|</span>
+                                <i class="fas fa-project-diagram mr-2"></i>{{ analysis_data.type|title }}
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-3xl font-bold">{{ analysis_data.results|length }}</p>
+                            <p class="text-sm" style="color: rgba(255, 255, 255, 0.8);">
+                                {% if analysis_data.type == 'machine' %}Machines{% else %}Job Types{% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Chart -->
+                <div class="rounded-2xl p-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-100">Performance Comparison</h3>
+                            <p class="text-xs mt-1" style="color: rgba(203, 213, 225, 0.5);">Actual vs Expected Performance</p>
+                        </div>
+                        <div class="flex items-center space-x-4 text-xs">
+                            <div class="flex items-center">
+                                <span class="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Actual</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-3 h-3 rounded-full mr-2" style="background: rgba(148, 163, 184, 0.5);"></span>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Expected</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="height: 400px;">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Performance Percentage Chart -->
+                <div class="rounded-2xl p-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-100">Performance Percentage</h3>
+                            <p class="text-xs mt-1" style="color: rgba(203, 213, 225, 0.5);">Performance efficiency (%)</p>
+                        </div>
+                        <div class="flex items-center space-x-4 text-xs">
+                            <div class="flex items-center">
+                                <span class="w-3 h-3 bg-emerald-500 rounded-full mr-2"></span>
+                                <span style="color: rgba(203, 213, 225, 0.6);">≥80% Good</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-3 h-3 bg-amber-500 rounded-full mr-2"></span>
+                                <span style="color: rgba(203, 213, 225, 0.6);">60-79% Warning</span>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-3 h-3 bg-rose-500 rounded-full mr-2"></span>
+                                <span style="color: rgba(203, 213, 225, 0.6);"><60% Poor</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="height: 350px;">
+                        <canvas id="percentageChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detailed Results Table -->
+                <div class="rounded-2xl p-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+                    <h3 class="text-lg font-bold text-slate-100 mb-4">Detailed Analysis</h3>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                                    <th class="text-left py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">
+                                        {% if analysis_data.type == 'machine' %}Machine{% else %}Job Type{% endif %}
+                                    </th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Total Hasil</th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Total Hours</th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Reports</th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Actual/Hour</th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Expected/Hour</th>
+                                    <th class="text-right py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Performance</th>
+                                    <th class="text-center py-3 px-4 text-sm font-semibold" style="color: rgba(203, 213, 225, 0.7);">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in analysis_data.results %}
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='transparent'">
+                                    <td class="py-3 px-4">
+                                        <p class="font-semibold text-slate-100">{{ result.name }}</p>
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-sm" style="color: rgba(203, 213, 225, 0.7);">
+                                        {{ result.total_hasil|floatformat:0 }}
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-sm" style="color: rgba(203, 213, 225, 0.7);">
+                                        {{ result.total_hours }}h
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-sm" style="color: rgba(203, 213, 225, 0.7);">
+                                        {{ result.report_count }}
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-sm font-semibold text-blue-400">
+                                        {{ result.actual_performance }}
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-sm" style="color: rgba(203, 213, 225, 0.6);">
+                                        {{ result.expected_performance }}
+                                    </td>
+                                    <td class="text-right py-3 px-4 font-mono text-lg font-bold
+                                        {% if result.status == 'good' %}text-emerald-400
+                                        {% elif result.status == 'warning' %}text-amber-400
+                                        {% else %}text-rose-400{% endif %}">
+                                        {{ result.performance_percentage }}%
+                                    </td>
+                                    <td class="text-center py-3 px-4">
+                                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold
+                                            {% if result.status == 'good' %}text-emerald-400{% elif result.status == 'warning' %}text-amber-400{% else %}text-rose-400{% endif %}"
+                                            style="background: {% if result.status == 'good' %}rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2){% elif result.status == 'warning' %}rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2){% else %}rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2){% endif %};">
+                                            {{ result.status|upper }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Performance Insights -->
+                <div class="rounded-2xl p-6" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(59, 130, 246, 0.05)); border: 1px solid rgba(79, 70, 229, 0.2); backdrop-filter: blur(12px);">
+                    <div class="flex items-start space-x-4">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style="background: linear-gradient(to bottom right, #4f46e5, #4338ca);">
+                            <i class="fas fa-lightbulb text-white text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-100 mb-2">Performance Insights</h4>
+                            <ul class="space-y-2 text-sm" style="color: rgba(203, 213, 225, 0.7);">
+                                {% with best=analysis_data.results.0 worst=analysis_data.results|last %}
+                                {% if best %}
+                                <li class="flex items-start">
+                                    <i class="fas fa-check-circle text-emerald-400 mt-0.5 mr-2"></i>
+                                    <span><strong class="text-slate-100">Best Performance:</strong> {{ best.name }} with {{ best.performance_percentage }}% efficiency</span>
+                                </li>
+                                {% endif %}
+                                {% if worst and worst != best %}
+                                <li class="flex items-start">
+                                    <i class="fas fa-info-circle text-amber-400 mt-0.5 mr-2"></i>
+                                    <span><strong class="text-slate-100">Needs Improvement:</strong> {{ worst.name }} at {{ worst.performance_percentage }}% efficiency</span>
+                                </li>
+                                {% endif %}
+                                {% endwith %}
+                                <li class="flex items-start">
+                                    <i class="fas fa-chart-line text-blue-400 mt-0.5 mr-2"></i>
+                                    <span><strong class="text-slate-100">Total Output:</strong> {{ analysis_data.results|sum_attribute:'total_hasil'|floatformat:0 }} units across {{ analysis_data.results|length }} stations</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            {% else %}
+            <!-- NO DATA FOUND - Filter applied but no results -->
+            <div class="rounded-2xl overflow-hidden" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+                <!-- Info Header -->
+                <div class="px-6 py-4" style="background: linear-gradient(to right, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.05)); border-bottom: 1px solid rgba(245, 158, 11, 0.2);">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background: linear-gradient(to bottom right, #f59e0b, #d97706);">
+                            <i class="fas fa-exclamation-triangle text-white"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-100">No Data Found</h3>
+                            <p class="text-sm" style="color: rgba(203, 213, 225, 0.6);">No reports match your current filter criteria</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Applied Filters Display -->
+                <div class="p-6">
+                    <div class="rounded-xl p-4 border mb-6" style="background: rgba(15, 23, 42, 0.4); border-color: rgba(255,255,255,0.1);">
+                        <h4 class="text-sm font-bold mb-3 flex items-center" style="color: rgba(203, 213, 225, 0.7);">
+                            <i class="fas fa-filter mr-2" style="color: rgba(203, 213, 225, 0.5);"></i>
+                            Current Filter Settings:
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div class="flex items-center space-x-2">
+                                <i class="fas fa-user text-blue-400 text-xs"></i>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Operator:</span>
+                                <span class="font-semibold text-slate-100">{{ selected_operator.full_name }}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <i class="fas fa-project-diagram text-emerald-400 text-xs"></i>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Analyze By:</span>
+                                <span class="font-semibold text-slate-100">{{ analyze_by|title }}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <i class="fas fa-user-tag text-purple-400 text-xs"></i>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Role:</span>
+                                <span class="font-semibold text-slate-100">{{ role_as|title }}</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <i class="far fa-calendar text-cyan-400 text-xs"></i>
+                                <span style="color: rgba(203, 213, 225, 0.6);">Date Range:</span>
+                                <span class="font-semibold text-slate-100">{{ date_start|date:'d M Y' }} - {{ date_end|date:'d M Y' }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suggestions -->
+                    <div class="text-center py-8">
+                        <i class="fas fa-search text-6xl mb-4" style="color: rgba(203, 213, 225, 0.3);"></i>
+                        <h4 class="text-lg font-bold text-slate-100 mb-3">Possible Reasons</h4>
+                        <ul class="text-sm space-y-2 max-w-md mx-auto text-left" style="color: rgba(203, 213, 225, 0.6);">
+                            <li class="flex items-start space-x-2">
+                                <i class="fas fa-circle text-[6px] mt-1.5" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                <span>The selected operator has no reports in the specified date range</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <i class="fas fa-circle text-[6px] mt-1.5" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                <span>The operator worked as <strong class="text-slate-100">{% if role_as == 'head' %}assistant{% else %}head operator{% endif %}</strong> during this period (try switching the role)</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <i class="fas fa-circle text-[6px] mt-1.5" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                <span>No reports recorded for the selected analysis type (Machine/Job Type)</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <i class="fas fa-circle text-[6px] mt-1.5" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                <span>Try expanding the date range or selecting a different operator</span>
+                            </li>
+                        </ul>
+
+                        <div class="mt-8 flex justify-center space-x-3">
+                            <button onclick="resetAnalysisForm()" 
+                                    class="px-6 py-2.5 text-white rounded-lg font-semibold text-sm transition-all"
+                                    style="background: linear-gradient(to right, #475569, #334155);"
+                                    onmouseover="this.style.transform='translateY(-2px)'" 
+                                    onmouseout="this.style.transform='translateY(0)'">
+                                <i class="fas fa-redo mr-2"></i>Reset Filters
+                            </button>
+                            <button onclick="switchTab('main')" 
+                                    class="px-6 py-2.5 rounded-lg font-semibold text-sm transition-all"
+                                    style="border: 1px solid rgba(255,255,255,0.1); color: rgba(203, 213, 225, 0.8);"
+                                    onmouseover="this.style.background='rgba(255,255,255,0.05)'" 
+                                    onmouseout="this.style.background='transparent'">
+                                <i class="fas fa-arrow-left mr-2"></i>Back to Overview
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% elif selected_operator %}
+        <!-- OPERATOR SELECTED BUT NO ANALYSIS DATA (shouldn't happen, but kept for safety) -->
+        <div class="rounded-2xl p-12 text-center" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <i class="fas fa-chart-bar text-6xl mb-4" style="color: rgba(203, 213, 225, 0.3);"></i>
+            <h3 class="text-xl font-bold text-slate-100 mb-2">No Data Found</h3>
+            <p style="color: rgba(203, 213, 225, 0.5);">No reports found for the selected criteria. Try adjusting your filters.</p>
+        </div>
+        {% else %}
+        <!-- EMPTY STATE - No filter applied yet -->
+        <div class="rounded-2xl p-12 text-center" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <i class="fas fa-user-chart text-6xl mb-4" style="color: rgba(203, 213, 225, 0.3);"></i>
+            <h3 class="text-xl font-bold text-slate-100 mb-2">Start Analysis</h3>
+            <p style="color: rgba(203, 213, 225, 0.5);">Select an operator and criteria above to analyze performance data.</p>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+// ========== RESET FORM FUNCTION ==========
+function resetAnalysisForm() {
+    document.getElementById('analysisFilterForm').reset();
+    window.location.href = "{% url 'admin_produksi:analytic_dashboard' %}";
+}
+
+// ========== TAB SWITCHING ==========
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+    });
+    
+    document.querySelectorAll('.tab-button').forEach(button => {
+        button.classList.remove('active');
+        button.style.background = 'transparent';
+        button.style.color = 'rgba(203, 213, 225, 0.7)';
+        button.style.boxShadow = 'none';
+    });
+    
+    document.getElementById('content-' + tabName).classList.remove('hidden');
+    
+    const activeTab = document.getElementById('tab-' + tabName);
+    activeTab.classList.add('active');
+    activeTab.style.background = 'linear-gradient(to right, #0ea5e9, #0284c7)';
+    activeTab.style.color = 'white';
+    activeTab.style.boxShadow = '0 8px 24px rgba(14, 165, 233, 0.2)';
+}
+
+// ========== INITIALIZE ON PAGE LOAD ==========
+document.addEventListener('DOMContentLoaded', function() {
+    {% if selected_operator %}
+    switchTab('operator');
+    {% else %}
+    switchTab('main');
+    {% endif %}
+    
+    {% if analysis_json %}
+    const analysisData = {{ analysis_json|safe }};
+    if (analysisData && analysisData.results && analysisData.results.length > 0) {
+        initializeCharts(analysisData);
+    }
+    {% endif %}
+});
+
+// ========== INITIALIZE PERFORMANCE CHARTS ==========
+function initializeCharts(data) {
+    if (!data || !data.results || data.results.length === 0) return;
+    
+    const labels = data.results.map(r => r.name);
+    const actualData = data.results.map(r => r.actual_performance);
+    const expectedData = data.results.map(r => r.expected_performance);
+    const percentageData = data.results.map(r => r.performance_percentage);
+    
+    const percentageColors = data.results.map(r => {
+        if (r.status === 'good') return 'rgba(16, 185, 129, 0.8)';
+        if (r.status === 'warning') return 'rgba(245, 158, 11, 0.8)';
+        return 'rgba(239, 68, 68, 0.8)';
+    });
+    
+    Chart.defaults.color = 'rgba(203, 213, 225, 0.6)';
+    
+    // Chart 1: Performance Comparison
+    const perfCtx = document.getElementById('performanceChart');
+    if (perfCtx) {
+        new Chart(perfCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Actual Performance',
+                        data: actualData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Expected Performance',
+                        data: expectedData,
+                        backgroundColor: 'rgba(148, 163, 184, 0.5)',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Output per Hour', color: 'rgba(203, 213, 225, 0.6)' },
+                        ticks: { color: 'rgba(203, 213, 225, 0.6)' },
+                        grid: { color: 'rgba(148, 163, 184, 0.05)' },
+                        border: { color: 'rgba(148, 163, 184, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: 'rgba(203, 213, 225, 0.6)' },
+                        grid: { display: false },
+                        border: { color: 'rgba(148, 163, 184, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Chart 2: Performance Percentage
+    const percCtx = document.getElementById('percentageChart');
+    if (percCtx) {
+        new Chart(percCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Performance %',
+                    data: percentageData,
+                    backgroundColor: percentageColors,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.parsed.y.toFixed(2) + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 150,
+                        title: { display: true, text: 'Performance (%)', color: 'rgba(203, 213, 225, 0.6)' },
+                        ticks: {
+                            color: 'rgba(203, 213, 225, 0.6)',
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        grid: { color: 'rgba(148, 163, 184, 0.05)' },
+                        border: { color: 'rgba(148, 163, 184, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: 'rgba(203, 213, 225, 0.6)' },
+                        grid: { display: false },
+                        border: { color: 'rgba(148, 163, 184, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+}
+</script>
+
+{% endblock %}

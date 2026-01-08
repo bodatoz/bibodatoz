@@ -1,0 +1,278 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %} 
+
+{% block title %}GRN Detail - Warehouse{% endblock %}
+{% block page_title %}Goods Receipt Note Detail{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'warehouse:grn_list' %}" class="inline-flex items-center text-slate-500 hover:text-purple-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Kembali ke GRN List
+        </a>
+    </div>
+
+    <!-- Info Banner: GRN adalah Dokumen Saja -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+        <i class="fas fa-info-circle text-blue-600 mt-0.5"></i>
+        <div class="flex-1">
+            <p class="text-sm font-bold text-blue-800 mb-1">Dokumen Penerimaan Barang</p>
+            <p class="text-xs text-blue-700">
+                GRN ini adalah <strong>dokumen administrasi</strong> yang dibuat dari PO <strong>{{ grn.purchase_order.po_number }}</strong>. 
+                Stock sudah di-update saat barang diterima di Incoming Goods, dokumen ini hanya untuk arsip dan print.
+            </p>
+        </div>
+    </div>
+
+    <!-- Header Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-200 bg-slate-50/50">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2 font-mono">{{ grn.grn_number }}</h2>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Status Badge -->
+                        {% if grn.status == 'draft' %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
+                            <span class="w-2 h-2 bg-amber-500 rounded-full mr-2 animate-pulse"></span> Draft
+                        </span>
+                        {% elif grn.status == 'completed' %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm">
+                            <i class="fas fa-check-circle mr-2"></i> Completed
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm">
+                            <i class="fas fa-times-circle mr-2"></i> Cancelled
+                        </span>
+                        {% endif %}
+                        
+                        <!-- Reference PO -->
+                        {% if grn.purchase_order %}
+                        <a href="{% url 'warehouse:purchase_order_detail' grn.purchase_order.po_number %}" 
+                           class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">
+                            <i class="fas fa-file-invoice mr-2"></i> PO: {{ grn.purchase_order.po_number }}
+                        </a>
+                        {% endif %}
+                        
+                        <span class="text-sm text-slate-500 flex items-center">
+                            <i class="far fa-calendar-alt mr-1.5"></i>
+                            Dibuat: {{ grn.created_at|date:"d M Y, H:i" }}
+                        </span>
+                        
+                        {% if grn.completed_at %}
+                        <span class="text-sm text-emerald-600 flex items-center font-medium">
+                            <i class="fas fa-check-double mr-1.5"></i>
+                            Selesai: {{ grn.completed_at|date:"d M Y, H:i" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="window.print()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-bold flex items-center shadow-sm">
+                        <i class="fas fa-print mr-2"></i>Print GRN
+                    </button>
+                    
+                    <a href="{% url 'warehouse:grn_list' %}" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition font-bold flex items-center">
+                        <i class="fas fa-list mr-2"></i>List
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sections -->
+        <div class="p-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Supplier Info -->
+                <div class="space-y-4">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                        <i class="fas fa-truck mr-2 text-purple-500"></i> Supplier Info
+                    </h3>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-lg font-bold text-slate-800 mb-1">{{ grn.supplier.name }}</p>
+                        <p class="text-xs font-mono text-slate-500 mb-3 bg-white inline-block px-2 py-0.5 rounded border border-slate-200">{{ grn.supplier.code }}</p>
+                        
+                        <div class="space-y-1.5">
+                            {% if grn.supplier.contact_person %}
+                            <div class="flex items-center text-sm text-slate-600">
+                                <i class="fas fa-user w-5 text-slate-400"></i> {{ grn.supplier.contact_person }}
+                            </div>
+                            {% endif %}
+                            {% if grn.supplier.phone %}
+                            <div class="flex items-center text-sm text-slate-600">
+                                <i class="fas fa-phone w-5 text-slate-400"></i> {{ grn.supplier.phone }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Reference -->
+                <div class="space-y-4">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                        <i class="fas fa-file-contract mr-2 text-blue-500"></i> Referensi Dokumen
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg shadow-sm">
+                            <span class="text-xs font-medium text-slate-500">Delivery Note (DO)</span>
+                            <span class="text-sm font-bold text-slate-800">{{ grn.supplier_delivery_note|default:"-" }}</span>
+                        </div>
+                        {% if grn.supplier_invoice_number %}
+                        <div class="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg shadow-sm">
+                            <span class="text-xs font-medium text-slate-500">Invoice No.</span>
+                            <span class="text-sm font-bold text-slate-800">{{ grn.supplier_invoice_number }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg shadow-sm">
+                            <span class="text-xs font-medium text-slate-500">Tanggal Terima</span>
+                            <span class="text-sm font-bold text-slate-800">{{ grn.receipt_date|date:"d F Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="space-y-4">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                        <i class="fas fa-calculator mr-2 text-emerald-500"></i> Ringkasan
+                    </h3>
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-100 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-slate-600">Total Item</span>
+                            <span class="text-base font-bold text-slate-800">{{ items.count }}</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-3 border-t border-slate-200">
+                            <span class="text-sm text-slate-600">Total Nilai</span>
+                            <span class="text-xl font-bold text-emerald-600">Rp {{ total_value|floatformat:0|intcomma }}</span>
+                        </div>
+                        <div class="pt-2">
+                            <p class="text-[10px] text-slate-400 uppercase tracking-wide">Diterima Oleh:</p>
+                            <p class="text-sm font-medium text-slate-700">{{ grn.received_by.full_name|default:grn.received_by.username }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            {% if grn.notes %}
+            <div class="mt-8 p-4 bg-amber-50 border border-amber-100 rounded-xl text-amber-800 flex gap-3">
+                <i class="fas fa-sticky-note mt-0.5 text-amber-500"></i>
+                <div>
+                    <p class="text-xs font-bold uppercase mb-1 text-amber-600">Catatan</p>
+                    <p class="text-sm">{{ grn.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-boxes mr-2 text-purple-600"></i> Item Diterima (Copy dari PO)
+            </h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                        <th class="py-3 px-6 w-10 text-center">#</th>
+                        <th class="py-3 px-6">SKU / Item</th>
+                        <th class="py-3 px-6">Kategori</th>
+                        <th class="py-3 px-6">Batch No</th>
+                        <th class="py-3 px-6 text-right">Qty</th>
+                        <th class="py-3 px-6 text-right">Unit Cost</th>
+                        <th class="py-3 px-6 text-right">Total</th>
+                        <th class="py-3 px-6">Lokasi</th>
+                        <th class="py-3 px-6 text-center">QC Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                    {% for grn_item in items %}
+                    <tr class="hover:bg-slate-50 transition-colors duration-150">
+                        <td class="py-4 px-6 text-center text-slate-400">{{ forloop.counter }}</td>
+                        <td class="py-4 px-6">
+                            <p class="font-bold text-slate-800">{{ grn_item.item.name }}</p>
+                            <p class="text-xs font-mono text-slate-500 bg-slate-100 inline-block px-1.5 rounded mt-1 border border-slate-200">{{ grn_item.item.sku }}</p>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-600 border border-blue-100">
+                                {{ grn_item.item.category.name }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6">
+                            {% if grn_item.batch %}
+                            <span class="font-mono text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded border border-amber-100">
+                                {{ grn_item.batch.batch_number }}
+                            </span>
+                            {% else %}
+                            <span class="text-slate-400 italic text-xs">No Batch</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="font-bold">{{ grn_item.quantity_received|floatformat:2|intcomma }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ grn_item.item.uom_purchase }}</span>
+                        </td>
+                        <td class="py-4 px-6 text-right text-slate-600">
+                            Rp {{ grn_item.unit_cost|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6 text-right font-bold text-emerald-600">
+                            Rp {{ grn_item.total_cost|floatformat:0|intcomma }}
+                        </td>
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-1.5">
+                                <i class="fas fa-map-marker-alt text-slate-400 text-xs"></i>
+                                <span class="font-medium">{{ grn_item.location.code }}</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            {% if grn_item.quality_status == 'accepted' %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-700">
+                                <i class="fas fa-check mr-1"></i> OK
+                            </span>
+                            {% elif grn_item.quality_status == 'rejected' %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700">
+                                <i class="fas fa-times mr-1"></i> Reject
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-yellow-100 text-yellow-700">
+                                <i class="fas fa-clock mr-1"></i> Hold
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="py-8 text-center text-slate-400">
+                            <i class="fas fa-inbox text-4xl mb-2"></i>
+                            <p>Tidak ada item</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-50 border-t border-slate-200">
+                    <tr>
+                        <td colspan="6" class="py-4 px-6 text-right font-bold text-slate-600 text-sm uppercase tracking-wider">Total:</td>
+                        <td class="py-4 px-6 text-right font-bold text-emerald-600 text-lg">Rp {{ total_value|floatformat:0|intcomma }}</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Print specific overrides */
+@media print {
+    body { background: white !important; color: black !important; }
+    .glass-effect, .bg-white, .bg-slate-50 { background: white !important; border: 1px solid #eee !important; box-shadow: none !important; }
+    header, button, a[href]:not([href^="#"]) { display: none !important; }
+    .main-content { margin-left: 0 !important; padding: 20px !important; }
+    .text-white { color: black !important; }
+}
+</style>
+{% endblock %}

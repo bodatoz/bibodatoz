@@ -1,0 +1,261 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Receive Goods - {{ po.po_number }}{% endblock %}
+{% block page_title %}Receive Goods{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="flex items-center space-x-4">
+        <a href="{% url 'warehouse:incoming_goods_list' %}" 
+           class="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
+            <i class="fas fa-arrow-left text-slate-600"></i>
+        </a>
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800">Receive Goods</h2>
+            <p class="text-sm text-slate-500">PO: <span class="font-bold text-emerald-600">{{ po.po_number }}</span></p>
+        </div>
+    </div>
+
+    <!-- PO Info -->
+    <div class="bg-emerald-50 rounded-xl border border-emerald-200 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+            <div>
+                <div class="text-emerald-600 mb-1">Supplier</div>
+                <div class="font-bold text-emerald-800">{{ po.supplier.name }}</div>
+            </div>
+            <div>
+                <div class="text-emerald-600 mb-1">PO Date</div>
+                <div class="font-bold text-emerald-800">{{ po.po_date|date:"d M Y" }}</div>
+            </div>
+            <div>
+                <div class="text-emerald-600 mb-1">Total Items</div>
+                <div class="font-bold text-emerald-800">{{ items|length }} items</div>
+            </div>
+            <div>
+                <div class="text-emerald-600 mb-1">Received Progress</div>
+                <div class="font-bold text-emerald-800">{{ received_percentage|floatformat:0 }}%</div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" id="receiveForm" class="space-y-6">
+        {% csrf_token %}
+        
+        <!-- Receiving Date & Notes -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+                <i class="fas fa-calendar-alt text-emerald-500"></i>
+                <span>Receiving Information</span>
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                        Receiving Date <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="date" name="receiving_date" required
+                           value="{% now 'Y-m-d' %}"
+                           max="{% now 'Y-m-d' %}"
+                           class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Notes</label>
+                    <input type="text" name="notes"
+                           placeholder="e.g., Invoice number, delivery notes..."
+                           class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <!-- Items to Receive -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+                <i class="fas fa-boxes text-emerald-500"></i>
+                <span>Items to Receive</span>
+            </h3>
+            
+            <div class="space-y-4">
+                {% for item_data in items %}
+                <div class="border border-slate-200 rounded-lg p-4 hover:border-emerald-300 transition-colors" 
+                     data-item-id="{{ forloop.counter }}" 
+                     data-sku="{{ item_data.item.sku }}">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex-1">
+                            <div class="font-bold text-slate-800">{{ item_data.item.name }}</div>
+                            <div class="text-sm text-slate-500">SKU: {{ item_data.item.sku }}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-slate-500">Ordered</div>
+                            <div class="font-bold text-slate-800">{{ item_data.quantity_ordered }} {{ item_data.item.uom_purchase }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    {% if item_data.quantity_received > 0 %}
+                    <div class="mb-3">
+                        <div class="flex justify-between text-xs text-slate-600 mb-1">
+                            <span>Already Received: {{ item_data.quantity_received }} {{ item_data.item.uom_purchase }}</span>
+                            <span>Remaining: {{ item_data.remaining_quantity }} {{ item_data.item.uom_purchase }}</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2">
+                            {% widthratio item_data.quantity_received item_data.quantity_ordered 100 as percentage %}
+                            <div class="bg-gradient-to-r from-blue-500 to-emerald-600 h-2 rounded-full" 
+                                 style="width: {{ percentage }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="grid grid-cols-1 md:grid-cols-{% if item_data.item.track_batch %}3{% else %}2{% endif %} gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">
+                                Qty to Receive <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="number" 
+                                   name="quantity_{{ item_data.item.sku }}" 
+                                   step="0.01" 
+                                   min="0.01" 
+                                   max="{{ item_data.remaining_quantity }}"
+                                   placeholder="0.00"
+                                   class="qty-input w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                                   data-remaining="{{ item_data.remaining_quantity }}"
+                                   data-sku="{{ item_data.item.sku }}"
+                                   data-current="{{ item_data.current_stock }}"
+                                   data-uom="{{ item_data.item.uom_stock }}">
+                            <p class="text-xs text-slate-500 mt-1">Max: {{ item_data.remaining_quantity }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">
+                                Location <span class="text-rose-500">*</span>
+                            </label>
+                            <select name="location_{{ item_data.item.sku }}"
+                                    class="location-select w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                                <option value="">-- Select --</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc.code }}">{{ loc.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if item_data.item.track_batch %}
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">
+                                Batch Number
+                            </label>
+                            <input type="text" 
+                                   name="batch_{{ item_data.item.sku }}"
+                                   placeholder="Optional"
+                                   class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Stock Impact Preview -->
+                    <div class="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                        <div class="text-xs font-bold text-blue-700 mb-1">Stock Impact Preview</div>
+                        <div class="grid grid-cols-2 gap-2 text-xs text-blue-600">
+                            <div>Current: <span class="font-bold">{{ item_data.current_stock|floatformat:2 }} {{ item_data.item.uom_stock }}</span></div>
+                            <div>New: <span class="font-bold new-stock" data-sku="{{ item_data.item.sku }}">{{ item_data.current_stock|floatformat:2 }} {{ item_data.item.uom_stock }}</span></div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-between">
+            <a href="{% url 'warehouse:incoming_goods_list' %}" 
+               class="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium">
+                Cancel
+            </a>
+            <div class="flex items-center space-x-3">
+                <div class="text-sm text-slate-600">
+                    <i class="fas fa-info-circle text-blue-500"></i>
+                    Partial receiving is supported
+                </div>
+                <button type="submit" 
+                        class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg hover:from-emerald-700 hover:to-teal-700 transition-all shadow-lg font-medium flex items-center space-x-2">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Process Receiving</span>
+                </button>
+            </div>
+        </div>
+    </form>
+
+</div>
+
+<script>
+// Calculate stock impact preview
+document.querySelectorAll('.qty-input').forEach(input => {
+    input.addEventListener('input', function() {
+        const sku = this.dataset.sku;
+        const container = document.querySelector(`[data-sku="${sku}"]`);
+        const newStockSpan = document.querySelector(`.new-stock[data-sku="${sku}"]`);
+        const currentStock = parseFloat(this.dataset.current) || 0;
+        const qtyReceiving = parseFloat(this.value) || 0;
+        const uom = this.dataset.uom;
+        
+        const newStock = currentStock + qtyReceiving;
+        newStockSpan.textContent = newStock.toFixed(2) + ' ' + uom;
+        
+        // Highlight if value entered
+        if (qtyReceiving > 0) {
+            container.classList.add('border-emerald-400', 'bg-emerald-50');
+        } else {
+            container.classList.remove('border-emerald-400', 'bg-emerald-50');
+        }
+    });
+});
+
+// Form validation
+document.getElementById('receiveForm').addEventListener('submit', function(e) {
+    let hasInput = false;
+    let allValid = true;
+    
+    document.querySelectorAll('.qty-input').forEach(input => {
+        const qty = parseFloat(input.value) || 0;
+        if (qty > 0) {
+            hasInput = true;
+            
+            const sku = input.dataset.sku;
+            const container = document.querySelector(`[data-sku="${sku}"]`);
+            
+            // Check if location is selected
+            const locationSelect = container.querySelector('.location-select');
+            if (!locationSelect.value) {
+                allValid = false;
+                locationSelect.classList.add('border-rose-500');
+            } else {
+                locationSelect.classList.remove('border-rose-500');
+            }
+            
+            // Check max value
+            const maxQty = parseFloat(input.dataset.remaining);
+            if (qty > maxQty) {
+                allValid = false;
+                input.classList.add('border-rose-500');
+            } else {
+                input.classList.remove('border-rose-500');
+            }
+        }
+    });
+    
+    if (!hasInput) {
+        e.preventDefault();
+        alert('Please enter at least one quantity to receive!');
+        return false;
+    }
+    
+    if (!allValid) {
+        e.preventDefault();
+        alert('Please fix validation errors:\n- Select location for all items\n- Quantity must not exceed remaining');
+        return false;
+    }
+});
+</script>
+{% endblock %}

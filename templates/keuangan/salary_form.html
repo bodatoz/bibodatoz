@@ -1,0 +1,269 @@
+{% extends 'keuangan/base.html' %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Tambah{% endif %} Salary - Admin Keuangan{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Tambah{% endif %} Salary Karyawan{% endblock %}
+{% block page_subtitle %}{% if is_edit %}Update data salary{% else %}Input gaji karyawan untuk perhitungan hourly rate{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="glass-effect rounded-2xl p-8">
+        <form method="POST" x-data="salaryForm()">
+            {% csrf_token %}
+            
+            {% if is_edit %}
+            <!-- Employee Info (Read Only) -->
+            <div class="mb-6 p-6 bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-2xl">{{ salary.employee.full_name|slice:":1"|upper }}</span>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">{{ salary.employee.full_name }}</h3>
+                        <p class="text-sm text-gray-600">{{ salary.employee.get_role_display }} • {{ salary.get_month_display }}</p>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Employee Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-user text-green-600 mr-1"></i>Karyawan
+                </label>
+                <select name="employee" required x-model="selectedEmployee"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="">-- Pilih Karyawan --</option>
+                    {% for emp in employees %}
+                    <option value="{{ emp.id }}">{{ emp.full_name }} - {{ emp.get_role_display }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Month Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-calendar text-green-600 mr-1"></i>Bulan
+                </label>
+                <select name="month" required x-model="selectedMonth" @change="loadWorkSchedule()"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="">-- Pilih Bulan --</option>
+                    {% for schedule in work_schedules %}
+                    <option value="{{ schedule.month }}" {% if schedule.month == default_month %}selected{% endif %}>
+                        {{ schedule.get_month_display }} ({{ schedule.total_working_hours }} jam)
+                    </option>
+                    {% endfor %}
+                </select>
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Pilih bulan yang sudah memiliki work schedule
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Salary Components -->
+            <div class="mb-6 p-6 bg-gray-50 border-2 border-gray-200 rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fas fa-money-bill-wave text-green-600 mr-2"></i>
+                    Komponen Gaji
+                </h3>
+
+                <!-- Base Salary -->
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Gaji Pokok</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">Rp</span>
+                        <input type="number" name="base_salary" x-model.number="baseSalary" @input="calculateTotal()"
+                               required min="0" step="1000"
+                               value="{% if is_edit %}{{ salary.base_salary }}{% endif %}"
+                               class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all"
+                               placeholder="5000000">
+                    </div>
+                </div>
+
+                <!-- Allowances -->
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Tunjangan (Transport, Makan, dll)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">Rp</span>
+                        <input type="number" name="allowances" x-model.number="allowances" @input="calculateTotal()"
+                               min="0" step="1000"
+                               value="{% if is_edit %}{{ salary.allowances }}{% else %}0{% endif %}"
+                               class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all"
+                               placeholder="500000">
+                    </div>
+                </div>
+
+                <!-- Deductions -->
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Potongan (BPJS, Pinjaman, dll)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">Rp</span>
+                        <input type="number" name="deductions" x-model.number="deductions" @input="calculateTotal()"
+                               min="0" step="1000"
+                               value="{% if is_edit %}{{ salary.deductions }}{% else %}0{% endif %}"
+                               class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all"
+                               placeholder="100000">
+                    </div>
+                </div>
+
+                <!-- Total Salary (Calculated) -->
+                <div class="pt-4 border-t-2 border-gray-300">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Total Gaji (Take Home Pay)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-green-600 font-bold">Rp</span>
+                        <input type="text" x-model="formatNumber(totalSalary)" disabled
+                               class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-green-300 bg-green-50 text-green-700 font-bold text-xl">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Working Hours -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-clock text-purple-600 mr-1"></i>Total Jam Kerja
+                </label>
+                <input type="number" name="total_working_hours" x-model.number="workingHours" @input="calculateRates()"
+                       required min="0.01" step="0.01"
+                       value="{% if is_edit %}{{ salary.total_working_hours }}{% endif %}"
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all"
+                       placeholder="176">
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Otomatis terisi dari work schedule (bisa diubah manual jika perlu)
+                </p>
+            </div>
+
+            <!-- ✅ REMOVED: Overtime Multiplier Input -->
+            <!-- Overtime rates sekarang auto-calculated dari WorkSchedule -->
+
+            <!-- ✅ Calculated Rates Summary (Display 2 OT Rates) -->
+            <div class="mb-6 p-6 bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fas fa-calculator text-green-600 mr-2"></i>
+                    Hasil Perhitungan Rate
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Hourly Rate (Normal) -->
+                    <div class="bg-white rounded-xl p-4 border border-blue-300">
+                        <p class="text-xs text-gray-600 mb-1">Hourly Rate (Normal)</p>
+                        <p class="text-2xl font-bold text-blue-600">Rp <span x-text="formatNumber(hourlyRate)"></span></p>
+                        <p class="text-xs text-gray-500 mt-1">per jam kerja normal</p>
+                    </div>
+                    
+                    <!-- ✅ Overtime Rate (Normal) -->
+                    <div class="bg-white rounded-xl p-4 border border-amber-300">
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-xs text-gray-600">OT Rate (Normal)</p>
+                            <span class="px-2 py-0.5 bg-amber-500 text-white text-xs font-bold rounded" x-text="normalOTMultiplier + 'x'"></span>
+                        </div>
+                        <p class="text-2xl font-bold text-amber-600">Rp <span x-text="formatNumber(overtimeRate)"></span></p>
+                        <p class="text-xs text-gray-500 mt-1">lembur hari kerja</p>
+                    </div>
+                    
+                    <!-- ✅ Overtime Rate (Holiday) -->
+                    <div class="bg-white rounded-xl p-4 border border-red-300">
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-xs text-gray-600">OT Rate (Holiday)</p>
+                            <span class="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded" x-text="specialOTMultiplier + 'x'"></span>
+                        </div>
+                        <p class="text-2xl font-bold text-red-600">Rp <span x-text="formatNumber(specialOvertimeRate)"></span></p>
+                        <p class="text-xs text-gray-500 mt-1">lembur hari libur</p>
+                    </div>
+                </div>
+                <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p class="text-xs text-blue-700">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        <strong>Formula:</strong> Hourly Rate = Total Gaji ÷ Total Jam Kerja<br>
+                        <strong>OT Rates:</strong> Diambil dari Work Schedule bulan ini
+                    </p>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-sticky-note text-yellow-600 mr-1"></i>Catatan (Opsional)
+                </label>
+                <textarea name="notes" rows="4"
+                          class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all"
+                          placeholder="Catatan tambahan...">{% if is_edit %}{{ salary.notes }}{% endif %}</textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-4">
+                <button type="submit"
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+                    <i class="fas fa-save mr-2"></i>
+                    {% if is_edit %}Update Salary{% else %}Simpan Salary{% endif %}
+                </button>
+                <a href="{% url 'keuangan:employee_salaries' %}"
+                   class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all text-center">
+                    <i class="fas fa-times mr-2"></i>Batal
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function salaryForm() {
+    return {
+        selectedEmployee: '',
+        selectedMonth: '{{ salary.month|default:default_month }}',
+        baseSalary: {% if is_edit %}{{ salary.base_salary }}{% else %}0{% endif %},
+        allowances: {% if is_edit %}{{ salary.allowances }}{% else %}0{% endif %},
+        deductions: {% if is_edit %}{{ salary.deductions }}{% else %}0{% endif %},
+        totalSalary: {% if is_edit %}{{ salary.total_salary }}{% else %}0{% endif %},
+        workingHours: {% if is_edit %}{{ salary.total_working_hours }}{% else %}176{% endif %},
+        
+        // ✅ NEW: Track multipliers from work schedule
+        normalOTMultiplier: {% if is_edit and salary.work_schedule %}{{ salary.work_schedule.overtime_multiplier }}{% else %}1.5{% endif %},
+        specialOTMultiplier: {% if is_edit and salary.work_schedule %}{{ salary.work_schedule.special_overtime_multiplier }}{% else %}3.0{% endif %},
+        
+        hourlyRate: {% if is_edit %}{{ salary.hourly_rate }}{% else %}0{% endif %},
+        overtimeRate: {% if is_edit %}{{ salary.overtime_rate }}{% else %}0{% endif %},
+        specialOvertimeRate: {% if is_edit %}{{ salary.special_overtime_rate }}{% else %}0{% endif %},
+        
+        calculateTotal() {
+            this.totalSalary = this.baseSalary + this.allowances - this.deductions;
+            this.calculateRates();
+        },
+        
+        calculateRates() {
+            if (this.workingHours > 0) {
+                this.hourlyRate = this.totalSalary / this.workingHours;
+                this.overtimeRate = this.hourlyRate * this.normalOTMultiplier;
+                this.specialOvertimeRate = this.hourlyRate * this.specialOTMultiplier;
+            } else {
+                this.hourlyRate = 0;
+                this.overtimeRate = 0;
+                this.specialOvertimeRate = 0;
+            }
+        },
+        
+        async loadWorkSchedule() {
+            if (this.selectedMonth) {
+                try {
+                    const response = await fetch(`/keuangan/ajax/get-work-schedule/?month=${this.selectedMonth}`);
+                    const data = await response.json();
+                    if (data.success) {
+                        this.workingHours = parseFloat(data.data.total_working_hours);
+                        this.normalOTMultiplier = parseFloat(data.data.overtime_multiplier);
+                        this.specialOTMultiplier = parseFloat(data.data.special_overtime_multiplier);
+                        this.calculateRates();
+                    }
+                } catch (error) {
+                    console.error('Error loading work schedule:', error);
+                }
+            }
+        },
+        
+        formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(Math.round(num));
+        },
+        
+        init() {
+            this.calculateTotal();
+        }
+    }
+}
+</script>
+{% endblock %}

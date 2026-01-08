@@ -1,0 +1,222 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Warehouse Reports{% endblock %}
+{% block page_title %}Warehouse Reports Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-2xl p-8 text-white shadow-xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold mb-2">Warehouse Reports Dashboard</h1>
+                <p class="text-indigo-100 text-lg">Complete warehouse reporting system - SUNPLUS Format</p>
+            </div>
+            <div class="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                <i class="fas fa-chart-bar text-4xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase mb-1">Total Items</p>
+                    <p class="text-3xl font-bold text-slate-800">{{ total_items }}</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-boxes text-blue-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase mb-1">Low Stock Alerts</p>
+                    <p class="text-3xl font-bold text-rose-600">{{ low_stock_items }}</p>
+                </div>
+                <div class="w-12 h-12 bg-rose-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-rose-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase mb-1">Transactions (MTD)</p>
+                    <p class="text-3xl font-bold text-emerald-600">{{ transactions_this_month }}</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exchange-alt text-emerald-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-slate-500 uppercase mb-1">Job Issues (MTD)</p>
+                    <p class="text-3xl font-bold text-amber-600">{{ job_reqs_this_month }}</p>
+                </div>
+                <div class="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-industry text-amber-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Stock Card Report -->
+        <a href="{% url 'warehouse:stock_card_report' %}" 
+           class="group bg-white rounded-xl border-2 border-slate-200 hover:border-indigo-500 p-6 shadow-sm hover:shadow-lg transition-all duration-300">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-14 h-14 bg-indigo-100 rounded-xl flex items-center justify-center group-hover:bg-indigo-500 transition-colors">
+                    <i class="fas fa-file-invoice text-indigo-600 group-hover:text-white text-2xl transition-colors"></i>
+                </div>
+                <span class="px-3 py-1 bg-indigo-100 text-indigo-700 text-xs font-bold rounded-full">SUNPLUS</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2 group-hover:text-indigo-600 transition-colors">
+                Stock Card Report
+            </h3>
+            <p class="text-sm text-slate-500 mb-4">
+                FIFO tracking dengan detail IN/OUT per item. Filter dinamis per item, kategori, dan date range.
+            </p>
+            <div class="flex items-center text-indigo-600 font-semibold text-sm group-hover:translate-x-2 transition-transform">
+                <span>View Report</span>
+                <i class="fas fa-arrow-right ml-2"></i>
+            </div>
+        </a>
+
+        <!-- Low Stock Alert -->
+        <a href="{% url 'warehouse:low_stock_alert_report' %}" 
+           class="group bg-white rounded-xl border-2 border-slate-200 hover:border-rose-500 p-6 shadow-sm hover:shadow-lg transition-all duration-300">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-14 h-14 bg-rose-100 rounded-xl flex items-center justify-center group-hover:bg-rose-500 transition-colors">
+                    <i class="fas fa-exclamation-triangle text-rose-600 group-hover:text-white text-2xl transition-colors"></i>
+                </div>
+                <span class="px-3 py-1 bg-rose-100 text-rose-700 text-xs font-bold rounded-full">ALERT</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2 group-hover:text-rose-600 transition-colors">
+                Low Stock Alert
+            </h3>
+            <p class="text-sm text-slate-500 mb-4">
+                Items dengan stock di bawah minimum atau reorder point. Termasuk status critical dan out of stock.
+            </p>
+            <div class="flex items-center text-rose-600 font-semibold text-sm group-hover:translate-x-2 transition-transform">
+                <span>View Report</span>
+                <i class="fas fa-arrow-right ml-2"></i>
+            </div>
+        </a>
+
+        <!-- Job Material Movement -->
+        <a href="{% url 'warehouse:job_material_movement_list' %}" 
+           class="group bg-white rounded-xl border-2 border-slate-200 hover:border-emerald-500 p-6 shadow-sm hover:shadow-lg transition-all duration-300">
+            <div class="flex items-start justify-between mb-4">
+                <div class="w-14 h-14 bg-emerald-100 rounded-xl flex items-center justify-center group-hover:bg-emerald-500 transition-colors">
+                    <i class="fas fa-tasks text-emerald-600 group-hover:text-white text-2xl transition-colors"></i>
+                </div>
+                <span class="px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">JOB</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2 group-hover:text-emerald-600 transition-colors">
+                Job Material Movement
+            </h3>
+            <p class="text-sm text-slate-500 mb-4">
+                Material OUT dan RETURN untuk setiap job number. Complete tracking dari requisition hingga production return.
+            </p>
+            <div class="flex items-center text-emerald-600 font-semibold text-sm group-hover:translate-x-2 transition-transform">
+                <span>View Report</span>
+                <i class="fas fa-arrow-right ml-2"></i>
+            </div>
+        </a>
+
+    </div>
+
+    <!-- Additional Reports Section -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <i class="fas fa-list text-slate-600"></i>
+            <span>Other Available Reports</span>
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <a href="#" 
+               class="flex items-center gap-4 p-4 border border-slate-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition group">
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-500 transition">
+                    <i class="fas fa-dollar-sign text-blue-600 group-hover:text-white transition"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="font-semibold text-slate-800 group-hover:text-blue-600 transition">Stock Valuation Report</h4>
+                    <p class="text-xs text-slate-500">Current stock value by item/category</p>
+                </div>
+                <i class="fas fa-chevron-right text-slate-400 group-hover:text-blue-600 transition"></i>
+            </a>
+
+            <a href="#" 
+               class="flex items-center gap-4 p-4 border border-slate-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition group">
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center group-hover:bg-purple-500 transition">
+                    <i class="fas fa-random text-purple-600 group-hover:text-white transition"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="font-semibold text-slate-800 group-hover:text-purple-600 transition">Stock Movement Report</h4>
+                    <p class="text-xs text-slate-500">All stock IN/OUT transactions</p>
+                </div>
+                <i class="fas fa-chevron-right text-slate-400 group-hover:text-purple-600 transition"></i>
+            </a>
+
+            <a href="{% url 'warehouse:stock_adjustment_list' %}" 
+               class="flex items-center gap-4 p-4 border border-slate-200 rounded-lg hover:border-amber-500 hover:bg-amber-50 transition group">
+                <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center group-hover:bg-amber-500 transition">
+                    <i class="fas fa-balance-scale text-amber-600 group-hover:text-white transition"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="font-semibold text-slate-800 group-hover:text-amber-600 transition">Stock Adjustment History</h4>
+                    <p class="text-xs text-slate-500">All stock adjustments and corrections</p>
+                </div>
+                <i class="fas fa-chevron-right text-slate-400 group-hover:text-amber-600 transition"></i>
+            </a>
+
+            <a href="{% url 'warehouse:production_return_list' %}" 
+               class="flex items-center gap-4 p-4 border border-slate-200 rounded-lg hover:border-teal-500 hover:bg-teal-50 transition group">
+                <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center group-hover:bg-teal-500 transition">
+                    <i class="fas fa-undo text-teal-600 group-hover:text-white transition"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="font-semibold text-slate-800 group-hover:text-teal-600 transition">Production Return History</h4>
+                    <p class="text-xs text-slate-500">Material returned from production</p>
+                </div>
+                <i class="fas fa-chevron-right text-slate-400 group-hover:text-teal-600 transition"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Info Banner -->
+    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-info-circle text-indigo-600"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-indigo-900 mb-2">About SUNPLUS Format</h4>
+                <p class="text-sm text-indigo-800 mb-2">
+                    All reports are generated in SUNPLUS format, compatible with Seventh-day Adventist finance system standards.
+                </p>
+                <ul class="text-sm text-indigo-700 space-y-1 list-disc list-inside">
+                    <li>FIFO (First In First Out) inventory valuation</li>
+                    <li>Debit/Kredit accounting format</li>
+                    <li>Running balance tracking</li>
+                    <li>Complete audit trail with reference numbers</li>
+                    <li>Export to PDF and Excel formats</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

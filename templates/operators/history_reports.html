@@ -1,0 +1,390 @@
+{% extends 'operators/base.html' %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Report History - Operator" %}{% endblock %}
+{% block page_title %}{% trans "Work Report History" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-20">
+    
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute right-0 top-0 h-full w-1 bg-emerald-500 rounded-r-2xl"></div>
+            <div class="flex items-center justify-between relative z-10">
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{% trans "Total Reports" %}</p>
+                    <p class="text-2xl font-bold text-slate-800">{{ total_reports }}</p>
+                </div>
+                <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-file-alt text-lg"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute right-0 top-0 h-full w-1 bg-blue-500 rounded-r-2xl"></div>
+            <div class="flex items-center justify-between relative z-10">
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{% trans "Total Duration" %}</p>
+                    <p class="text-2xl font-bold text-slate-800">{{ total_hours }}<span class="text-sm font-medium text-slate-400 ml-1">{% trans "hours" %}</span></p>
+                </div>
+                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-clock text-lg"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute right-0 top-0 h-full w-1 bg-violet-500 rounded-r-2xl"></div>
+            <div class="flex items-center justify-between relative z-10">
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{% trans "Operator Jobs" %}</p>
+                    <p class="text-2xl font-bold text-slate-800">{{ operator_jobs }}</p>
+                </div>
+                <div class="w-10 h-10 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-cogs text-lg"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute right-0 top-0 h-full w-1 bg-amber-500 rounded-r-2xl"></div>
+            <div class="flex items-center justify-between relative z-10">
+                <div>
+                    <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{% trans "Non-Operator" %}</p>
+                    <p class="text-2xl font-bold text-slate-800">{{ non_operator_jobs }}</p>
+                </div>
+                <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
+                    <i class="fas fa-briefcase text-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button onclick="toggleFilters()" 
+                class="w-full px-5 py-4 flex items-center justify-between text-left lg:hidden bg-slate-50/50 hover:bg-slate-50 transition">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <i class="fas fa-filter text-sm"></i>
+                </div>
+                <span class="text-slate-700 font-bold">{% trans "Search Filter" %}</span>
+            </div>
+            <i id="filterIcon" class="fas fa-chevron-down text-slate-400 transition-transform duration-300"></i>
+        </button>
+        
+        <div id="filtersContainer" class="hidden lg:block">
+            <div class="p-5 border-t border-slate-100 lg:border-t-0">
+                <form method="GET" class="relative">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-500 ml-1">{% trans "From Date" %}</label>
+                            <input type="date" name="start_date" value="{{ start_date }}"
+                                   class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500 transition-all outline-none">
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-500 ml-1">{% trans "To Date" %}</label>
+                            <input type="date" name="end_date" value="{{ end_date }}"
+                                   class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500 transition-all outline-none">
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-500 ml-1">{% trans "Job Type" %}</label>
+                            <div class="relative">
+                                <select name="job_type"
+                                        class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500 transition-all outline-none appearance-none cursor-pointer">
+                                    <option value="">{% trans "All Types" %}</option>
+                                    <option value="operator" {% if job_type == 'operator' %}selected{% endif %}>{% trans "Operator (Machine)" %}</option>
+                                    <option value="non_operator" {% if job_type == 'non_operator' %}selected{% endif %}>{% trans "Non-Operator" %}</option>
+                                </select>
+                                <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-500 ml-1">{% trans "Search" %}</label>
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" name="search" value="{{ search }}" placeholder="{% trans 'Job number, name...' %}"
+                                       class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 text-sm placeholder-slate-400 focus:ring-2 focus:ring-emerald-200 focus:border-emerald-500 transition-all outline-none">
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-end gap-2">
+                            <button type="submit" 
+                                    class="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold transition shadow-sm hover:shadow-md text-sm h-[38px] flex items-center justify-center gap-2">
+                                {% trans "Apply" %}
+                            </button>
+                            <a href="{% url 'operators:history_reports' %}" 
+                               class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition text-sm h-[38px] flex items-center justify-center border border-slate-200"
+                               title="{% trans 'Reset Filter' %}">
+                                <i class="fas fa-redo"></i>
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="grid grid-cols-1 gap-4">
+        {% for report in reports %}
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-emerald-300 transition-all duration-300 group relative">
+            
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4 border-b border-slate-50 pb-4">
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-2 flex-wrap">
+                        <h3 class="text-lg font-bold text-slate-800 font-mono tracking-tight group-hover:text-emerald-600 transition-colors">
+                            {{ report.job_number }}
+                        </h3>
+                        
+                        {% if report.is_operator_job %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                            <i class="fas fa-cogs"></i> {% trans "Operator" %}
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-600 border border-amber-100">
+                            <i class="fas fa-hand-holding"></i> {% trans "Non-Op" %}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex items-start gap-2">
+                        <i class="fas fa-box text-slate-400 mt-1 text-xs"></i>
+                        <div>
+                            {% if report.job_data.dynamic_data.book_name %}
+                                <p class="text-sm font-semibold text-slate-700">{{ report.job_data.dynamic_data.book_name }}</p>
+                                <p class="text-xs text-slate-500">{{ report.job_data.product_name }}</p>
+                            {% else %}
+                                <p class="text-sm font-medium text-slate-600">{{ report.job_data.product_name }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-left sm:text-right bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl sm:rounded-none flex items-center sm:block gap-3 sm:gap-0">
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold uppercase mb-0.5">{% trans "Duration" %}</p>
+                        <p class="text-xl font-bold text-emerald-600">{{ report.get_duration_display }}</p>
+                    </div>
+                    <div class="sm:hidden w-px h-8 bg-slate-200 mx-auto"></div>
+                    <div class="sm:mt-1">
+                         <p class="text-xs text-slate-500">{{ report.durasi }} {% trans "minutes" %}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500">
+                        <i class="far fa-calendar-alt text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-400">{% trans "Date" %}</p>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-700">{{ report.end_time|date:"d M Y" }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500">
+                        <i class="far fa-clock text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-400">{% trans "Work Hours" %}</p>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-700 font-mono">{{ report.start_time|date:"H:i" }} - {{ report.end_time|date:"H:i" }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500">
+                        <i class="fas fa-industry text-xs"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] uppercase font-bold text-slate-400">{% trans "Unit/Type" %}</p>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-700 truncate">
+                            {% if report.is_operator_job %}
+                                {{ report.machine_name }}
+                            {% else %}
+                                {{ report.non_operator_job_type_name }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 text-slate-500">
+                        <i class="fas fa-users text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-400">{% trans "Team" %}</p>
+                        <div class="flex items-center -space-x-2 mt-1">
+                             <div class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white text-[9px] font-bold border-2 border-white ring-1 ring-slate-100" title="{% trans 'You' %}">
+                                {{ request.user.full_name|slice:":1"|upper }}
+                            </div>
+                            {% for assistant in report.assistant_data|slice:":2" %}
+                            <div class="w-6 h-6 rounded-full bg-slate-400 flex items-center justify-center text-white text-[9px] font-bold border-2 border-white ring-1 ring-slate-100" title="{{ assistant.name }}">
+                                {{ assistant.name|slice:":1"|upper }}
+                            </div>
+                            {% endfor %}
+                            {% if report.assistant_data|length > 2 %}
+                            <div class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 text-[9px] font-bold border-2 border-white ring-1 ring-slate-100">
+                                +{{ report.assistant_data|length|add:"-2" }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-emerald-50/50 rounded-xl p-3 border border-emerald-100 mb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-emerald-700">
+                    {% if report.result_type == 'pel' %}
+                    <i class="fas fa-layer-group"></i> <span class="text-xs font-bold uppercase">{% trans "Pel Result" %}</span>
+                    {% elif report.result_type == 'unit' %}
+                    <i class="fas fa-cubes"></i> <span class="text-xs font-bold uppercase">{% trans "Unit Result" %}</span>
+                    {% elif report.result_type == 'box' %}
+                    <i class="fas fa-boxes"></i> <span class="text-xs font-bold uppercase">{% trans "Box Result" %}</span>
+                    {% else %}
+                    <i class="fas fa-check-circle"></i> <span class="text-xs font-bold uppercase">{% trans "Work Result" %}</span>
+                    {% endif %}
+                </div>
+                <div class="text-sm font-bold text-emerald-800">
+                    {% if report.result_type %}
+                        {{ report.get_hasil_display }}
+                    {% else %}
+                        <span class="text-slate-400 font-normal italic">-</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                {% if report.assistant_data or report.keterangan %}
+                <details class="group/details relative">
+                    <summary class="list-none cursor-pointer px-3 py-2 text-slate-500 hover:text-emerald-600 text-sm font-medium transition flex items-center gap-2 rounded-lg hover:bg-slate-50">
+                        <i class="fas fa-info-circle"></i> {% trans "Other Info" %}
+                    </summary>
+                    <div class="absolute right-0 bottom-full mb-2 w-64 bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-20 hidden group-open/details:block animate-fade-in-up">
+                        {% if report.assistant_data %}
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-2">{% trans "Team Details" %}</p>
+                        <ul class="space-y-1 mb-3">
+                            {% for assistant in report.assistant_data %}
+                            <li class="flex justify-between text-xs text-slate-600">
+                                <span>{{ assistant.name }}</span>
+                                <span class="text-slate-400">{{ assistant.duration }}m</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                        {% if report.keterangan %}
+                        <p class="text-xs font-bold text-slate-400 uppercase mb-1">{% trans "Notes" %}</p>
+                        <p class="text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 italic">"{{ report.keterangan }}"</p>
+                        {% endif %}
+                    </div>
+                </details>
+                {% endif %}
+
+                <a href="{% url 'operators:report_detail' report.id %}" 
+                   class="px-5 py-2 bg-white border border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-600 rounded-xl font-semibold text-sm transition shadow-sm hover:shadow flex items-center gap-2">
+                    <span>{% trans "View Detail" %}</span>
+                    <i class="fas fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if reports.has_other_pages %}
+    <div class="flex items-center justify-center gap-2 mt-8">
+        {% if reports.has_previous %}
+        <a href="?page={{ reports.previous_page_number }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if job_type %}&job_type={{ job_type }}{% endif %}{% if search %}&search={{ search }}{% endif %}" 
+           class="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200 transition shadow-sm">
+            <i class="fas fa-chevron-left"></i>
+        </a>
+        {% else %}
+        <span class="w-10 h-10 flex items-center justify-center bg-slate-50 border border-slate-100 rounded-lg text-slate-300 cursor-not-allowed">
+            <i class="fas fa-chevron-left"></i>
+        </span>
+        {% endif %}
+
+        <span class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-700 shadow-sm">
+            {% trans "Page" %} {{ reports.number }} / {{ reports.paginator.num_pages }}
+        </span>
+
+        {% if reports.has_next %}
+        <a href="?page={{ reports.next_page_number }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if job_type %}&job_type={{ job_type }}{% endif %}{% if search %}&search={{ search }}{% endif %}" 
+           class="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200 transition shadow-sm">
+            <i class="fas fa-chevron-right"></i>
+        </a>
+        {% else %}
+        <span class="w-10 h-10 flex items-center justify-center bg-slate-50 border border-slate-100 rounded-lg text-slate-300 cursor-not-allowed">
+            <i class="fas fa-chevron-right"></i>
+        </span>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="bg-white rounded-2xl p-12 text-center shadow-sm border border-slate-200 border-dashed">
+        <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <i class="fas fa-clipboard text-4xl text-slate-300"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">{% trans "No Report Data" %}</h3>
+        <p class="text-slate-500 mb-6 max-w-md mx-auto text-sm leading-relaxed">
+            {% if request.GET %}
+            {% trans "Data you are looking for with these filters was not found. Try resetting the date or search keywords." %}
+            {% else %}
+            {% trans "You don't have any work report history yet. Start creating reports from the Dashboard now!" %}
+            {% endif %}
+        </p>
+        {% if request.GET %}
+        <a href="{% url 'operators:history_reports' %}" 
+           class="inline-flex items-center px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-semibold transition text-sm shadow-lg shadow-slate-200">
+            <i class="fas fa-sync-alt mr-2"></i>{% trans "Reset Filter" %}
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up {
+        animation: fadeInUp 0.2s ease-out forwards;
+    }
+</style>
+
+<script>
+function toggleFilters() {
+    const container = document.getElementById('filtersContainer');
+    const icon = document.getElementById('filterIcon');
+    
+    container.classList.toggle('hidden');
+    
+    if (container.classList.contains('hidden')) {
+        icon.style.transform = 'rotate(0deg)';
+    } else {
+        icon.style.transform = 'rotate(180deg)';
+    }
+}
+
+document.querySelector('form')?.addEventListener('submit', function() {
+    if (window.innerWidth < 1024) {
+        setTimeout(() => {
+            const container = document.getElementById('filtersContainer');
+            const icon = document.getElementById('filterIcon');
+            container?.classList.add('hidden');
+            icon.style.transform = 'rotate(0deg)';
+        }, 100);
+    }
+});
+</script>
+
+{% endblock %}

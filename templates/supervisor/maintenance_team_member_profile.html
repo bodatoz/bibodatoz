@@ -1,0 +1,689 @@
+<!-- templates/supervisor/maintenance_team_member_profile.html -->
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{{ staff.full_name }} - {% trans "Profile" %}{% endblock %}
+{% block page_title %}{% trans "Team Profile" %}{% endblock %}
+{% block breadcrumb %}{{ staff.full_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-0" x-data="{ activeTab: '{{ request.GET.tab|default:'overview' }}' }">
+    
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="{% url 'supervisor:maintenance_teams_list' %}" 
+           class="inline-flex items-center gap-2 text-gray-400 hover:text-amber-400 transition-colors text-sm font-medium">
+            <i class="fas fa-arrow-left"></i>
+            {% trans "Back to Teams" %}
+        </a>
+    </div>
+    
+    <!-- Profile Header - Full Width -->
+    <div class="bg-dark-900 border border-white/10 rounded-2xl overflow-hidden">
+        
+        <!-- Cover Image dengan Stats di pojok kanan -->
+        <div class="relative h-52 bg-gradient-to-br from-amber-500/20 via-orange-500/20 to-red-500/20 overflow-hidden">
+            {% if staff.cover_image %}
+                <img src="{{ staff.cover_image.url }}" 
+                     alt="Cover" 
+                     class="w-full h-full object-cover opacity-40"
+                     loading="lazy">
+            {% endif %}
+            
+            <!-- Stats di kanan atas -->
+            <div class="absolute top-6 right-6 flex items-center gap-3">
+                <div class="text-right">
+                    <p class="text-2xl font-bold text-white">{{ unique_jobs }}</p>
+                    <p class="text-xs text-gray-400 font-medium">{% trans "Total Reports" %}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-2xl font-bold text-white">{{ total_tasks }}</p>
+                    <p class="text-xs text-gray-400 font-medium">{% trans "This Month" %}</p>
+                </div>
+            </div>
+            
+            <!-- Location badge di kanan bawah -->
+            {% if staff.get_location_display %}
+            <div class="absolute bottom-6 right-6">
+                <div class="flex items-center gap-2 text-sm font-semibold text-white bg-dark-900/80 backdrop-blur-sm border border-white/10 rounded-lg px-3 py-1.5">
+                    <i class="fas fa-map-marker-alt text-amber-400"></i>
+                    <span>{{ staff.get_location_display }}</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Avatar & Name -->
+        <div class="px-8 pb-6">
+            <div class="flex items-end justify-between -mt-16 mb-6">
+                <!-- Avatar -->
+                <div class="relative">
+                    {% if staff.avatar %}
+                        <img src="{{ staff.avatar.url }}" 
+                             alt="{{ staff.full_name }}" 
+                             class="w-32 h-32 rounded-2xl object-cover border-4 border-dark-900 shadow-xl"
+                             loading="lazy">
+                    {% else %}
+                        <div class="w-32 h-32 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-white text-4xl font-bold border-4 border-dark-900 shadow-xl">
+                            {{ staff.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-1 right-1 w-5 h-5 bg-emerald-500 border-4 border-dark-900 rounded-full"></span>
+                </div>
+            </div>
+            
+            <!-- Name, Role, Username -->
+            <div class="mb-4">
+                <div class="flex items-center gap-3 mb-2">
+                    <h1 class="text-3xl font-bold text-white">{{ staff.full_name }}</h1>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-400 rounded-lg text-sm font-semibold">
+                        <i class="fas fa-hard-hat text-xs"></i>
+                        {{ staff.get_role_display }}
+                    </span>
+                </div>
+                <p class="text-gray-400 flex items-center gap-2 mb-3">
+                    <i class="fas fa-at text-gray-500"></i>
+                    <span class="font-medium">{{ staff.username }}</span>
+                </p>
+                
+                {% if staff.bio %}
+                <p class="text-gray-400 leading-relaxed max-w-3xl">{{ staff.bio }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Tabs Navigation -->
+        <div class="border-t border-white/10">
+            <div class="px-8 flex gap-8">
+                <button @click="activeTab = 'overview'" 
+                        :class="activeTab === 'overview' ? 'border-amber-500 text-amber-400' : 'border-transparent text-gray-400 hover:text-white'"
+                        class="px-2 py-4 text-sm font-semibold border-b-2 transition-colors">
+                    {% trans "Overview" %}
+                </button>
+                
+                <button @click="activeTab = 'activities'" 
+                        :class="activeTab === 'activities' ? 'border-amber-500 text-amber-400' : 'border-transparent text-gray-400 hover:text-white'"
+                        class="px-2 py-4 text-sm font-semibold border-b-2 transition-colors">
+                    {% trans "Activities" %}
+                </button>
+                
+                <button @click="activeTab = 'documents'" 
+                        :class="activeTab === 'documents' ? 'border-amber-500 text-amber-400' : 'border-transparent text-gray-400 hover:text-white'"
+                        class="px-2 py-4 text-sm font-semibold border-b-2 transition-colors">
+                    {% trans "Documents" %}
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab Content -->
+    <div class="mt-6">
+        
+        <!-- Overview Tab -->
+        <div x-show="activeTab === 'overview'" 
+             x-transition:enter="transition ease-out duration-200" 
+             x-transition:enter-start="opacity-0" 
+             x-transition:enter-end="opacity-100">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left Sidebar - Info & Skills -->
+                <div class="lg:col-span-1 space-y-6">
+                    
+                    <!-- Profile Completion -->
+                    <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wide mb-4">{% trans "Profile Completion" %}</h3>
+                        
+                        <div class="relative flex items-center justify-center">
+                            <div class="relative w-48 h-48">
+                                <svg class="w-full h-full transform -rotate-90">
+                                    <circle cx="96" cy="96" r="88" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12"/>
+                                    <circle cx="96" cy="96" r="88" fill="none" 
+                                            stroke="url(#gradient-{{ staff.id }})" 
+                                            stroke-width="12" 
+                                            stroke-dasharray="552.92" 
+                                            stroke-dashoffset="calc(552.92 - (552.92 * {{ profile_completion }} / 100))"
+                                            stroke-linecap="round"
+                                            style="transition: stroke-dashoffset 1s ease-in-out;"/>
+                                    <defs>
+                                        <linearGradient id="gradient-{{ staff.id }}" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:1" />
+                                            <stop offset="100%" style="stop-color:#ef4444;stop-opacity:1" />
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <p class="text-4xl font-bold text-white mb-1">{{ profile_completion }}%</p>
+                                    <p class="text-xs text-gray-400 uppercase tracking-wide">{% trans "Complete" %}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Info Card -->
+                    <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wide mb-4">{% trans "Info" %}</h3>
+                        
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-gray-400">{% trans "Full Name" %} :</span>
+                                <span class="text-sm font-semibold text-white">{{ staff.full_name }}</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-gray-400">{% trans "Mobile" %} :</span>
+                                <span class="text-sm font-semibold text-white">{{ staff.phone|default:"-" }}</span>
+                            </div>
+                            
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-gray-400">{% trans "E-mail" %} :</span>
+                                <span class="text-sm font-semibold text-white truncate max-w-[180px]">{{ staff.email|default:"-" }}</span>
+                            </div>
+                            
+                            {% if staff.get_location_display %}
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-gray-400">{% trans "Location" %} :</span>
+                                <span class="text-sm font-semibold text-white">{{ staff.get_location_display }}</span>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-gray-400">{% trans "Joining Date" %}</span>
+                                <span class="text-sm font-semibold text-white">{{ staff.created_at|date:"d M Y" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Skills -->
+                    {% if staff.skills %}
+                    <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wide mb-4">{% trans "Skills" %}</h3>
+                        <div class="flex flex-wrap gap-2">
+                            {% for skill in staff.skills %}
+                                <span class="px-3 py-1.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-lg text-xs font-medium">
+                                    {{ skill }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                </div>
+                
+                <!-- Right Content - About & Recent Activity -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- About -->
+                    <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wide mb-4">{% trans "About" %}</h3>
+                        {% if staff.bio %}
+                            <p class="text-gray-400 leading-relaxed">{{ staff.bio }}</p>
+                        {% else %}
+                            <p class="text-gray-500 italic">{% trans "No bio available" %}</p>
+                        {% endif %}
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-briefcase text-amber-400"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-1">{% trans "Designation" %} :</p>
+                                    <p class="text-sm font-semibold text-white">{{ staff.get_role_display }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activity - Today only, max 3 -->
+                    <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wide">{% trans "Recent Activity" %}</h3>
+                            <span class="text-xs font-semibold px-3 py-1.5 bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 rounded-lg">{% trans "Today" %}</span>
+                        </div>
+                        
+                        {% if recent_reports_overview %}
+                            <div class="space-y-4">
+                                {% for report in recent_reports_overview %}
+                                    <div class="flex gap-4 pb-4 border-b border-white/5 last:border-0">
+                                        <div class="flex-shrink-0">
+                                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center">
+                                                <i class="fas fa-tools text-amber-400 text-lg"></i>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex-1">
+                                            <div class="flex items-start justify-between mb-2">
+                                                <div>
+                                                    <p class="text-sm font-semibold text-white mb-1">{{ staff.full_name }}</p>
+                                                    <p class="text-xs text-gray-400">{{ report.created_at|timesince }} {% trans "ago" %}</p>
+                                                </div>
+                                            </div>
+                                            
+                                            <p class="text-sm text-gray-300 mb-3">
+                                                {% trans "Created" %} <span class="text-amber-400 font-semibold">{{ report.get_report_type_display }}</span>
+                                                {% if report.machine %}
+                                                    {% trans "for" %} <span class="text-cyan-400 font-semibold">{{ report.machine.machine_name }}</span>
+                                                {% endif %}
+                                            </p>
+                                            
+                                            <p class="text-xs text-gray-500 line-clamp-2">{{ report.title }}</p>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="mt-4 text-center">
+                                <a href="?tab=activities&activity_filter=today" 
+                                   class="text-sm font-semibold text-amber-400 hover:text-amber-300 transition-colors">
+                                    {% trans "View All Activities" %} →
+                                </a>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-16">
+                                <i class="fas fa-calendar-times text-6xl text-gray-800 mb-4"></i>
+                                <p class="text-gray-400">{% trans "No activity today" %}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                </div>
+                
+            </div>
+        </div>
+        
+        <!-- Activities Tab -->
+        <div x-show="activeTab === 'activities'" 
+             x-transition:enter="transition ease-out duration-200" 
+             x-transition:enter-start="opacity-0" 
+             x-transition:enter-end="opacity-100">
+            
+            <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                    <h3 class="text-base font-bold text-white uppercase tracking-wide">{% trans "Activity History" %}</h3>
+                    
+                    <div class="flex items-center gap-2 text-xs font-semibold">
+                        <a href="?tab=activities&activity_filter=today" 
+                           class="px-3 py-1.5 rounded-lg transition-colors {% if activity_filter == 'today' %}bg-cyan-500/20 border border-cyan-500/30 text-cyan-400{% else %}text-gray-400 hover:text-white{% endif %}">
+                            {% trans "Today" %}
+                        </a>
+                        <a href="?tab=activities&activity_filter=yesterday" 
+                           class="px-3 py-1.5 rounded-lg transition-colors {% if activity_filter == 'yesterday' %}bg-cyan-500/20 border border-cyan-500/30 text-cyan-400{% else %}text-gray-400 hover:text-white{% endif %}">
+                            {% trans "Yesterday" %}
+                        </a>
+                        <a href="?tab=activities&activity_filter=last_week" 
+                           class="px-3 py-1.5 rounded-lg transition-colors {% if activity_filter == 'last_week' %}bg-cyan-500/20 border border-cyan-500/30 text-cyan-400{% else %}text-gray-400 hover:text-white{% endif %}">
+                            {% trans "Last Week" %}
+                        </a>
+                    </div>
+                </div>
+                
+                {% if activities %}
+                    <div class="space-y-4 max-h-[600px] overflow-y-auto custom-scroll">
+                        {% for report in activities %}
+                            <div class="flex gap-4 pb-4 border-b border-white/5 last:border-0">
+                                <div class="flex-shrink-0">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center">
+                                        {% if report.report_type == 'machine' %}
+                                            <i class="fas fa-cog text-amber-400 text-lg"></i>
+                                        {% elif report.report_type == 'inspection' %}
+                                            <i class="fas fa-clipboard-check text-cyan-400 text-lg"></i>
+                                        {% else %}
+                                            <i class="fas fa-tools text-purple-400 text-lg"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="flex-1">
+                                    <div class="flex items-start justify-between mb-2">
+                                        <div>
+                                            <p class="text-sm font-semibold text-white mb-1">{{ staff.full_name }}</p>
+                                            <p class="text-xs text-gray-400">{{ report.report_date|date:"d M Y" }} • {{ report.created_at|timesince }} {% trans "ago" %}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <p class="text-sm text-gray-300 mb-2">
+                                        <span class="text-amber-400 font-semibold">{{ report.get_report_type_display }}</span>
+                                        {% if report.machine %} - {{ report.machine.machine_name }}{% endif %}
+                                    </p>
+                                    
+                                    <p class="text-sm font-semibold text-white mb-2">{{ report.title }}</p>
+                                    
+                                    {% if report.issues_found %}
+                                    <div class="mt-2 p-2 bg-rose-500/10 border border-rose-500/20 rounded-lg">
+                                        <p class="text-xs text-rose-400 font-semibold mb-1">{% trans "Issues Found:" %}</p>
+                                        <p class="text-xs text-gray-400 line-clamp-2">{{ report.issues_found }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mt-6 pt-4 border-t border-white/5">
+                        <p class="text-sm text-gray-400 text-center">
+                            {% trans "Showing" %} <span class="font-semibold text-white">{{ activities.count }}</span> 
+                            {% if activity_filter == 'today' %}{% trans "activities today" %}
+                            {% elif activity_filter == 'yesterday' %}{% trans "activities yesterday" %}
+                            {% elif activity_filter == 'last_week' %}{% trans "activities from last week" %}
+                            {% endif %}
+                        </p>
+                    </div>
+                {% else %}
+                    <div class="text-center py-16">
+                        <i class="fas fa-calendar-times text-6xl text-gray-800 mb-4"></i>
+                        <p class="text-gray-400">
+                            {% trans "No activities found" %} 
+                            {% if activity_filter == 'today' %}{% trans "today" %}
+                            {% elif activity_filter == 'yesterday' %}{% trans "yesterday" %}
+                            {% elif activity_filter == 'last_week' %}{% trans "in the last week" %}
+                            {% endif %}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Documents Tab -->
+        <div x-show="activeTab === 'documents'" 
+            x-transition:enter="transition ease-out duration-200" 
+            x-transition:enter-start="opacity-0" 
+            x-transition:enter-end="opacity-100"
+            x-data="{
+                searchStaff: '',
+                searchReceived: '',
+                filterDocuments(docs, search) {
+                    if (!search) return docs;
+                    const searchLower = search.toLowerCase();
+                    return Array.from(docs).filter(doc => {
+                        const title = doc.querySelector('[data-doc-title]')?.textContent.toLowerCase() || '';
+                        const category = doc.querySelector('[data-doc-category]')?.textContent.toLowerCase() || '';
+                        return title.includes(searchLower) || category.includes(searchLower);
+                    });
+                }
+            }">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Staff's Documents -->
+                <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fas fa-upload text-amber-400"></i>
+                            {% trans "Staff's Documents" %}
+                            <span class="text-xs font-semibold px-2 py-1 bg-slate-700 text-slate-300 rounded-full">{{ uploaded_by_staff.count }}</span>
+                        </h3>
+                    </div>
+                    
+                    <!-- Search Input -->
+                    {% if uploaded_by_staff %}
+                    <div class="mb-4">
+                        <div class="relative">
+                            <input type="text" 
+                                x-model="searchStaff"
+                                placeholder="{% trans 'Search documents...' %}"
+                                class="w-full px-4 py-2.5 pl-10 bg-dark-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all text-sm">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if uploaded_by_staff %}
+                        <div class="space-y-3 max-h-96 overflow-y-auto custom-scroll" id="staffDocsList">
+                            {% for doc in uploaded_by_staff %}
+                                <div class="doc-item flex items-center justify-between p-4 bg-dark-800/50 rounded-xl border border-white/5 hover:border-amber-500/20 transition-all group"
+                                    x-show="!searchStaff || 
+                                            '{{ doc.title|lower }}'.includes(searchStaff.toLowerCase()) || 
+                                            '{{ doc.get_category_display|lower }}'.includes(searchStaff.toLowerCase())"
+                                    x-transition>
+                                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                                        <div class="flex-shrink-0 w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center justify-center">
+                                            <i class="fas {{ doc.get_icon_base }} {{ doc.get_icon_color_class }}"></i>
+                                        </div>
+                                        
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-semibold text-white truncate" data-doc-title>{{ doc.title }}</p>
+                                            <p class="text-xs text-gray-400">
+                                                <span data-doc-category>{{ doc.get_category_display }}</span> • {{ doc.get_file_size_display }} • {{ doc.created_at|date:"d M Y" }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex items-center gap-2">
+                                        <!-- View Button -->
+                                        {% if doc.is_viewable %}
+                                        <a href="{{ doc.file.url }}" 
+                                        target="_blank"
+                                        class="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                        title="{% trans 'View document' %}">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% endif %}
+                                        
+                                        <!-- Download Button -->
+                                        <a href="{{ doc.file.url }}" 
+                                        download 
+                                        class="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-colors"
+                                        title="{% trans 'Download' %}">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- No Results Message -->
+                        <div x-show="searchStaff && filterDocuments(document.querySelectorAll('#staffDocsList .doc-item'), searchStaff).length === 0" 
+                            x-transition
+                            class="text-center py-8">
+                            <i class="fas fa-search text-4xl text-gray-700 mb-2"></i>
+                            <p class="text-gray-400 text-sm">{% trans "No documents found" %}</p>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-16">
+                            <i class="fas fa-folder-open text-6xl text-gray-800 mb-4"></i>
+                            <p class="text-gray-400">{% trans "No documents uploaded" %}</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Documents Sent to Staff -->
+                <div class="bg-dark-900 border border-white/10 rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fas fa-inbox text-blue-400"></i>
+                            {% trans "Sent to Staff" %}
+                            <span class="text-xs font-semibold px-2 py-1 bg-slate-700 text-slate-300 rounded-full">{{ received_documents.count }}</span>
+                        </h3>
+                        
+                        <button onclick="document.getElementById('uploadModal').classList.remove('hidden')" 
+                                class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/50 rounded-lg text-amber-400 hover:text-amber-300 transition-all text-sm font-semibold">
+                            <i class="fas fa-plus"></i>
+                            {% trans "Upload" %}
+                        </button>
+                    </div>
+                    
+                    <!-- Search Input -->
+                    {% if received_documents %}
+                    <div class="mb-4">
+                        <div class="relative">
+                            <input type="text" 
+                                x-model="searchReceived"
+                                placeholder="{% trans 'Search documents...' %}"
+                                class="w-full px-4 py-2.5 pl-10 bg-dark-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all text-sm">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if received_documents %}
+                        <div class="space-y-3 max-h-96 overflow-y-auto custom-scroll" id="receivedDocsList">
+                            {% for doc in received_documents %}
+                                <div class="doc-item flex items-center justify-between p-4 bg-blue-500/5 rounded-xl border border-blue-500/10 hover:border-blue-500/20 transition-all group"
+                                    x-show="!searchReceived || 
+                                            '{{ doc.title|lower }}'.includes(searchReceived.toLowerCase()) || 
+                                            '{{ doc.get_category_display|lower }}'.includes(searchReceived.toLowerCase()) ||
+                                            '{{ doc.uploaded_by.full_name|lower }}'.includes(searchReceived.toLowerCase())"
+                                    x-transition>
+                                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                                        <div class="flex-shrink-0 w-10 h-10 bg-blue-500/10 border border-blue-500/20 rounded-lg flex items-center justify-center">
+                                            <i class="fas {{ doc.get_icon_base }} {{ doc.get_icon_color_class }}"></i>
+                                        </div>
+                                        
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-semibold text-white truncate" data-doc-title>{{ doc.title }}</p>
+                                            <p class="text-xs text-gray-400">
+                                                <span data-doc-category>{{ doc.get_category_display }}</span> • 
+                                                {% trans "From" %}: <span data-doc-uploader>{{ doc.uploaded_by.full_name }}</span> • 
+                                                {{ doc.created_at|date:"d M Y" }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex items-center gap-2">
+                                        <!-- View Button -->
+                                        {% if doc.is_viewable %}
+                                        <a href="{{ doc.file.url }}" 
+                                        target="_blank"
+                                        class="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                        title="{% trans 'View document' %}">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% endif %}
+                                        
+                                        <!-- Download Button -->
+                                        <a href="{{ doc.file.url }}" 
+                                        download 
+                                        class="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                        title="{% trans 'Download' %}">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        
+                                        <!-- Delete Button (only for uploader) -->
+                                        {% if doc.uploaded_by == request.user %}
+                                        <form method="POST" action="{% url 'supervisor:maintenance_team_delete_document' doc.id %}" 
+                                            onsubmit="return confirm('{% trans "Delete this document?" %}')" 
+                                            class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" 
+                                                    class="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                                                    title="{% trans 'Delete' %}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- No Results Message -->
+                        <div x-show="searchReceived && filterDocuments(document.querySelectorAll('#receivedDocsList .doc-item'), searchReceived).length === 0" 
+                            x-transition
+                            class="text-center py-8">
+                            <i class="fas fa-search text-4xl text-gray-700 mb-2"></i>
+                            <p class="text-gray-400 text-sm">{% trans "No documents found" %}</p>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-16">
+                            <i class="fas fa-inbox text-6xl text-gray-800 mb-4"></i>
+                            <p class="text-gray-400">{% trans "No documents sent yet" %}</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+            </div>
+        </div>
+    </div> 
+</div>
+
+<!-- Upload Document Modal -->
+<div id="uploadModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+        <div class="sticky top-0 bg-dark-900 border-b border-white/10 px-6 py-4 flex items-center justify-between">
+            <h3 class="text-lg font-bold text-white">{% trans "Upload Document to" %} {{ staff.full_name }}</h3>
+            <button onclick="document.getElementById('uploadModal').classList.add('hidden')" 
+                    class="p-2 hover:bg-dark-800 rounded-lg transition-colors">
+                <i class="fas fa-times text-gray-400"></i>
+            </button>
+        </div>
+        
+        <form method="POST" action="{% url 'supervisor:maintenance_team_upload_document' staff.id %}" enctype="multipart/form-data" class="p-6">
+            {% csrf_token %}
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-white mb-2">{% trans "Document Title" %} *</label>
+                    <input type="text" name="title" required 
+                           class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
+                           placeholder="e.g., Work Contract 2024">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-white mb-2">{% trans "Category" %} *</label>
+                    <select name="category" required 
+                            class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg text-white focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all">
+                        <option value="">{% trans "Select category" %}</option>
+                        <option value="identity">{% trans "Identity Document" %}</option>
+                        <option value="certificate">{% trans "Certificate" %}</option>
+                        <option value="contract">{% trans "Work Contract" %}</option>
+                        <option value="report">{% trans "Report" %}</option>
+                        <option value="other">{% trans "Other" %}</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-white mb-2">{% trans "File" %} *</label>
+                    <input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                           class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg text-white focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-amber-500/20 file:text-amber-400 hover:file:bg-amber-500/30">
+                    <p class="text-xs text-gray-400 mt-1">{% trans "Max 8MB. PDF, DOC, DOCX, XLS, XLSX, JPG, PNG" %}</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-white mb-2">{% trans "Description" %} ({% trans "Optional" %})</label>
+                    <textarea name="description" rows="3" 
+                              class="w-full px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all"
+                              placeholder="{% trans 'Brief description...' %}"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mt-6">
+                <button type="button" 
+                        onclick="document.getElementById('uploadModal').classList.add('hidden')"
+                        class="flex-1 px-4 py-2.5 bg-dark-800 border border-white/10 text-gray-300 rounded-lg hover:bg-dark-700 transition-colors font-semibold">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit" 
+                        class="flex-1 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 rounded-lg text-white transition-colors font-semibold">
+                    <i class="fas fa-upload mr-2"></i>{% trans "Upload" %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Custom Scrollbar */
+.custom-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+    background: rgba(251, 191, 36, 0.3); /* Amber color untuk maintenance */
+    border-radius: 10px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(251, 191, 36, 0.5);
+}
+</style>
+
+{% endblock %}

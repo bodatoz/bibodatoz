@@ -1,0 +1,779 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_title %}Good Morning, {{ user.full_name|default:"User" }}!{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Dashboard</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex align-items-center gap-2">
+    <div class="date-range-picker">
+        <i class="fas fa-calendar-alt text-primary me-2"></i>
+        <span>01 Jan, 2025 to 31 Jan, 2025</span>
+    </div>
+    <a href="{% url 'maintenance:daily_report_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>New Report
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner (Optional) -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card bg-primary border-0" style="background: linear-gradient(135deg, #405189 0%, #0ab39c 100%);">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-sm-8">
+                        <h4 class="text-white mb-2">
+                            <i class="fas fa-hand-sparkles me-2"></i>
+                            Welcome back, {{ user.full_name }}!
+                        </h4>
+                        <p class="text-white-50 mb-0">Here's what's happening with your maintenance operations today</p>
+                    </div>
+                    <div class="col-sm-4 text-end d-none d-sm-block">
+                        <i class="fas fa-tools fa-4x" style="opacity: 0.2; color: white;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== STATISTICS CARDS ========== -->
+<div class="row">
+    <!-- Total Machines -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Machines</p>
+                        <h4 class="mb-0">{{ summary.total_machines|default:25 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="mini-stat-icon avatar-sm rounded bg-primary-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-cogs"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-top">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success">
+                            <i class="fas fa-check-circle me-1"></i>{{ summary.active_machines|default:22 }} Active
+                        </span>
+                        {% if summary.maintenance_machines > 0 %}
+                        <span class="badge bg-warning">
+                            <i class="fas fa-wrench me-1"></i>{{ summary.maintenance_machines|default:3 }} Maintenance
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Average Health Score -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Avg Health Score</p>
+                        <h4 class="mb-0">{{ summary.avg_health_score|default:85 }}%</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="mini-stat-icon avatar-sm rounded {% if summary.avg_health_score >= 80 %}bg-success-subtle{% elif summary.avg_health_score >= 60 %}bg-warning-subtle{% else %}bg-danger-subtle{% endif %}">
+                            <span class="avatar-title">
+                                <i class="fas fa-heartbeat"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-top">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-success">
+                            <i class="fas fa-arrow-up me-1"></i>+2.5%
+                        </span>
+                        <span class="text-muted font-size-13">from last month</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Overdue Schedules -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Overdue Schedules</p>
+                        <h4 class="mb-0">{{ summary.overdue_schedules|default:3 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="mini-stat-icon avatar-sm rounded {% if summary.overdue_schedules > 0 %}bg-warning-subtle{% else %}bg-success-subtle{% endif %}">
+                            <span class="avatar-title">
+                                <i class="fas fa-calendar-times"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-top">
+                    {% if summary.overdue_schedules > 0 %}
+                    <span class="badge bg-warning">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Needs Attention
+                    </span>
+                    {% else %}
+                    <span class="badge bg-success">
+                        <i class="fas fa-check me-1"></i>All Up to Date
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Maintenance This Month -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Maintenance Done</p>
+                        <h4 class="mb-0">{{ summary.completed_this_month|default:42 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="mini-stat-icon avatar-sm rounded bg-info-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-wrench"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2 border-top">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-info">This Month</span>
+                        <span class="text-muted font-size-13">{{ summary.pending_maintenance|default:5 }} Pending</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== MAIN CONTENT ROW ========== -->
+<div class="row">
+    <!-- Left Column - 8 cols -->
+    <div class="col-xl-8">
+        
+        <!-- Active Machines with Operators -->
+        <div class="card">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-broadcast-tower text-success me-2"></i>
+                    Currently Active Machines
+                </h4>
+                <div class="flex-shrink-0">
+                    <span class="badge bg-success-subtle text-success">
+                        <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>Live
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if active_machines_data %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-nowrap align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Operator</th>
+                                <th>Job</th>
+                                <th>Running Time</th>
+                                <th>Health</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in active_machines_data %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm me-3">
+                                            <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                                <i class="fas fa-cog"></i>
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <h5 class="font-size-14 mb-0 fw-semibold">{{ item.machine.machine_name }}</h5>
+                                            <p class="text-muted mb-0 font-size-12">{{ item.machine.machine_type }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-xs me-2">
+                                            <span class="avatar-title rounded-circle bg-success text-white">
+                                                {{ item.operator.full_name|slice:":1"|upper }}
+                                            </span>
+                                        </div>
+                                        <span class="fw-medium font-size-13">{{ item.operator.full_name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ item.job.job_number }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-clock me-1"></i>{{ item.duration_hours }}h
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if item.health_score %}
+                                    <span class="badge {% if item.health_status == 'excellent' %}bg-success{% elif item.health_status == 'good' %}bg-info{% else %}bg-warning{% endif %}">
+                                        {{ item.health_score }}%
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-circle me-1" style="font-size: 0.4rem;"></i>Running
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="avatar-lg mx-auto mb-4">
+                        <div class="avatar-title bg-light text-primary display-4 rounded-circle">
+                            <i class="fas fa-power-off"></i>
+                        </div>
+                    </div>
+                    <h5 class="mb-2">No Active Machines</h5>
+                    <p class="text-muted mb-0">All machines are currently idle or in maintenance</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="row">
+            <!-- Maintenance Trend -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-chart-line text-primary me-2"></i>
+                            Maintenance Trend
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="maintenanceTrendChart" style="height: 280px;"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Health Distribution -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-chart-pie text-success me-2"></i>
+                            Health Distribution
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="healthDistributionChart" style="height: 280px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Maintenance Activities -->
+        <div class="card">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-history text-info me-2"></i>
+                    Recent Maintenance Activities
+                </h4>
+                <div class="flex-shrink-0">
+                    <a href="{% url 'maintenance:maintenance_history' %}" class="btn btn-sm btn-soft-primary">
+                        View All <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_maintenance %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-nowrap align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Type</th>
+                                <th>Technician</th>
+                                <th>Duration</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_maintenance %}
+                            <tr onclick="window.location='{% url 'maintenance:maintenance_detail' log.id %}'" style="cursor: pointer;">
+                                <td>
+                                    <h5 class="font-size-14 mb-0 fw-semibold">{{ log.machine.machine_name }}</h5>
+                                    <p class="text-muted mb-0 font-size-12">{{ log.maintenance_type.name }}</p>
+                                </td>
+                                <td>
+                                    <span class="badge {% if log.maintenance_type.category == 'preventive' %}bg-info{% elif log.maintenance_type.category == 'breakdown' %}bg-danger{% else %}bg-warning{% endif %}">
+                                        {{ log.maintenance_type.get_category_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if log.performed_by %}
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-xs me-2">
+                                            <span class="avatar-title rounded-circle bg-secondary-subtle text-secondary">
+                                                {{ log.performed_by.full_name|slice:":1"|upper }}
+                                            </span>
+                                        </div>
+                                        <span class="font-size-13">{{ log.performed_by.full_name }}</span>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-clock me-1"></i>{{ log.downtime_minutes }} min
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="font-size-13">{{ log.completed_at|date:"d M Y" }}</span>
+                                    <p class="text-muted mb-0 font-size-12">{{ log.completed_at|date:"H:i" }}</p>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>Completed
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3" style="opacity: 0.3;"></i>
+                    <p class="mb-0">No recent maintenance activities</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+    </div>
+    
+    <!-- Right Column - 4 cols -->
+    <div class="col-xl-4">
+        
+        <!-- Alerts & Notifications -->
+        <div class="card">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-bell text-warning me-2"></i>
+                    Alerts
+                </h4>
+                <div class="flex-shrink-0">
+                    <span class="badge bg-danger">{{ alerts|length|default:3 }}</span>
+                </div>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if alerts %}
+                <div class="list-group list-group-flush">
+                    {% for alert in alerts %}
+                    <div class="list-group-item bg-transparent px-0">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="avatar-xs">
+                                    <span class="avatar-title rounded bg-{{ alert.type }}-subtle text-{{ alert.type }}">
+                                        <i class="fas fa-{{ alert.icon }}"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 font-size-14">{{ alert.title }}</h6>
+                                <p class="text-muted mb-1 font-size-13">{{ alert.message }}</p>
+                                <small class="text-muted font-size-12">{{ alert.time }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <div class="avatar-md mx-auto mb-3">
+                        <span class="avatar-title rounded-circle bg-success-subtle text-success">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </span>
+                    </div>
+                    <p class="text-muted mb-0">No alerts at the moment</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Upcoming Maintenance -->
+        <div class="card">
+            <div class="card-header align-items-center d-flex">
+                <h4 class="card-title mb-0 flex-grow-1">
+                    <i class="fas fa-calendar-alt text-primary me-2"></i>
+                    Upcoming Maintenance
+                </h4>
+                <div class="flex-shrink-0">
+                    <a href="{% url 'maintenance:schedule_list' %}" class="btn btn-sm btn-soft-primary">View All</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if upcoming_maintenance %}
+                <div class="list-group list-group-flush">
+                    {% for maintenance in upcoming_maintenance %}
+                    <a href="{% url 'maintenance:maintenance_detail' maintenance.id %}" 
+                       class="list-group-item list-group-item-action bg-transparent px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 font-size-14">{{ maintenance.machine.machine_name }}</h6>
+                                <p class="text-muted mb-2 font-size-13">{{ maintenance.maintenance_type.name }}</p>
+                                <span class="badge bg-{% if maintenance.priority == 'critical' %}danger{% elif maintenance.priority == 'high' %}warning{% else %}secondary{% endif %}">
+                                    {{ maintenance.get_priority_display }}
+                                </span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary mb-1">
+                                    {{ maintenance.scheduled_date|date:"d M" }}
+                                </span>
+                                <br>
+                                <small class="text-muted font-size-12">{{ maintenance.scheduled_date|date:"H:i" }}</small>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <div class="avatar-md mx-auto mb-3">
+                        <span class="avatar-title rounded-circle bg-success-subtle text-success">
+                            <i class="fas fa-calendar-check fa-2x"></i>
+                        </span>
+                    </div>
+                    <p class="text-muted mb-0">No upcoming maintenance</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Monthly Statistics -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-chart-bar text-info me-2"></i>
+                    This Month Stats
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="p-3 border-end border-bottom">
+                            <div class="avatar-sm mx-auto mb-3">
+                                <span class="avatar-title rounded bg-success-subtle text-success">
+                                    <i class="fas fa-check-circle fa-lg"></i>
+                                </span>
+                            </div>
+                            <h4 class="mb-1">{{ maintenance_stats.total_completed|default:42 }}</h4>
+                            <p class="text-muted mb-0 font-size-13">Completed</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border-bottom">
+                            <div class="avatar-sm mx-auto mb-3">
+                                <span class="avatar-title rounded bg-info-subtle text-info">
+                                    <i class="fas fa-calendar-check fa-lg"></i>
+                                </span>
+                            </div>
+                            <h4 class="mb-1">{{ maintenance_stats.preventive|default:28 }}</h4>
+                            <p class="text-muted mb-0 font-size-13">Preventive</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 border-end">
+                            <div class="avatar-sm mx-auto mb-3">
+                                <span class="avatar-title rounded bg-danger-subtle text-danger">
+                                    <i class="fas fa-exclamation-triangle fa-lg"></i>
+                                </span>
+                            </div>
+                            <h4 class="mb-1">{{ maintenance_stats.breakdown|default:8 }}</h4>
+                            <p class="text-muted mb-0 font-size-13">Breakdown</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3">
+                            <div class="avatar-sm mx-auto mb-3">
+                                <span class="avatar-title rounded bg-warning-subtle text-warning">
+                                    <i class="fas fa-clock fa-lg"></i>
+                                </span>
+                            </div>
+                            <h4 class="mb-1">{{ maintenance_stats.total_downtime|default:245|floatformat:0 }}m</h4>
+                            <p class="text-muted mb-0 font-size-13">Downtime</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="border-top mt-3 pt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <p class="text-muted mb-0 font-size-13">Total Cost</p>
+                        <h5 class="mb-0 text-primary">Rp {{ maintenance_stats.total_cost|default:145000000|floatformat:0|intcomma }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Machines by Operating Hours -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-trophy text-warning me-2"></i>
+                    Top Machines
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if top_machines %}
+                <div class="list-group list-group-flush">
+                    {% for metrics in top_machines %}
+                    <div class="list-group-item bg-transparent px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 font-size-14">{{ metrics.machine.machine_name }}</h6>
+                                <p class="text-muted mb-0 font-size-12">Operating Hours (30d)</p>
+                            </div>
+                            <div class="text-end">
+                                <h5 class="mb-1 text-primary">{{ metrics.operating_hours_30d|default:245|floatformat:1 }}h</h5>
+                                <span class="badge bg-success">{{ metrics.health_score|default:85 }}%</span>
+                            </div>
+                        </div>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar bg-primary" role="progressbar" 
+                                 style="width: {{ metrics.health_score|default:85 }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0 font-size-13">No data available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Activity Timeline -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-stream text-secondary me-2"></i>
+                    Recent Activity
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="activity-timeline">
+                    <div class="activity-item">
+                        <div class="activity-dot"></div>
+                        <h6 class="font-size-13 mb-1">Machine Maintenance Completed</h6>
+                        <p class="text-muted mb-0 font-size-12">Press Machine #3 - Preventive maintenance</p>
+                        <small class="text-muted font-size-11">2 hours ago</small>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-dot" style="border-color: var(--vz-success);"></div>
+                        <h6 class="font-size-13 mb-1">New Report Submitted</h6>
+                        <p class="text-muted mb-0 font-size-12">Daily maintenance report by John Doe</p>
+                        <small class="text-muted font-size-11">4 hours ago</small>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-dot" style="border-color: var(--vz-warning);"></div>
+                        <h6 class="font-size-13 mb-1">Health Alert</h6>
+                        <p class="text-muted mb-0 font-size-12">CNC Machine #2 health score dropped to 68%</p>
+                        <small class="text-muted font-size-11">1 day ago</small>
+                    </div>
+                    <div class="activity-item" style="padding-bottom: 0;">
+                        <div class="activity-dot" style="border-color: var(--vz-info);"></div>
+                        <h6 class="font-size-13 mb-1">Schedule Updated</h6>
+                        <p class="text-muted mb-0 font-size-12">Maintenance schedule adjusted for next week</p>
+                        <small class="text-muted font-size-11">2 days ago</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Dummy data fallback for demonstration -->
+{% if not active_machines_data %}
+<script>
+    // Note: This is dummy data for demonstration. Replace with actual data from backend.
+</script>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Maintenance Trend Chart
+    const trendCtx = document.getElementById('maintenanceTrendChart');
+    if (trendCtx) {
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: {% if maintenance_trend %}[{% for item in maintenance_trend %}'{{ item.date }}'{% if not forloop.last %}, {% endif %}{% endfor %}]{% else %}['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']{% endif %},
+                datasets: [{
+                    label: 'Maintenance Count',
+                    data: {% if maintenance_trend %}[{% for item in maintenance_trend %}{{ item.count }}{% if not forloop.last %}, {% endif %}{% endfor %}]{% else %}[5, 8, 6, 10, 7, 9, 4]{% endif %},
+                    borderColor: '#405189',
+                    backgroundColor: 'rgba(64, 81, 137, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 3,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#405189',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 13
+                        },
+                        bodyFont: {
+                            size: 12
+                        },
+                        borderColor: '#405189',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            stepSize: 2,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Health Distribution Chart
+    const healthCtx = document.getElementById('healthDistributionChart');
+    if (healthCtx) {
+        new Chart(healthCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Excellent (≥85%)', 'Good (70-84%)', 'Fair (50-69%)', 'Poor (<50%)'],
+                datasets: [{
+                    data: {% if health_distribution %}[
+                        {{ health_distribution.excellent }},
+                        {{ health_distribution.good }},
+                        {{ health_distribution.fair }},
+                        {{ health_distribution.poor }}
+                    ]{% else %}[15, 7, 2, 1]{% endif %},
+                    backgroundColor: [
+                        '#0ab39c',
+                        '#299cdb',
+                        '#f7b84b',
+                        '#f06548'
+                    ],
+                    borderWidth: 3,
+                    borderColor: '#ffffff',
+                    hoverBorderColor: '#ffffff',
+                    hoverBorderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 13
+                        },
+                        bodyFont: {
+                            size: 12
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+    }
+    
+    // Animate numbers on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.mini-stats-wid');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,249 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block page_title %}Job Detail - {{ job.job_number }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0">
+        <div>
+            <div class="flex items-center space-x-3 mb-2">
+                <a href="{% url 'admin_produksi:production_dashboard' %}" 
+                   class="text-gray-400 hover:text-white transition-colors">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 class="text-3xl font-bold text-white">
+                    <i class="fas fa-briefcase text-indigo-500 mr-3"></i>
+                    {{ job.job_number }}
+                </h1>
+                
+                <!-- Status Badge -->
+                {% if job.in_production %}
+                    <span class="px-4 py-2 bg-blue-900/50 border border-blue-500 text-blue-300 text-sm font-semibold rounded-full">
+                        <i class="fas fa-industry mr-1"></i> In Production
+                    </span>
+                {% else %}
+                    <span class="px-4 py-2 bg-yellow-900/50 border border-yellow-500 text-yellow-300 text-sm font-semibold rounded-full animate-pulse">
+                        <i class="fas fa-clock mr-1"></i> Pending Registration
+                    </span>
+                {% endif %}
+            </div>
+            
+            <!-- Metadata -->
+            <div class="bg-indigo-900/30 border-l-4 border-indigo-500 p-4 rounded-r-lg mt-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div>
+                        <span class="text-indigo-300 font-semibold">
+                            <i class="fas fa-user mr-1"></i> Sent by:
+                        </span>
+                        <span class="text-white">{{ job.created_by.get_full_name }}</span>
+                    </div>
+                    <div>
+                        <span class="text-indigo-300 font-semibold">
+                            <i class="fas fa-calendar mr-1"></i> Sent at:
+                        </span>
+                        <span class="text-white">{{ job.sent_to_production_at|date:"d M Y, H:i" }}</span>
+                    </div>
+                    
+                    {% if job.in_production %}
+                    <div>
+                        <span class="text-indigo-300 font-semibold">
+                            <i class="fas fa-check-double mr-1"></i> Registered by:
+                        </span>
+                        <span class="text-white">{{ job.in_production_by.get_full_name }}</span>
+                    </div>
+                    <div>
+                        <span class="text-indigo-300 font-semibold">
+                            <i class="fas fa-calendar-check mr-1"></i> Registered at:
+                        </span>
+                        <span class="text-white">{{ job.in_production_at|date:"d M Y, H:i" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Button -->
+        {% if not job.in_production %}
+        <div>
+            <button type="button"
+                    onclick="document.getElementById('registerModal').classList.remove('hidden')"
+                    class="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl font-semibold transition-all flex items-center space-x-2 shadow-lg">
+                <i class="fas fa-check-circle"></i>
+                <span>Register to Production</span>
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Job Information -->
+    <div class="glass-effect rounded-2xl border border-gray-700 overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600">
+            <h3 class="text-xl font-semibold text-white flex items-center">
+                <i class="fas fa-book mr-2"></i>
+                Book Information
+            </h3>
+        </div>
+        
+        <div class="p-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Book Title</label>
+                    <p class="text-lg font-semibold text-white">{{ job.nama_buku }}</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Book Size</label>
+                    <p class="text-lg font-semibold text-white">{{ job.book_size }} cm</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Book Type</label>
+                    <p class="text-lg font-semibold text-white">{{ job.book_type }}</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Total Pages</label>
+                    <p class="text-lg font-semibold text-white">{{ job.total_halaman }} pages</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Color Printing</label>
+                    <p class="text-lg font-semibold text-white">
+                        {% if job.color_option %}
+                            <span class="text-pink-400"><i class="fas fa-palette mr-1"></i> Color</span>
+                        {% else %}
+                            <span class="text-gray-400"><i class="fas fa-adjust mr-1"></i> B&W</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Oplagh</label>
+                    <p class="text-lg font-semibold text-white">{{ job.oplagh|intcomma }}</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Total Order</label>
+                    <p class="text-lg font-semibold text-white">{{ job.total_order|intcomma }}</p>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium text-gray-400 mb-1 block">Signature Count</label>
+                    <p class="text-lg font-semibold text-white">{{ job.jml_signature }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cost Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass-effect rounded-2xl border border-gray-700 overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-green-600 to-emerald-600">
+                <h3 class="text-lg font-semibold text-white flex items-center">
+                    <i class="fas fa-calculator mr-2"></i>
+                    Cost Summary
+                </h3>
+            </div>
+            
+            <div class="p-6 space-y-3">
+                <div class="flex justify-between items-center pb-2 border-b border-gray-700">
+                    <span class="text-sm text-gray-400">Material Cost:</span>
+                    <span class="font-semibold text-white">Rp {{ job.biaya_bahan|floatformat:0|intcomma }}</span>
+                </div>
+                
+                <div class="flex justify-between items-center pb-2 border-b border-gray-700">
+                    <span class="text-sm text-gray-400">Labor ({{ job.labor_percent }}%):</span>
+                    <span class="font-semibold text-white">Rp {{ job.biaya_tenaga_kerja|floatformat:0|intcomma }}</span>
+                </div>
+                
+                <div class="flex justify-between items-center pb-2 border-b border-gray-700">
+                    <span class="text-sm text-gray-400">Overhead ({{ job.aplaid_percent }}%):</span>
+                    <span class="font-semibold text-white">Rp {{ job.biaya_overhead|floatformat:0|intcomma }}</span>
+                </div>
+                
+                <div class="flex justify-between items-center pb-2 border-b border-gray-700">
+                    <span class="text-sm text-gray-400">Editorial:</span>
+                    <span class="font-semibold text-white">Rp {{ job.biaya_redaksional|floatformat:0|intcomma }}</span>
+                </div>
+                
+                <div class="bg-gradient-to-r from-green-900/50 to-emerald-900/50 rounded-lg p-3 mt-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-semibold text-green-300">HPP TOTAL:</span>
+                        <span class="text-2xl font-bold text-green-400">Rp {{ job.hpp|floatformat:0|intcomma }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-effect rounded-2xl border border-gray-700 overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-cyan-600">
+                <h3 class="text-lg font-semibold text-white flex items-center">
+                    <i class="fas fa-tag mr-2"></i>
+                    Per Unit Pricing
+                </h3>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div class="bg-gray-800/50 rounded-lg p-4">
+                    <label class="text-xs text-gray-400 mb-1 block">HPP per Unit</label>
+                    <p class="text-sm text-gray-500 mb-1">
+                        (÷ {% if job.final_divider == 'oplagh' %}{{ job.oplagh|intcomma }}{% else %}{{ job.total_order|intcomma }}{% endif %})
+                    </p>
+                    <p class="text-2xl font-bold text-white">Rp {{ job.harga_per_unit|floatformat:0|intcomma }}</p>
+                </div>
+                
+                <div class="bg-blue-900/30 rounded-lg p-4">
+                    <label class="text-xs text-blue-300 mb-1 block">Invoice Estimate</label>
+                    <p class="text-sm text-blue-400 mb-1">(HPP ÷ 17.8 × 30)</p>
+                    <p class="text-2xl font-bold text-blue-400">Rp {{ job.harga_faktur|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Registration Modal -->
+<div id="registerModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="glass-effect rounded-2xl border border-gray-700 max-w-md w-full p-6">
+        <h3 class="text-xl font-bold text-white mb-4">
+            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+            Register Job to Production
+        </h3>
+        
+        <p class="text-gray-300 mb-6">
+            Konfirmasi bahwa Anda sudah membuat job <strong class="text-white">{{ job.job_number }}</strong> 
+            di sistem produksi. Supervisor akan menerima notifikasi status update.
+        </p>
+        
+        <form method="POST" action="{% url 'admin_produksi:register_to_production' job_number=job.job_number %}">
+            {% csrf_token %}
+            
+            <div class="mb-6">
+                <label class="text-sm font-medium text-gray-300 mb-2 block">
+                    Production Job Number (Optional)
+                </label>
+                <input type="text" 
+                       name="production_job_number" 
+                       placeholder="Enter if different from {{ job.job_number }}"
+                       class="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-green-500">
+                <p class="text-xs text-gray-500 mt-1">Kosongkan jika menggunakan job number yang sama</p>
+            </div>
+            
+            <div class="flex space-x-3">
+                <button type="button"
+                        onclick="document.getElementById('registerModal').classList.add('hidden')"
+                        class="flex-1 px-4 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition-all">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="flex-1 px-4 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg font-semibold transition-all">
+                    <i class="fas fa-check mr-2"></i>
+                    Confirm
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

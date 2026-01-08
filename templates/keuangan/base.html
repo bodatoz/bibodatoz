@@ -1,0 +1,670 @@
+{% load static %}
+{% load keuangan_badges %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Keuangan{% endblock %} - ManuTrack</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        :root {
+            --primary: #059669;
+            --primary-soft: #ecfdf5;
+            --accent: #d97706;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --bg-body: #f8fafc;
+            --border-color: #e2e8f0;
+            --activity-panel-width: 22rem;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
+            color: var(--text-muted);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ========== SIDEBAR ========== */
+        #sidebar {
+            background: #ffffff;
+            border-right: 1px solid var(--border-color);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+        }
+
+        .nav-link {
+            position: relative;
+            transition: all 0.2s ease;
+            color: #475569;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: #f0fdf4;
+            color: #064e3b;
+            transform: translateX(4px);
+        }
+
+        .nav-link i {
+            transition: transform 0.2s;
+        }
+
+        .nav-link:hover i {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+
+        .active-nav {
+            background: var(--primary-soft) !important;
+            color: #047857 !important;
+            border-left: 3px solid var(--primary);
+            font-weight: 600;
+        }
+
+        .active-nav i {
+            color: var(--primary) !important;
+        }
+
+        .nav-section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            padding-left: 1.25rem;
+        }
+
+        /* ========== ACTIVITY CENTER PANEL ========== */
+        #activityCenterPanel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: var(--activity-panel-width);
+            height: 100vh;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.98));
+            backdrop-filter: blur(12px);
+            border-left: 1px solid var(--border-color);
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.08);
+            z-index: 70;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+
+        #activityCenterPanel.open {
+            transform: translateX(0);
+        }
+
+        .activity-panel-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Backdrop */
+        #activityCenterBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 65;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #activityCenterBackdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        @media (max-width: 768px) {
+            #activityCenterPanel {
+                width: 100%;
+            }
+        }
+
+        /* Dropdown */
+        .dropdown-menu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .dropdown-menu.open {
+            max-height: 500px;
+            opacity: 1;
+        }
+
+        .dropdown-toggle i.fa-chevron-down {
+            transition: transform 0.3s ease;
+        }
+
+        .dropdown-toggle.open i.fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        /* Scrollbar */
+        .custom-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { 
+            background-color: #cbd5e1; 
+            border-radius: 20px; 
+        }
+
+        /* Layout */
+        .main-content {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+
+        @media (min-width: 1024px) {
+            body.sidebar-hidden #sidebar { transform: translateX(-100%); }
+            body.sidebar-hidden .main-content { margin-left: 0 !important; }
+            body:not(.sidebar-hidden) .main-content { margin-left: 17rem; }
+        }
+
+        @media (max-width: 1023px) {
+            #sidebar { transform: translateX(-100%); width: 17rem; }
+            #sidebar.sidebar-open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+
+        /* Pulse animation */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse-dot {
+            animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="antialiased selection:bg-emerald-100 selection:text-emerald-900" x-data="{ activityCenterOpen: $persist(false).as('activity_center_keuangan') }">
+
+    <!-- Toast Messages -->
+    <div id="notification-overlay" class="fixed inset-0 z-[100] flex flex-col items-center justify-center pointer-events-none gap-4 px-4">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="custom-toast transform transition-all duration-500 ease-out opacity-0 translate-y-8 scale-90 bg-white/95 backdrop-blur-md border shadow-2xl rounded-2xl p-6 max-w-sm w-full text-center relative overflow-hidden pointer-events-auto
+                {% if message.tags == 'success' %} border-emerald-100 shadow-emerald-500/20
+                {% elif message.tags == 'error' %} border-rose-100 shadow-rose-500/20
+                {% elif message.tags == 'warning' %} border-amber-100 shadow-amber-500/20
+                {% else %} border-blue-100 shadow-blue-500/20 {% endif %}">
+                
+                <div class="absolute top-0 left-0 w-full h-1 
+                    {% if message.tags == 'success' %} bg-gradient-to-r from-emerald-400 to-teal-500
+                    {% elif message.tags == 'error' %} bg-gradient-to-r from-rose-500 to-red-600
+                    {% elif message.tags == 'warning' %} bg-gradient-to-r from-amber-400 to-orange-500
+                    {% else %} bg-gradient-to-r from-blue-400 to-indigo-500 {% endif %}">
+                </div>
+
+                <div class="mb-3">
+                    {% if message.tags == 'success' %}
+                        <div class="mx-auto w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-2">
+                            <i class="fas fa-check text-3xl text-emerald-500 animate-bounce"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-800">Success!</h4>
+                    {% elif message.tags == 'error' %}
+                        <div class="mx-auto w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mb-2">
+                            <i class="fas fa-times text-3xl text-rose-500 animate-pulse"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-800">Failed!</h4>
+                    {% elif message.tags == 'warning' %}
+                        <div class="mx-auto w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mb-2">
+                            <i class="fas fa-exclamation text-3xl text-amber-500"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-800">Warning</h4>
+                    {% else %}
+                        <div class="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-2">
+                            <i class="fas fa-info text-3xl text-blue-500"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-800">Info</h4>
+                    {% endif %}
+                </div>
+
+                <p class="text-slate-600 text-sm font-medium leading-relaxed">
+                    {{ message }}
+                </p>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-[17rem] flex flex-col bg-white">
+        <div class="h-16 flex items-center px-6 border-b border-slate-100 flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-emerald-600 to-teal-500 rounded-lg flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                    <i class="fas fa-coins text-sm"></i>
+                </div>
+                <span class="text-lg font-extrabold text-slate-800 tracking-tight">ManuTrack <span class="text-emerald-600">FINANCE</span></span>
+            </div>
+        </div>
+
+        <!-- User Profile -->
+        <div class="px-4 py-4 border-b border-slate-100 flex-shrink-0">
+            <div class="bg-slate-50 rounded-xl p-3 flex items-center space-x-3 border border-slate-200/60">
+                <div class="relative">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" class="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm">
+                    {% else %}
+                        <div class="w-10 h-10 rounded-full bg-white ring-1 ring-slate-200 flex items-center justify-center text-xs text-slate-600 font-bold shadow-sm">
+                            {{ request.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-sm font-bold text-slate-800 truncate">{{ request.user.full_name }}</p>
+                    <p class="text-xs text-slate-500 truncate font-medium">{{ request.user.role }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="sidebar-scroll-area" class="flex-1 overflow-y-auto custom-scroll py-3 px-3 space-y-1">
+            {% with url_name=request.resolver_match.url_name %}
+            
+            <a href="{% url 'keuangan:dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-pie w-6 text-center mr-2.5 text-emerald-500"></i>
+                Dashboard
+            </a>
+
+            <div class="nav-section-title">Procurement</div>
+
+            <!-- GENERAL REQUISITION dengan Badge -->
+            <a href="{% url 'keuangan:gr_list' %}" class="nav-link flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {% if 'gr_' in url_name %}active-nav{% endif %}">
+                <div class="flex items-center">
+                    <i class="fas fa-file-invoice w-6 text-center mr-2.5 text-blue-500"></i>
+                    <span>General Requisition</span>
+                </div>
+                {% get_badge_gr_count as gr_badge_count %}
+                {% if gr_badge_count > 0 %}
+                <span class="flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold rounded-full shadow-lg animate-pulse">
+                    {{ gr_badge_count }}
+                </span>
+                {% endif %}
+            </a>
+
+            <!-- PURCHASE ORDER dengan Badge -->
+            <a href="{% url 'keuangan:po_list' %}" class="nav-link flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium {% if 'po_' in url_name %}active-nav{% endif %}">
+                <div class="flex items-center">
+                    <i class="fas fa-shopping-cart w-6 text-center mr-2.5 text-emerald-500"></i>
+                    <span>Purchase Order</span>
+                </div>
+                {% get_badge_po_count as po_badge_count %}
+                {% if po_badge_count > 0 %}
+                <span class="flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-bold rounded-full shadow-lg animate-pulse">
+                    {{ po_badge_count }}
+                </span>
+                {% endif %}
+            </a>
+
+            <div class="nav-section-title">HR & Payroll</div>
+
+            <a href="{% url 'keuangan:work_schedule_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'work_schedule' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-calendar-day w-6 text-center mr-2.5 text-blue-500"></i>
+                Work Schedules
+            </a>
+
+            <div>
+                <button onclick="toggleDropdown('payrollDropdown')" 
+                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg nav-link text-sm font-medium dropdown-toggle {% if 'salary' in url_name or 'salaries' in url_name %}active-nav text-emerald-700{% endif %}">
+                    <div class="flex items-center">
+                        <i class="fas fa-file-invoice-dollar w-6 text-center mr-2.5 text-amber-500"></i>
+                        <span>Payroll</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs opacity-50"></i>
+                </button>
+                
+                <div id="payrollDropdown" class="dropdown-menu pl-9 pr-2 space-y-1 mt-1 {% if 'salary' in url_name or 'salaries' in url_name %}open{% endif %}">
+                    <a href="{% url 'keuangan:employee_salaries' %}" 
+                    class="flex items-center px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition {% if 'employee_salaries' in url_name %}bg-emerald-50 text-emerald-700{% endif %}">
+                        Current Salaries
+                    </a>
+                    <a href="{% url 'keuangan:salary_history' %}" 
+                    class="flex items-center px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition {% if 'salary_history' in url_name %}bg-emerald-50 text-emerald-700{% endif %}">
+                        <i class="fas fa-history mr-2 opacity-50"></i> History
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-section-title">Financial Reports</div>
+
+            <a href="{% url 'keuangan:wip_report_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'wip_report' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-industry w-6 text-center mr-2.5 text-purple-500"></i>
+                Work in Process
+            </a>
+            <a href="{% url 'keuangan:cogm_calculation_list' %}" 
+            class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'cogm' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-calculator w-6 text-center mr-2.5 text-teal-500"></i>
+                Cost of Goods (COGM)
+            </a>
+            <a href="{% url 'keuangan:variance_analysis_list' %}" 
+            class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'variance' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-balance-scale w-6 text-center mr-2.5 text-rose-500"></i>
+                Variance Analysis
+            </a>
+
+            <div class="nav-section-title">Configuration</div>
+
+            <a href="{% url 'keuangan:employee_rates' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if 'employee_rates' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-sliders-h w-6 text-center mr-2.5 text-slate-400"></i>
+                Rates Settings
+            </a>
+
+            <div class="h-16"></div>
+
+            {% endwith %}
+        </nav>
+
+        <!-- Logout -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+            <a href="{% url 'accounts:logout' %}" class="flex items-center justify-center space-x-2 w-full py-2.5 px-4 rounded-lg border border-slate-200 text-slate-500 hover:bg-white hover:border-rose-200 hover:text-rose-500 hover:shadow-md transition-all text-sm font-bold group">
+                <i class="fas fa-power-off group-hover:scale-110 transition-transform"></i>
+                <span>Sign Out</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Mobile Overlay -->
+    <div id="overlay" class="fixed inset-0 bg-slate-900/20 backdrop-blur-[2px] z-40 lg:hidden opacity-0 pointer-events-none transition-opacity duration-300" onclick="toggleSidebar()"></div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content flex flex-col min-h-screen">
+        
+        <!-- Header -->
+        <header class="h-16 sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200/80 flex items-center justify-between px-4 lg:px-8 shadow-sm">
+            <div class="flex items-center space-x-4">
+                <div class="relative tooltip-trigger">
+                    <button onclick="toggleSidebarDesktop()" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-all shadow-sm">
+                        <i class="fas fa-outdent"></i>
+                    </button>
+                    <button onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-emerald-600 p-2">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="pl-1">
+                    <h1 class="text-lg font-bold text-slate-800 leading-tight">{% block page_title %}Financial Overview{% endblock %}</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block font-medium">{% now "l, d F Y" %}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                
+                <div class="h-6 w-px bg-slate-200"></div>
+
+                <!-- Activity Center Toggle -->
+                <button @click="activityCenterOpen = !activityCenterOpen"
+                        class="relative p-2 text-slate-400 hover:text-emerald-600 transition group">
+                    <i class="fas fa-chart-line text-lg group-hover:scale-110 transition-transform"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-emerald-400 rounded-full pulse-dot"></span>
+                </button>
+
+                <div class="h-6 w-px bg-slate-200"></div>
+
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none group">
+                        <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden group-hover:border-emerald-300 transition-colors">
+                            {% if request.user.avatar %}
+                            <img src="{{ request.user.avatar.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <span class="text-xs font-bold text-slate-600 group-hover:text-emerald-600">{{ request.user.full_name|slice:":1"|upper }}</span>
+                            {% endif %}
+                        </div>
+                        <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-emerald-500 transition-colors"></i>
+                    </button>
+
+                    <div x-show="open" @click.away="open = false" 
+                        class="absolute right-0 mt-3 w-56 bg-white border border-slate-100 rounded-xl shadow-xl py-2 z-50 ring-1 ring-black/5"
+                        style="display: none;">
+                        <div class="px-4 py-3 border-b border-slate-50 mb-1 bg-slate-50/50">
+                            <p class="text-sm font-bold text-slate-800">{{ request.user.full_name }}</p>
+                            <p class="text-xs text-slate-500">{{ request.user.username }}</p>
+                        </div>
+                        <a href="{% url 'keuangan:profile_view' %}" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors">
+                            <i class="fas fa-user-cog w-5 opacity-70"></i> Profile
+                        </a>
+                        <div class="border-t border-slate-50 mt-1 pt-1">
+                            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"><i class="fas fa-sign-out-alt w-5 opacity-70"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 flex-1">
+            {% block content %}{% endblock %}
+        </main>
+        
+        <footer class="p-6 text-center text-xs font-medium text-slate-400">
+            &copy; {% now "Y" %} ManuTrack Finance. All rights reserved.
+        </footer>
+    </div>
+
+    <!-- ========== ACTIVITY CENTER PANEL (GLOBAL) ========== -->
+    <!-- Backdrop (Click Outside to Close) -->
+    <div id="activityCenterBackdrop" 
+         :class="{ 'show': activityCenterOpen }"
+         @click="activityCenterOpen = false">
+    </div>
+
+    <!-- Activity Panel -->
+    <aside id="activityCenterPanel" 
+           :class="{ 'open': activityCenterOpen }"
+           class="custom-scroll">
+        <!-- Header -->
+        <div class="activity-panel-header p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-slate-800">Activity Center</h3>
+                        <p class="text-xs text-slate-500 font-medium">Real-time Updates</p>
+                    </div>
+                </div>
+                <button @click="activityCenterOpen = false"
+                        class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-400 hover:text-rose-500 transition flex items-center justify-center">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-3 border border-emerald-100 text-center">
+                    <div class="text-2xl font-black text-emerald-600" id="readyCOGMCount">-</div>
+                    <div class="text-xs text-emerald-700 font-semibold mt-1">Ready COGM</div>
+                </div>
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-3 border border-amber-100 text-center">
+                    <div class="text-2xl font-black text-amber-600" id="pendingActionsCount">-</div>
+                    <div class="text-xs text-amber-700 font-semibold mt-1">Pending</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content (Loaded via AJAX) -->
+        <div id="activityCenterContent" class="pb-6">
+            <div class="flex items-center justify-center h-40">
+                <i class="fas fa-spinner fa-spin text-emerald-500 text-2xl"></i>
+            </div>
+        </div>
+    </aside>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            // Toast animations
+            setTimeout(() => {
+                const toasts = document.querySelectorAll('.custom-toast');
+                toasts.forEach((toast, index) => {
+                    setTimeout(() => {
+                        toast.classList.remove('opacity-0', 'translate-y-8', 'scale-90');
+                        toast.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+                    }, 100 + (index * 100));
+
+                    setTimeout(() => {
+                        toast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+                        toast.classList.add('opacity-0', 'scale-95', '-translate-y-4');
+                        setTimeout(() => toast.remove(), 500);
+                    }, 3000);
+                });
+            }, 100);
+        });
+
+        // Activity Center Functions
+        function loadActivityCenterContent() {
+            fetch('/keuangan/api/activity-center/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('readyCOGMCount').textContent = data.ready_cogm_count || 0;
+                        document.getElementById('pendingActionsCount').textContent = data.pending_actions_count || 0;
+                        document.getElementById('activityCenterContent').innerHTML = data.html;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading activity center:', error);
+                    document.getElementById('activityCenterContent').innerHTML = `
+                        <div class="text-center py-8 px-4">
+                            <i class="fas fa-exclamation-triangle text-rose-400 text-2xl mb-2"></i>
+                            <p class="text-sm text-slate-400">Failed to load content</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // Watch for Activity Center state changes
+        document.addEventListener('alpine:initialized', () => {
+            const checkActivityCenter = () => {
+                const activityCenterOpen = Alpine.store ? Alpine.$data(document.body).activityCenterOpen : false;
+                if (activityCenterOpen) {
+                    loadActivityCenterContent();
+                }
+            };
+
+            // Load content when opened
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('[\\@click*="activityCenterOpen"]')) {
+                    setTimeout(checkActivityCenter, 100);
+                }
+            });
+
+            // Auto-refresh every 30 seconds if open
+            setInterval(() => {
+                const panel = document.getElementById('activityCenterPanel');
+                if (panel && panel.classList.contains('open')) {
+                    loadActivityCenterContent();
+                }
+            }, 30000);
+        });
+
+        // Sidebar Functions
+        const sidebarNav = document.getElementById('sidebar-scroll-area');
+        const STORAGE_KEY = 'finance_sidebar_scroll_pos';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedPos = localStorage.getItem(STORAGE_KEY);
+            if (savedPos && sidebarNav) {
+                sidebarNav.scrollTop = savedPos;
+            } else {
+                const activeItem = document.querySelector('.active-nav');
+                if (activeItem) activeItem.scrollIntoView({ block: 'center' });
+            }
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    if(sidebarNav) localStorage.setItem(STORAGE_KEY, sidebarNav.scrollTop);
+                });
+            });
+        });
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('sidebar-open');
+            
+            if (sidebar.classList.contains('sidebar-open')) {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function toggleSidebarDesktop() {
+            document.body.classList.toggle('sidebar-hidden');
+            
+            const btn = document.querySelector('button[onclick="toggleSidebarDesktop()"] i');
+            if (btn) {
+                if (document.body.classList.contains('sidebar-hidden')) {
+                    btn.classList.remove('fa-outdent');
+                    btn.classList.add('fa-indent');
+                } else {
+                    btn.classList.remove('fa-indent');
+                    btn.classList.add('fa-outdent');
+                }
+            }
+        }
+
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            const button = dropdown.previousElementSibling;
+            
+            if (dropdown) dropdown.classList.toggle('open');
+            if (button) button.classList.toggle('open');
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('overlay');
+                
+                if(sidebar) sidebar.classList.remove('sidebar-open');
+                if(overlay) overlay.classList.add('opacity-0', 'pointer-events-none');
+                document.body.classList.remove('sidebar-hidden');
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button.html' %}
+    {% include 'chat/chat_panel.html' %}
+</body>
+</html>

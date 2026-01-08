@@ -1,0 +1,668 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block title %}Finance & COGS - ManuTrack MES{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calculator-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .before-after-slider {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .comparison-card {
+        transition: all 0.3s ease;
+    }
+    
+    .comparison-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .metric-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .metric-badge.positive {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    
+    .metric-badge.negative {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1));
+        color: #dc2626;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    .animate-slide-in {
+        animation: slideInRight 0.6s ease-out forwards;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="relative bg-gradient-to-br from-green-600 via-teal-600 to-green-700 text-white py-24">
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    </div>
+    
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6 border border-white/20">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"></path>
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"></path>
+            </svg>
+            <span class="text-sm font-medium">Accurate Financial Management</span>
+        </div>
+        
+        <h1 class="text-5xl md:text-6xl font-extrabold mb-6 leading-tight">
+            Know Your True<br>
+            <span class="text-green-200">Cost of Production</span>
+        </h1>
+        
+        <p class="text-xl text-green-100 max-w-3xl mx-auto mb-8 leading-relaxed">
+            Automatic COGS calculation with Activity Based Costing. No more guesswork, only accurate numbers.
+        </p>
+        
+        <div class="flex flex-wrap justify-center gap-4">
+            <div class="metric-badge positive">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <span>99.9% Accuracy</span>
+            </div>
+            <div class="metric-badge positive">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <span>Real-time Calculation</span>
+            </div>
+            <div class="metric-badge positive">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <span>Per Job Analysis</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS - EDUCATIONAL -->
+<section class="py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center mb-16">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">How COGS Calculation Works</h2>
+            <p class="text-xl text-slate-600 max-w-2xl mx-auto">
+                Three components automatically calculated for every job order
+            </p>
+        </div>
+        
+        <div class="grid md:grid-cols-3 gap-8 mb-16">
+            
+            <!-- Material Cost -->
+            <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-8 border-2 border-blue-200">
+                <div class="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center mb-6">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-3">Direct Material</h3>
+                <p class="text-slate-700 mb-4">Raw materials used in production</p>
+                <div class="bg-white rounded-lg p-4 border border-blue-200">
+                    <div class="text-sm text-slate-600 mb-2">Calculated with:</div>
+                    <div class="font-mono text-sm bg-blue-50 p-3 rounded border border-blue-200">
+                        <div class="font-semibold text-blue-900 mb-1">FIFO Method</div>
+                        <div class="text-xs text-slate-600">First-In-First-Out costing ensures accurate material valuation</div>
+                    </div>
+                </div>
+                <ul class="mt-4 space-y-2 text-sm text-slate-700">
+                    <li class="flex items-start gap-2">
+                        <span class="text-blue-600">•</span>
+                        <span>Paper (based on actual gsm & size)</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-blue-600">•</span>
+                        <span>Ink (based on coverage & colors)</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-blue-600">•</span>
+                        <span>Finishing materials</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Labor Cost -->
+            <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-8 border-2 border-purple-200">
+                <div class="w-16 h-16 bg-purple-600 rounded-xl flex items-center justify-center mb-6">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-3">Direct Labor</h3>
+                <p class="text-slate-700 mb-4">Worker time and wages</p>
+                <div class="bg-white rounded-lg p-4 border border-purple-200">
+                    <div class="text-sm text-slate-600 mb-2">Calculated with:</div>
+                    <div class="font-mono text-sm bg-purple-50 p-3 rounded border border-purple-200">
+                        <div class="font-semibold text-purple-900 mb-1">Time Tracking</div>
+                        <div class="text-xs text-slate-600">Actual hours worked × operator rate</div>
+                    </div>
+                </div>
+                <ul class="mt-4 space-y-2 text-sm text-slate-700">
+                    <li class="flex items-start gap-2">
+                        <span class="text-purple-600">•</span>
+                        <span>Operator clock-in/out per job</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-purple-600">•</span>
+                        <span>Hourly rate per skill level</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-purple-600">•</span>
+                        <span>Break time excluded</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Factory Overhead -->
+            <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-8 border-2 border-orange-200">
+                <div class="w-16 h-16 bg-orange-600 rounded-xl flex items-center justify-center mb-6">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-900 mb-3">Factory Overhead</h3>
+                <p class="text-slate-700 mb-4">Indirect manufacturing costs</p>
+                <div class="bg-white rounded-lg p-4 border border-orange-200">
+                    <div class="text-sm text-slate-600 mb-2">Calculated with:</div>
+                    <div class="font-mono text-sm bg-orange-50 p-3 rounded border border-orange-200">
+                        <div class="font-semibold text-orange-900 mb-1">ABC Method</div>
+                        <div class="text-xs text-slate-600">Activity Based Costing for accurate allocation</div>
+                    </div>
+                </div>
+                <ul class="mt-4 space-y-2 text-sm text-slate-700">
+                    <li class="flex items-start gap-2">
+                        <span class="text-orange-600">•</span>
+                        <span>Machine depreciation & utilities</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-orange-600">•</span>
+                        <span>Factory rent & maintenance</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-orange-600">•</span>
+                        <span>Indirect labor costs</span>
+                    </li>
+                </ul>
+            </div>
+            
+        </div>
+        
+        <!-- Formula Visualization -->
+        <div class="bg-gradient-to-r from-slate-50 to-slate-100 rounded-2xl p-8 border-2 border-slate-200">
+            <h3 class="text-2xl font-bold text-slate-900 text-center mb-8">COGS Formula</h3>
+            <div class="flex flex-wrap items-center justify-center gap-4 text-lg font-mono">
+                <div class="bg-blue-100 text-blue-900 px-6 py-3 rounded-lg border-2 border-blue-200 font-semibold">
+                    Direct Material
+                </div>
+                <div class="text-3xl font-bold text-slate-600">+</div>
+                <div class="bg-purple-100 text-purple-900 px-6 py-3 rounded-lg border-2 border-purple-200 font-semibold">
+                    Direct Labor
+                </div>
+                <div class="text-3xl font-bold text-slate-600">+</div>
+                <div class="bg-orange-100 text-orange-900 px-6 py-3 rounded-lg border-2 border-orange-200 font-semibold">
+                    Factory Overhead
+                </div>
+                <div class="text-3xl font-bold text-slate-600">=</div>
+                <div class="bg-green-600 text-white px-8 py-4 rounded-lg border-2 border-green-700 font-bold text-xl shadow-lg">
+                    COGS
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</section>
+
+<!-- INTERACTIVE CALCULATOR DEMO -->
+<section class="py-24 bg-slate-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Try COGS Calculator</h2>
+            <p class="text-xl text-slate-600">See how accurate costing works in real-time</p>
+        </div>
+        
+        <div class="calculator-card rounded-2xl p-8 shadow-2xl" x-data="calculator()">
+            <div class="grid md:grid-cols-2 gap-8">
+                
+                <!-- Input Side -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20">
+                    <h3 class="text-xl font-bold text-white mb-6">Job Details</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Material Cost -->
+                        <div>
+                            <label class="block text-sm font-medium text-white/90 mb-2">Direct Material (Rp)</label>
+                            <input type="number" 
+                                   x-model.number="material" 
+                                   @input="calculate()"
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
+                                   placeholder="5000000">
+                        </div>
+                        
+                        <!-- Labor Hours -->
+                        <div>
+                            <label class="block text-sm font-medium text-white/90 mb-2">Labor Hours</label>
+                            <input type="number" 
+                                   x-model.number="laborHours" 
+                                   @input="calculate()"
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
+                                   placeholder="48">
+                        </div>
+                        
+                        <!-- Labor Rate -->
+                        <div>
+                            <label class="block text-sm font-medium text-white/90 mb-2">Labor Rate/Hour (Rp)</label>
+                            <input type="number" 
+                                   x-model.number="laborRate" 
+                                   @input="calculate()"
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
+                                   placeholder="50000">
+                        </div>
+                        
+                        <!-- Overhead Rate -->
+                        <div>
+                            <label class="block text-sm font-medium text-white/90 mb-2">Factory Overhead % of Labor</label>
+                            <input type="number" 
+                                   x-model.number="overheadPercent" 
+                                   @input="calculate()"
+                                   class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/50"
+                                   placeholder="150">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Result Side -->
+                <div class="bg-white rounded-xl p-6 shadow-xl">
+                    <h3 class="text-xl font-bold text-slate-900 mb-6">COGS Breakdown</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Direct Material -->
+                        <div class="flex justify-between items-center p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <span class="font-semibold text-slate-700">Direct Material</span>
+                            <span class="text-xl font-bold text-blue-900" x-text="formatRupiah(material)">Rp 0</span>
+                        </div>
+                        
+                        <!-- Direct Labor -->
+                        <div class="flex justify-between items-center p-4 bg-purple-50 rounded-lg border border-purple-200">
+                            <div>
+                                <div class="font-semibold text-slate-700">Direct Labor</div>
+                                <div class="text-xs text-slate-500" x-text="`${laborHours} hours × Rp ${formatNumber(laborRate)}`"></div>
+                            </div>
+                            <span class="text-xl font-bold text-purple-900" x-text="formatRupiah(laborCost)">Rp 0</span>
+                        </div>
+                        
+                        <!-- Factory Overhead -->
+                        <div class="flex justify-between items-center p-4 bg-orange-50 rounded-lg border border-orange-200">
+                            <div>
+                                <div class="font-semibold text-slate-700">Factory Overhead</div>
+                                <div class="text-xs text-slate-500" x-text="`${overheadPercent}% of labor`"></div>
+                            </div>
+                            <span class="text-xl font-bold text-orange-900" x-text="formatRupiah(overhead)">Rp 0</span>
+                        </div>
+                        
+                        <!-- Total COGS -->
+                        <div class="flex justify-between items-center p-6 bg-gradient-to-r from-green-500 to-green-600 rounded-lg shadow-lg mt-6">
+                            <span class="font-bold text-white text-lg">Total COGS</span>
+                            <span class="text-3xl font-bold text-white" x-text="formatRupiah(totalCogs)">Rp 0</span>
+                        </div>
+                        
+                        <!-- Per Unit (if quantity provided) -->
+                        <div class="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                            <div class="text-sm text-slate-600 mb-2">If producing 1,000 units:</div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-semibold text-slate-700">COGS per Unit</span>
+                                <span class="text-lg font-bold text-slate-900" x-text="formatRupiah(totalCogs / 1000)">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- Info Note -->
+            <div class="mt-6 bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
+                <div class="flex items-start gap-3">
+                    <svg class="w-6 h-6 text-yellow-300 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                    </svg>
+                    <div class="text-sm text-white/90">
+                        <p class="font-semibold mb-1">This is a simplified demo</p>
+                        <p>In ManuTrack, all values are automatically pulled from actual production data - no manual entry needed!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</section>
+
+<!-- BEFORE vs AFTER COMPARISON -->
+<section class="py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center mb-16">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Real Impact on Your Business</h2>
+            <p class="text-xl text-slate-600">See the difference accurate costing makes</p>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-8 mb-12">
+            
+            <!-- BEFORE - Manual Calculation -->
+            <div class="comparison-card bg-slate-50 rounded-2xl p-8 border-2 border-slate-200">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">Before ManuTrack</h3>
+                        <p class="text-sm text-slate-600">Manual calculation process</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-red-200">
+                        <span class="text-red-600 text-xl">❌</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Estimated Material Costs</div>
+                            <div class="text-sm text-slate-600">±10-15% variance from actual</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-red-200">
+                        <span class="text-red-600 text-xl">❌</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Manual Time Sheets</div>
+                            <div class="text-sm text-slate-600">Prone to errors and manipulation</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-red-200">
+                        <span class="text-red-600 text-xl">❌</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Overhead Guesstimate</div>
+                            <div class="text-sm text-slate-600">Blanket percentage, not activity-based</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-red-200">
+                        <span class="text-red-600 text-xl">❌</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Delayed Reports</div>
+                            <div class="text-sm text-slate-600">Know actual costs only after month-end</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-red-50 rounded-lg border border-red-200">
+                    <div class="text-center">
+                        <div class="text-sm text-slate-600 mb-1">Typical Variance</div>
+                        <div class="metric-badge negative text-lg">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span>Budget -15% to +25%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AFTER - With ManuTrack -->
+            <div class="comparison-card bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-8 border-2 border-green-300 shadow-lg">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">After ManuTrack</h3>
+                        <p class="text-sm text-slate-600">Automatic & accurate</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-green-300 shadow-sm">
+                        <span class="text-green-600 text-xl">✅</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Actual FIFO Material Costs</div>
+                            <div class="text-sm text-slate-600">Real-time from warehouse transactions</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-green-300 shadow-sm">
+                        <span class="text-green-600 text-xl">✅</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Automatic Time Tracking</div>
+                            <div class="text-sm text-slate-600">Clock-in/out per job with GPS verification</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-green-300 shadow-sm">
+                        <span class="text-green-600 text-xl">✅</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Activity Based Costing</div>
+                            <div class="text-sm text-slate-600">Overhead allocated by actual resource usage</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-4 bg-white rounded-lg border border-green-300 shadow-sm">
+                        <span class="text-green-600 text-xl">✅</span>
+                        <div>
+                            <div class="font-semibold text-slate-900 mb-1">Instant Reports</div>
+                            <div class="text-sm text-slate-600">See actual COGS as soon as job completes</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-white rounded-lg border-2 border-green-400 shadow-lg">
+                    <div class="text-center">
+                        <div class="text-sm text-slate-600 mb-1">Typical Variance</div>
+                        <div class="metric-badge positive text-lg">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span>Budget ±2% accuracy</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- Key Improvements -->
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="text-center p-6 bg-green-50 rounded-xl border border-green-200">
+                <div class="text-4xl font-bold text-green-600 mb-2">90%</div>
+                <div class="text-sm font-semibold text-slate-700">Time Saved</div>
+                <div class="text-xs text-slate-600 mt-1">On monthly reporting</div>
+            </div>
+            
+            <div class="text-center p-6 bg-blue-50 rounded-xl border border-blue-200">
+                <div class="text-4xl font-bold text-blue-600 mb-2">99.9%</div>
+                <div class="text-sm font-semibold text-slate-700">Accuracy</div>
+                <div class="text-xs text-slate-600 mt-1">In cost calculation</div>
+            </div>
+            
+            <div class="text-center p-6 bg-purple-50 rounded-xl border border-purple-200">
+                <div class="text-4xl font-bold text-purple-600 mb-2">100%</div>
+                <div class="text-sm font-semibold text-slate-700">Visibility</div>
+                <div class="text-xs text-slate-600 mt-1">Real-time cost tracking</div>
+            </div>
+        </div>
+        
+    </div>
+</section>
+
+<!-- VARIANCE ANALYSIS FEATURE -->
+<section class="py-24 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Budget vs Actual Analysis</h2>
+            <p class="text-xl text-slate-600">Identify where your money goes</p>
+        </div>
+        
+        <div class="bg-white rounded-2xl p-8 shadow-xl border-2 border-slate-200">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b-2 border-slate-200">
+                            <th class="text-left p-4 font-semibold text-slate-900">Cost Component</th>
+                            <th class="text-right p-4 font-semibold text-slate-900">Budget</th>
+                            <th class="text-right p-4 font-semibold text-slate-900">Actual</th>
+                            <th class="text-right p-4 font-semibold text-slate-900">Variance</th>
+                            <th class="text-center p-4 font-semibold text-slate-900">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4 font-medium text-slate-700">Direct Material</td>
+                            <td class="p-4 text-right text-slate-900">Rp 5,000,000</td>
+                            <td class="p-4 text-right text-slate-900">Rp 4,850,000</td>
+                            <td class="p-4 text-right text-green-600 font-semibold">-Rp 150,000 (-3%)</td>
+                            <td class="p-4 text-center">
+                                <span class="metric-badge positive">Under Budget</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4 font-medium text-slate-700">Direct Labor</td>
+                            <td class="p-4 text-right text-slate-900">Rp 2,000,000</td>
+                            <td class="p-4 text-right text-slate-900">Rp 2,100,000</td>
+                            <td class="p-4 text-right text-red-600 font-semibold">+Rp 100,000 (+5%)</td>
+                            <td class="p-4 text-center">
+                                <span class="metric-badge negative">Over Budget</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-4 font-medium text-slate-700">Factory Overhead</td>
+                            <td class="p-4 text-right text-slate-900">Rp 3,000,000</td>
+                            <td class="p-4 text-right text-slate-900">Rp 2,950,000</td>
+                            <td class="p-4 text-right text-green-600 font-semibold">-Rp 50,000 (-1.7%)</td>
+                            <td class="p-4 text-center">
+                                <span class="metric-badge positive">Under Budget</span>
+                            </td>
+                        </tr>
+                        <tr class="bg-slate-100 font-bold">
+                            <td class="p-4 text-slate-900">Total COGS</td>
+                            <td class="p-4 text-right text-slate-900">Rp 10,000,000</td>
+                            <td class="p-4 text-right text-slate-900">Rp 9,900,000</td>
+                            <td class="p-4 text-right text-green-600">-Rp 100,000 (-1%)</td>
+                            <td class="p-4 text-center">
+                                <span class="metric-badge positive">✓ On Target</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div class="flex items-start gap-3">
+                    <svg class="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                    </svg>
+                    <div class="text-sm text-slate-700">
+                        <p class="font-semibold mb-1">Insight:</p>
+                        <p>Labor cost exceeded budget by 5% due to overtime. Consider adjusting labor allocation or improving process efficiency.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="py-24 bg-gradient-to-br from-green-600 via-teal-600 to-green-700 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    </div>
+    
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-4xl md:text-5xl font-bold mb-6">
+            Stop Guessing. Start Knowing.
+        </h2>
+        <p class="text-xl text-green-100 mb-10 max-w-2xl mx-auto">
+            Get accurate COGS for every job, every time. Request a personalized demo today.
+        </p>
+        
+        <a href="{% url 'landing:contact' %}" class="inline-flex items-center justify-center gap-2 bg-white text-green-600 px-8 py-4 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1">
+            <span>Schedule Free Demo</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+            </svg>
+        </a>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calculator() {
+    return {
+        material: 5000000,
+        laborHours: 48,
+        laborRate: 50000,
+        overheadPercent: 150,
+        laborCost: 0,
+        overhead: 0,
+        totalCogs: 0,
+        
+        calculate() {
+            this.laborCost = this.laborHours * this.laborRate;
+            this.overhead = this.laborCost * (this.overheadPercent / 100);
+            this.totalCogs = this.material + this.laborCost + this.overhead;
+        },
+        
+        formatRupiah(amount) {
+            return 'Rp ' + Math.round(amount).toLocaleString('id-ID');
+        },
+        
+        formatNumber(amount) {
+            return Math.round(amount).toLocaleString('id-ID');
+        },
+        
+        init() {
+            this.calculate();
+        }
+    }
+}
+</script>
+{% endblock %}

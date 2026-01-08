@@ -1,0 +1,178 @@
+{% extends 'keuangan/base.html' %}
+
+{% block title %}Salary History - Admin Keuangan{% endblock %}
+
+{% block page_title %}Salary History{% endblock %}
+{% block page_subtitle %}Riwayat perubahan salary karyawan (audit trail){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filters -->
+    <div class="glass-effect rounded-2xl p-6">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Employee Search -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Cari Karyawan</label>
+                <input type="text" name="employee" value="{{ employee_filter }}"
+                       placeholder="Nama atau username..."
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+            </div>
+
+            <!-- Action Filter -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Action</label>
+                <select name="action" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="">Semua Action</option>
+                    <option value="created" {% if action_filter == 'created' %}selected{% endif %}>Created</option>
+                    <option value="updated" {% if action_filter == 'updated' %}selected{% endif %}>Updated</option>
+                    <option value="deleted" {% if action_filter == 'deleted' %}selected{% endif %}>Deleted</option>
+                </select>
+            </div>
+
+            <!-- Month Filter -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-2">Bulan</label>
+                <select name="month" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                    <option value="">Semua Bulan</option>
+                    {% for month in available_months %}
+                    <option value="{{ month }}" {% if month_filter == month %}selected{% endif %}>{{ month }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-end">
+                <button type="submit" 
+                        class="w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl transition-all">
+                    <i class="fas fa-search mr-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- History Table -->
+    <div class="glass-effect rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <i class="fas fa-history text-purple-600"></i>
+                Riwayat Perubahan
+            </h3>
+        </div>
+
+        {% if history %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Waktu</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Karyawan</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Bulan</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase">Action</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Base Salary</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Total Salary</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase">Hourly Rate</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase">Changed By</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for item in history %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="text-sm">
+                                <p class="text-gray-900 font-medium">{{ item.changed_at|date:"d M Y" }}</p>
+                                <p class="text-gray-500">{{ item.changed_at|date:"H:i" }}</p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-white font-semibold text-xs">{{ item.employee_salary.employee.full_name|slice:":1"|upper }}</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-gray-900">{{ item.employee_salary.employee.full_name }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
+                                {{ item.employee_salary.month }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.action == 'created' %}
+                            <span class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
+                                <i class="fas fa-plus mr-1"></i>Created
+                            </span>
+                            {% elif item.action == 'updated' %}
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-xs font-semibold">
+                                <i class="fas fa-edit mr-1"></i>Updated
+                            </span>
+                            {% elif item.action == 'deleted' %}
+                            <span class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">
+                                <i class="fas fa-trash mr-1"></i>Deleted
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-semibold text-gray-900">Rp {{ item.base_salary|floatformat:0 }}</p>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-bold text-green-600">Rp {{ item.total_salary|floatformat:0 }}</p>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <p class="text-sm font-bold text-blue-600">Rp {{ item.hourly_rate|floatformat:0 }}</p>
+                            <p class="text-xs text-gray-500">/jam</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.changed_by %}
+                            <p class="text-sm text-gray-900">{{ item.changed_by.full_name }}</p>
+                            {% else %}
+                            <p class="text-sm text-gray-500">System</p>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+            <div class="text-sm text-gray-600">
+                Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}
+            </div>
+            <div class="flex gap-2">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if employee_filter %}&employee={{ employee_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if month_filter %}&month={{ month_filter }}{% endif %}"
+                   class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition-all">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+
+                <span class="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold">
+                    {{ page_obj.number }}
+                </span>
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if employee_filter %}&employee={{ employee_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if month_filter %}&month={{ month_filter }}{% endif %}"
+                   class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition-all">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="p-12 text-center">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-history text-gray-400 text-4xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Belum Ada History</h3>
+            <p class="text-gray-500">Riwayat perubahan salary akan muncul di sini</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

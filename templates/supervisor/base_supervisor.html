@@ -1,0 +1,1011 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}"> <!-- ← ADD THIS -->
+    <title>{% block title %}{% trans "Supervisor Panel" %}{% endblock %} - ManuTrack</title>
+
+    <!-- QUICK inline init to avoid FOUC / flicker: set sidebar-open/closed before CSS renders -->
+    <script>
+        (function(){
+            try {
+                const saved = localStorage.getItem('supervisor_sidebar_expanded');
+                const expanded = saved === null ? true : saved === 'true';
+                if (expanded) {
+                    document.documentElement.classList.add('sidebar-open');
+                    document.documentElement.classList.remove('sidebar-closed');
+                } else {
+                    document.documentElement.classList.add('sidebar-closed');
+                    document.documentElement.classList.remove('sidebar-open');
+                }
+            } catch(e){}
+        })();
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- ✅ Signature Pad Library -->
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {950:'#09090b',900:'#18181b',800:'#27272a'},
+                        primary: {500:'#f97316',600:'#ea580c', glow:'rgba(249,115,22,0.5)'}
+                    },
+                    fontFamily: { sans: ['Plus Jakarta Sans','sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        :root{
+            --sidebar-width: 17rem;
+            --sidebar-collapsed-width: 4.5rem;
+            --header-height: 4rem;
+            --activity-center-width: 22rem;
+        }
+
+        html,body{height:100%;}
+        body{
+            margin:0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color:#09090b;
+            color:#a1a1aa;
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(249,115,22,0.06) 0px, transparent 40%),
+                radial-gradient(circle at 100% 0%, rgba(24,24,27,1) 0px, transparent 50%);
+            min-height:100vh;
+            overflow-x:hidden;
+        }
+
+        /* SIDEBAR */
+        #sidebar{
+            width: var(--sidebar-width);
+            background: rgba(24,24,27,0.75);
+            backdrop-filter: blur(6px);
+            border-right:1px solid rgba(255,255,255,0.06);
+            transition: width .24s cubic-bezier(.4,0,.2,1);
+            z-index:60;
+            top:0;
+            bottom:0;
+            left:0;
+        }
+        html.sidebar-closed #sidebar { width: var(--sidebar-collapsed-width); }
+
+        .sidebar-text, .nav-section-title, .user-details {
+            transition: opacity .16s ease, visibility .16s ease;
+            opacity:1; visibility:visible;
+        }
+        html.sidebar-closed .sidebar-text,
+        html.sidebar-closed .nav-section-title,
+        html.sidebar-closed .user-details {
+            opacity:0;
+            visibility:hidden;
+            pointer-events:none;
+            position:absolute;
+        }
+
+        .nav-link { display:flex; align-items:center; gap:.5rem; transition: background .18s, color .18s, transform .18s; color:#9ca3af; }
+        .nav-link:hover { background: rgba(255,255,255,0.03); color:#f4f4f5; transform: translateX(4px); }
+        .active-nav { background: linear-gradient(90deg, rgba(249,115,22,0.12), rgba(249,115,22,0)); color:#fb923c !important; border-left:3px solid #f97316; font-weight:600; }
+
+        .nav-section-title { font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:#6b6b6b; font-weight:800; margin-top:1rem; margin-bottom:.5rem; padding-left:1rem;}
+
+        .custom-scroll { scrollbar-width: thin; scrollbar-color:#3f3f46 transparent; }
+        .custom-scroll::-webkit-scrollbar{ width:6px; }
+        .custom-scroll::-webkit-scrollbar-thumb{ background:#3f3f46; border-radius:20px; }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            transition: margin-left .24s cubic-bezier(.4,0,.2,1);
+            min-height:100vh;
+            z-index:10;
+        }
+        html.sidebar-closed .main-content { margin-left: var(--sidebar-collapsed-width); }
+
+        /* Mobile behavior */
+        @media (max-width: 1024px) {
+            #sidebar {
+                position: fixed;
+                transform: translateX(-100%);
+                width: var(--sidebar-width) !important;
+                transition: transform .22s ease;
+            }
+            html.sidebar-open #sidebar { transform: translateX(0); }
+            html.sidebar-closed #sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0 !important; }
+            html.sidebar-open .sidebar-text { opacity:1 !important; visibility:visible !important; position:static !important; }
+        }
+
+        header.site-header {
+            height: var(--header-height);
+            backdrop-filter: blur(6px);
+            background: rgba(9,9,11,0.75);
+            border-bottom:1px solid rgba(255,255,255,0.05);
+            z-index:30;
+        }
+
+        .custom-toast {
+            background: rgba(24,24,27,0.95);
+            border: 1px solid rgba(255,255,255,0.06);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+        }
+
+        /* ========== ACTIVITY CENTER PANEL ========== */
+        #activityCenterPanel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: var(--activity-center-width);
+            height: 100vh;
+            background: rgba(24,24,27,0.95);
+            backdrop-filter: blur(12px);
+            border-left: 1px solid rgba(255,255,255,0.08);
+            box-shadow: -8px 0 32px rgba(0,0,0,0.6);
+            z-index: 70;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+
+        #activityCenterPanel.open {
+            transform: translateX(0);
+        }
+
+        /* Activity Center Styles */
+        .activity-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(24,24,27,0.98);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .activity-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(161,161,170,0.5);
+            margin-top: 24px;
+            margin-bottom: 12px;
+            padding-left: 16px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            margin: 0 8px 8px 8px;
+            border-radius: 12px;
+            background: rgba(39, 39, 42, 0.4);
+            border: 1px solid rgba(255,255,255,0.06);
+            transition: all 0.2s ease;
+        }
+
+        .activity-item:hover {
+            background: rgba(39, 39, 42, 0.7);
+            border-color: rgba(249,115,22,0.3);
+            transform: translateX(-4px);
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 18px;
+        }
+
+        .activity-icon.orange { background: rgba(249, 115, 22, 0.15); color: #fb923c; }
+        .activity-icon.blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .activity-icon.green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .activity-icon.yellow { background: rgba(234, 179, 8, 0.15); color: #fbbf24; }
+        .activity-icon.purple { background: rgba(168, 85, 247, 0.15); color: #a78bfa; }
+        .activity-icon.cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
+
+        .active-operator-card {
+            padding: 12px;
+            margin: 0 8px 8px 8px;
+            border-radius: 12px;
+            background: rgba(249, 115, 22, 0.08);
+            border: 1px solid rgba(249, 115, 22, 0.15);
+            transition: all 0.2s ease;
+        }
+
+        .active-operator-card:hover {
+            background: rgba(249, 115, 22, 0.12);
+            border-color: rgba(249, 115, 22, 0.25);
+            transform: translateX(-4px);
+        }
+
+        /* Backdrop (Click Outside to Close) */
+        #activityCenterBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 65;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #activityCenterBackdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            #activityCenterPanel {
+                width: 100%;
+            }
+        }
+
+        /* Pulse animation for live indicator */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse-dot {
+            animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+        }
+
+        .empty-state i {
+            font-size: 56px;
+            color: rgba(203,213,225,0.15);
+            margin-bottom: 16px;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            #activityCenterPanel {
+                width: 100%;
+            }
+        }
+
+        /* reduced-motion */
+        @media (prefers-reduced-motion: reduce) {
+            * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+
+        /* ===================================
+        DOCUMENT PREVIEW ENHANCEMENTS
+        =================================== */
+
+        .preview-container {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .preview-iframe {
+            background: white;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ===================================
+        SEARCH INPUT ENHANCEMENTS
+        =================================== */
+
+        .search-input-wrapper {
+            position: relative;
+        }
+
+        .search-input-wrapper input:focus + .search-icon {
+            color: #f97316;
+        }
+
+        /* ===================================
+        DOCUMENT CARD ANIMATIONS
+        =================================== */
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .document-card {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .document-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* ===================================
+        FILE TYPE ICON COLORS
+        =================================== */
+
+        .file-icon-pdf {
+            color: #f87171;
+        }
+
+        .file-icon-word {
+            color: #60a5fa;
+        }
+
+        .file-icon-excel {
+            color: #34d399;
+        }
+
+        .file-icon-image {
+            color: #c084fc;
+        }
+
+        .file-icon-default {
+            color: #9ca3af;
+        }
+
+        /* ===================================
+        LOADING STATES
+        =================================== */
+
+        .loading-spinner {
+            border: 3px solid rgba(249, 115, 22, 0.1);
+            border-top-color: #f97316;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ===================================
+        MODAL BACKDROP BLUR
+        =================================== */
+
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* ===================================
+        BADGE ANIMATIONS
+        =================================== */
+
+        .badge-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* ===================================
+        EMPTY STATE ILLUSTRATIONS
+        =================================== */
+
+        .empty-state-icon {
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+
+        .empty-state:hover .empty-state-icon {
+            opacity: 0.5;
+        }
+
+        /* ===================================
+        TOAST NOTIFICATIONS (if needed)
+        =================================== */
+
+        .toast-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .toast-error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .toast-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .toast-info {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        /* ===================================
+        RESPONSIVE IMPROVEMENTS
+        =================================== */
+
+        @media (max-width: 768px) {
+            .custom-scroll {
+                scrollbar-width: auto;
+            }
+            
+            .custom-scroll::-webkit-scrollbar {
+                width: 12px;
+            }
+            
+            .document-card {
+                padding: 12px;
+            }
+        }
+
+        /* ===================================
+        PRINT STYLES
+        =================================== */
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            
+            .document-card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body
+    class="antialiased selection:bg-orange-500/30 selection:text-orange-200"
+    x-data="{
+        sidebarOpen: (localStorage.getItem('supervisor_sidebar_expanded') === 'false' ? false : true),
+        activityCenterOpen: (localStorage.getItem('activity_center_open') === 'true'),
+        init() {
+            try {
+                document.documentElement.classList.toggle('sidebar-open', this.sidebarOpen);
+                document.documentElement.classList.toggle('sidebar-closed', !this.sidebarOpen);
+            } catch(e){}
+            
+            this.$watch('sidebarOpen', val => {
+                try {
+                    document.documentElement.classList.toggle('sidebar-open', val);
+                    document.documentElement.classList.toggle('sidebar-closed', !val);
+                    localStorage.setItem('supervisor_sidebar_expanded', val ? 'true' : 'false');
+                } catch(e){}
+            });
+            
+            this.$watch('activityCenterOpen', val => {
+                try {
+                    localStorage.setItem('activity_center_open', val ? 'true' : 'false');
+                } catch(e){}
+            });
+        },
+        toggle() { this.sidebarOpen = !this.sidebarOpen; }
+    }"
+    x-init="init()"
+>
+
+    <!-- Toast area -->
+    <div id="notification-overlay" class="fixed inset-0 z-[100] flex flex-col items-center justify-start gap-4 px-4 pt-6 pointer-events-none">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="custom-toast transform transition-all duration-300 rounded-2xl p-5 max-w-sm w-full text-left relative overflow-hidden pointer-events-auto"
+                 x-data="{ show: true }" x-show="show"
+                 x-init="setTimeout(()=> show=false, 4200)"
+                 x-transition:enter="transition ease-out duration-250" x-transition:enter-start="opacity-0 translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200" x-transition:leave-end="opacity-0 -translate-y-2">
+                <div class="absolute top-0 left-0 w-full h-0.5
+                    {% if message.tags == 'success' %} bg-gradient-to-r from-emerald-500 to-emerald-400
+                    {% elif message.tags == 'error' %} bg-gradient-to-r from-rose-600 to-rose-500
+                    {% elif message.tags == 'warning' %} bg-gradient-to-r from-amber-500 to-orange-500
+                    {% else %} bg-gradient-to-r from-blue-500 to-indigo-500 {% endif %}">
+                </div>
+                <div class="mb-1">
+                    <h4 class="text-sm font-bold text-white">{{ message.tags|title }}</h4>
+                </div>
+                <p class="text-sm font-medium leading-relaxed text-gray-400">{{ message }}</p>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Mobile overlay (drawer) -->
+    <div
+        x-show="sidebarOpen"
+        x-transition.opacity
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 lg:hidden"
+        style="display:none;"
+        @click="toggle()"
+        aria-hidden="true">
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full flex flex-col">
+        <div class="h-16 flex items-center border-b border-white/5 flex-shrink-0 px-4">
+            <div class="flex items-center gap-3 w-full group cursor-pointer" @click="window.location.href='{% url 'supervisor:dashboard' %}'">
+                <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center text-white shadow-md flex-shrink-0">
+                    <i class="fas fa-layer-group text-sm"></i>
+                </div>
+                <div class="flex flex-col sidebar-text">
+                    <span class="text-lg font-extrabold text-white tracking-tight leading-none">ManuTrack</span>
+                    <span class="text-[10px] font-bold text-orange-500 tracking-widest uppercase mt-0.5">{% trans "Supervisor" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-b border-white/5 p-3">
+            <div class="rounded-xl flex items-center border border-white/5 transition-colors group p-2 bg-white/3">
+                <div class="relative flex-shrink-0">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" class="w-8 h-8 rounded-full object-cover ring-2 ring-dark-900 group-hover:ring-orange-500/50 transition-all">
+                    {% else %}
+                        <div class="w-8 h-8 rounded-full bg-dark-800 ring-1 ring-white/10 flex items-center justify-center text-orange-500 font-bold text-[10px]">
+                            {{ request.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 border-2 border-dark-900 rounded-full"></span>
+                </div>
+                <div class="ml-3 user-details">
+                    <p class="text-xs font-bold text-gray-200 truncate">{{ request.user.full_name }}</p>
+                    <p class="text-[10px] text-gray-500 truncate font-medium">{% trans "Online" %}</p>
+                </div>
+            </div>
+        </div>
+
+        <nav id="sidebar-scroll-area" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-1">
+            {% with url_name=request.resolver_match.url_name %}
+            <div class="nav-section-title">{% trans "Overview" %}</div>
+
+            <a href="{% url 'supervisor:dashboard' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-pie text-orange-500 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Dashboard" %}</span>
+            </a>
+
+            <a href="{% url 'supervisor:analytics_dashboard_v2' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'analytics_dashboard_v2' %}active-nav{% endif %}">
+                <i class="fas fa-chart-bar text-cyan-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "Analytics" %}
+                    <span class="text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-1.5 rounded">{% trans "NEW" %}</span>
+                </span>
+            </a>
+
+            <div class="nav-section-title">{% trans "Team" %}</div>
+
+            <a href="{% url 'supervisor:teams_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'teams_list' or url_name == 'team_member_profile' %}active-nav{% endif %}">
+                <i class="fas fa-users text-indigo-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Production Teams" %}</span>
+            </a>
+
+            <a href="{% url 'supervisor:maintenance_teams_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'maintenance_teams_list' or url_name == 'maintenance_team_member_profile' %}active-nav{% endif %}">
+                <i class="fas fa-hard-hat text-amber-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Maintenance Teams" %}</span>
+            </a>
+
+            <!-- ✅ NEW: Head Departments - Manager only -->
+            {% if request.user.role == 'manager' or request.user.is_superuser or request.user.role == 'superadmin' %}
+            <a href="{% url 'supervisor:head_departments_teams_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'head_departments_teams_list' or url_name == 'head_department_member_profile' %}active-nav{% endif %}">
+                <i class="fas fa-user-tie text-indigo-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "Head Departments" %}
+                    <span class="text-[9px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 rounded">{% trans "MGR" %}</span>
+                </span>
+            </a>
+            {% endif %}
+
+            <div class="nav-section-title">{% trans "Approval/Decline" %}</div>
+
+            <!-- GENERAL REQUISITION - SUPERVISOR ONLY -->
+            {% if request.user.role == 'supervisor' or request.user.is_superuser or request.user.role == 'superadmin' %}
+            <a href="{% url 'supervisor:gr_approval_list' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'gr_approval' in url_name %}active-nav{% endif %}"
+            x-data="{ count: 0 }" 
+            x-init="fetch('{% url 'supervisor:get_pending_gr_count' %}').then(r=>r.json()).then(d=>count=d.count); setInterval(()=>fetch('{% url 'supervisor:get_pending_gr_count' %}').then(r=>r.json()).then(d=>count=d.count),30000)">
+                <i class="fas fa-clipboard-check text-yellow-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "GR Approval" %}
+                    <span class="flex items-center space-x-1">
+                        <span class="text-[9px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-1.5 rounded">{% trans "SPV" %}</span>
+                        <span x-show="count > 0" x-text="count" class="text-[10px] font-bold bg-yellow-500 text-white px-1.5 rounded-full"></span>
+                    </span>
+                </span>
+            </a>
+            {% endif %}
+
+            <!-- PURCHASE ORDER - MANAGER ONLY -->
+            {% if request.user.role == 'manager' or request.user.is_superuser or request.user.role == 'superadmin' %}
+            <a href="{% url 'supervisor:po_approval_list' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'po_approval' in url_name %}active-nav{% endif %}"
+            x-data="{ count: 0 }" 
+            x-init="fetch('{% url 'supervisor:get_pending_po_count' %}').then(r=>r.json()).then(d=>count=d.count); setInterval(()=>fetch('{% url 'supervisor:get_pending_po_count' %}').then(r=>r.json()).then(d=>count=d.count),30000)">
+                <i class="fas fa-file-invoice-dollar text-purple-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "PO Approval" %}
+                    <span class="flex items-center space-x-1">
+                        <span class="text-[9px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 rounded">{% trans "MGR" %}</span>
+                        <span x-show="count > 0" x-text="count" class="text-[10px] font-bold bg-purple-500 text-white px-1.5 rounded-full"></span>
+                    </span>
+                </span>
+            </a>
+            {% endif %}
+
+            <!-- JOB REQUISITION - 2 LEVEL (SUPERVISOR + MANAGER) -->
+            {% if request.user.role == 'supervisor' or request.user.role == 'manager' or request.user.is_superuser or request.user.role == 'superadmin' %}
+            <a href="{% url 'supervisor:job_req_approval_list' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'job_req_approval' in url_name %}active-nav{% endif %}"
+            x-data="{ count: 0, supervisorCount: 0, managerCount: 0 }" 
+            x-init="
+            fetch('{% url 'supervisor:get_pending_job_req_count' %}').then(r=>r.json()).then(d=>{
+                if(d.total_count !== undefined) {
+                    supervisorCount = d.supervisor_count || 0;
+                    managerCount = d.manager_count || 0;
+                    count = d.total_count;
+                } else {
+                    count = d.count || 0;
+                }
+            }); 
+            setInterval(()=>fetch('{% url 'supervisor:get_pending_job_req_count' %}').then(r=>r.json()).then(d=>{
+                if(d.total_count !== undefined) {
+                    supervisorCount = d.supervisor_count || 0;
+                    managerCount = d.manager_count || 0;
+                    count = d.total_count;
+                } else {
+                    count = d.count || 0;
+                }
+            }),30000)">
+                <i class="fas fa-clipboard-list text-blue-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "Job Requisition" %}
+                    <span class="flex items-center space-x-1">
+                        {% if request.user.is_superuser or request.user.role == 'superadmin' %}
+                        <span x-show="supervisorCount > 0" x-text="supervisorCount" class="text-[9px] font-bold bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-1.5 rounded" title="Pending Supervisor"></span>
+                        <span x-show="managerCount > 0" x-text="managerCount" class="text-[9px] font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30 px-1.5 rounded" title="Pending Manager"></span>
+                        {% elif request.user.role == 'manager' %}
+                        <span class="text-[9px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 rounded">{% trans "MGR" %}</span>
+                        {% else %}
+                        <span class="text-[9px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-1.5 rounded">{% trans "SPV" %}</span>
+                        {% endif %}
+                        <span x-show="count > 0" x-text="count" class="text-[10px] font-bold bg-blue-500 text-white px-1.5 rounded-full"></span>
+                    </span>
+                </span>
+            </a>
+            {% endif %}
+
+            <!-- INDIRECT REQUISITION - 2 LEVEL (SUPERVISOR + MANAGER) -->
+            {% if request.user.role == 'supervisor' or request.user.role == 'manager' or request.user.is_superuser or request.user.role == 'superadmin' %}
+            <a href="{% url 'supervisor:indirect_req_approval_list' %}"
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'indirect_req_approval' in url_name %}active-nav{% endif %}"
+            x-data="{ count: 0, supervisorCount: 0, managerCount: 0 }" 
+            x-init="
+            fetch('{% url 'supervisor:get_pending_indirect_req_count' %}').then(r=>r.json()).then(d=>{
+                if(d.total_count !== undefined) {
+                    supervisorCount = d.supervisor_count || 0;
+                    managerCount = d.manager_count || 0;
+                    count = d.total_count;
+                } else {
+                    count = d.count || 0;
+                }
+            }); 
+            setInterval(()=>fetch('{% url 'supervisor:get_pending_indirect_req_count' %}').then(r=>r.json()).then(d=>{
+                if(d.total_count !== undefined) {
+                    supervisorCount = d.supervisor_count || 0;
+                    managerCount = d.manager_count || 0;
+                    count = d.total_count;
+                } else {
+                    count = d.count || 0;
+                }
+            }),30000)">
+                <i class="fas fa-box-open text-cyan-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "Indirect Req" %}
+                    <span class="flex items-center space-x-1">
+                        {% if request.user.is_superuser or request.user.role == 'superadmin' %}
+                        <span x-show="supervisorCount > 0" x-text="supervisorCount" class="text-[9px] font-bold bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-1.5 rounded" title="Pending Supervisor"></span>
+                        <span x-show="managerCount > 0" x-text="managerCount" class="text-[9px] font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30 px-1.5 rounded" title="Pending Manager"></span>
+                        {% elif request.user.role == 'manager' %}
+                        <span class="text-[9px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 rounded">{% trans "MGR" %}</span>
+                        {% else %}
+                        <span class="text-[9px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-1.5 rounded">{% trans "SPV" %}</span>
+                        {% endif %}
+                        <span x-show="count > 0" x-text="count" class="text-[10px] font-bold bg-cyan-500 text-white px-1.5 rounded-full"></span>
+                    </span>
+                </span>
+            </a>
+            {% endif %}
+
+            <div class="nav-section-title">{% trans "Production" %}</div>
+
+            <a href="{% url 'supervisor:jobs_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'jobs_list' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-tasks text-cyan-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Jobs List" %}</span>
+            </a>
+
+            <a href="{% url 'supervisor:live_monitor' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'live_monitor' %}active-nav{% endif %}">
+                <i class="fas fa-tv text-emerald-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Live Monitor" %}</span>
+            </a>
+
+            <div class="nav-section-title">{% trans "Master Data" %}</div>
+
+            <a href="{% url 'supervisor:product_size_manager' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'product_size' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-ruler-combined text-violet-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Size Manager" %}</span>
+            </a>
+
+            <a href="{% url 'supervisor:material_links_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'material_links' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-link text-rose-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Material Links" %}</span>
+            </a>
+
+            <div class="nav-section-title">{% trans "Production Tools" %}</div>
+
+            <a href="{% url 'supervisor:price_calculator' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if url_name == 'price_calculator' %}active-nav{% endif %}">
+                <i class="fas fa-calculator text-emerald-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2 flex justify-between flex-1 items-center">
+                    {% trans "Price Calculator" %}
+                    <span class="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 rounded">{% trans "NEW" %}</span>
+                </span>
+            </a>
+
+            <a href="{% url 'supervisor:drafts_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'draft' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-file-signature text-slate-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Drafts" %}</span>
+            </a>
+
+            <a href="{% url 'supervisor:saved_jobs_list' %}" 
+            class="nav-link rounded-lg text-sm font-medium py-2.5 px-3 {% if 'saved_jobs' in url_name or 'variance' in url_name %}active-nav{% endif %}">
+                <i class="fas fa-folder-open text-blue-400 w-6 flex-shrink-0 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Saved Jobs Budget" %}</span>
+            </a>
+
+            <div class="h-10"></div>
+            {% endwith %}
+        </nav>
+
+        <div class="border-t border-white/5 bg-black/10 p-3">
+            <a href="{% url 'accounts:logout' %}" class="nav-link flex items-center justify-center w-full rounded-lg border border-white/10 text-gray-400 hover:bg-rose-500/10 hover:text-rose-400 transition-all py-2 text-sm font-bold group">
+                <i class="fas fa-power-off w-6 text-center"></i>
+                <span class="sidebar-text ml-2">{% trans "Sign Out" %}</span>
+            </a>
+        </div>
+
+        <button @click="toggle()" class="absolute -right-3 top-20 w-6 h-6 bg-dark-900 border border-white/10 rounded-full hidden lg:flex items-center justify-center text-gray-400 hover:text-orange-400 transition-all shadow">
+            <i class="fas fa-chevron-left text-[10px]" :class="sidebarOpen ? '' : 'rotate-180'"></i>
+        </button>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content flex flex-col min-h-screen">
+        <header class="site-header h-16 sticky top-0 flex items-center justify-between px-4 lg:px-8">
+            <div class="flex items-center space-x-4">
+                <button @click="toggle()" class="lg:hidden text-gray-400 hover:text-white p-2">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <div class="pl-1">
+                    <h1 class="text-lg font-bold text-white">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h1>
+                    <div class="flex items-center text-xs text-gray-500 hidden sm:flex font-medium">
+                        <span>{% trans "Supervisor" %}</span>
+                        <i class="fas fa-chevron-right text-[8px] mx-2 text-gray-700"></i>
+                        <span class="text-orange-500">{% block breadcrumb %}{% trans "Overview" %}{% endblock %}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                {% include 'components/language_selector.html'%}
+
+
+                <div class="h-6 w-px bg-white/10"></div>
+
+                <!-- Activity Center Toggle Button -->
+                <button 
+                    @click="activityCenterOpen = !activityCenterOpen"
+                    class="relative p-2 text-gray-400 hover:text-orange-400 transition-colors group"
+                    :class="activityCenterOpen ? 'text-orange-400' : ''"
+                    title="Activity Center">
+                    <i class="fas fa-chart-line text-lg group-hover:scale-110 transition-transform"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-cyan-500 rounded-full pulse-dot"></span>
+                </button>
+
+                <div class="h-6 w-px bg-white/10"></div>
+
+                <div x-data="{ open:false }" class="relative">
+                    <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none group">
+                        <div class="w-8 h-8 rounded-full bg-dark-800 border border-white/10 flex items-center justify-center overflow-hidden">
+                            {% if request.user.avatar %}
+                            <img src="{{ request.user.avatar.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <span class="text-xs font-bold text-orange-500">{{ request.user.full_name|slice:":1"|upper }}</span>
+                            {% endif %}
+                        </div>
+                    </button>
+
+                    <div x-show="open" @click.away="open = false"
+                         class="absolute right-0 mt-3 w-56 bg-dark-900 border border-white/10 rounded-xl shadow-2xl py-2 z-50"
+                         style="display:none;"
+                         x-transition>
+                        <div class="px-4 py-3 border-b border-white/5 mb-1 bg-white/5">
+                            <p class="text-sm font-bold text-white">{{ request.user.full_name }}</p>
+                            <p class="text-xs text-gray-500">{{ request.user.email }}</p>
+                        </div>
+                        <a href="{% url 'supervisor:profile_view' %}" class="block px-4 py-2.5 text-sm text-gray-400 hover:bg-white/5 hover:text-orange-400">
+                            <i class="fas fa-user mr-2"></i>{% trans "Profile" %}
+                        </a>
+                        <div class="border-t border-white/5 mt-1 pt-1">
+                            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2.5 text-sm text-rose-500 hover:bg-rose-500/10">{% trans "Logout" %}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 flex-1">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="p-6 text-center text-xs font-medium text-gray-600 border-t border-white/5">
+            &copy; {% now "Y" %} ManuTrack System. {% trans "All rights reserved." %}
+        </footer>
+    </div>
+
+    <!-- ========== ACTIVITY CENTER PANEL (GLOBAL) ========== -->
+     <div id="activityCenterBackdrop" 
+         :class="{ 'show': activityCenterOpen }"
+         @click="activityCenterOpen = false">
+    </div>
+    <aside id="activityCenterPanel" class="custom-scroll" :class="activityCenterOpen ? 'open' : ''">
+        <div class="activity-header p-4">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-line text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-white">{% trans "Activity Center" %}</h3>
+                        <p class="text-[10px] text-gray-500 font-medium">{% trans "Real-time Updates" %}</p>
+                    </div>
+                </div>
+
+                <button @click="activityCenterOpen = false" 
+                        class="w-8 h-8 flex items-center justify-center rounded-lg bg-red-500/10 border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white transition-all duration-200 shadow-lg shadow-red-500/10">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2">
+                <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2">
+                    <p class="text-[9px] text-emerald-400 font-bold uppercase tracking-wide mb-0.5">{% trans "Active Now" %}</p>
+                    <p class="text-base font-black text-white" id="activeSessionsCount">-</p>
+                </div>
+                <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
+                    <p class="text-[9px] text-amber-400 font-bold uppercase tracking-wide mb-0.5">{% trans "Pending" %}</p>
+                    <p class="text-base font-black text-white" id="pendingApprovalsCount">-</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="activityCenterContent" class="pb-6">
+            <div class="empty-state">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p class="text-sm font-medium text-gray-400">{% trans "Loading activity..." %}</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Backdrop for Activity Center (mobile) -->
+    <div 
+        x-show="activityCenterOpen"
+        @click="activityCenterOpen = false"
+        x-transition.opacity
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[65] md:hidden"
+        style="display:none;">
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+            // Persist sidebar scroll pos
+            const sidebarNav = document.getElementById('sidebar-scroll-area');
+            const SCROLL_KEY = 'supervisor_sidebar_scroll_pos';
+            try {
+                if (sidebarNav) {
+                    const saved = localStorage.getItem(SCROLL_KEY);
+                    if (saved) sidebarNav.scrollTop = parseInt(saved,10);
+                    let t;
+                    sidebarNav.addEventListener('scroll', function(){
+                        if(t) clearTimeout(t);
+                        t = setTimeout(()=> localStorage.setItem(SCROLL_KEY, sidebarNav.scrollTop), 120);
+                    });
+                }
+            } catch(e){}
+
+            // Toast entrance animation
+            const toasts = document.querySelectorAll('.custom-toast');
+            if (toasts.length) {
+                toasts.forEach((toast, i) => {
+                    setTimeout(()=> { toast.style.opacity=1; toast.style.transform='translateY(0)'; }, 80 + i*80);
+                    setTimeout(()=> { toast.remove(); }, 4200 + i*120);
+                });
+            }
+
+            // Load Activity Center Content
+            loadActivityCenterContent();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(loadActivityCenterContent, 30000);
+        });
+
+        function loadActivityCenterContent() {
+            fetch('/supervisor/api/activity-center/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update quick stats
+                        document.getElementById('activeSessionsCount').textContent = data.active_sessions_count || 0;
+                        document.getElementById('pendingApprovalsCount').textContent = data.total_pending_approvals || 0;
+                        
+                        // Update content
+                        document.getElementById('activityCenterContent').innerHTML = data.html;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading activity center:', error);
+                    document.getElementById('activityCenterContent').innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-exclamation-triangle text-rose-400"></i>
+                            <p class="text-sm font-medium text-gray-400">Failed to load</p>
+                        </div>
+                    `;
+                });
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button.html' %}
+    {% include 'chat/chat_panel.html' %}
+</body>
+</html>

@@ -1,0 +1,212 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Session History" %}{% endblock %}
+{% block page_title %}{% trans "Session History" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filter Section -->
+    <div class="card p-4">
+        <form method="get" class="flex flex-wrap gap-3">
+            <select name="status" class="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                <option value="">{% trans "All Status" %}</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            
+            {% if users %}
+            <select name="user" class="flex-1 min-w-[200px] px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                <option value="">{% trans "All Users" %}</option>
+                {% for user in users %}
+                <option value="{{ user.id }}" {% if user_filter|stringformat:"s" == user.id|stringformat:"s" %}selected{% endif %}>
+                    {{ user.full_name }}
+                </option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-filter mr-2"></i> {% trans "Filter" %}
+            </button>
+            
+            {% if status_filter or user_filter %}
+            <a href="{% url 'editorial:session_list' %}" class="btn border border-gray-300 text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-times mr-2"></i> {% trans "Clear" %}
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Sessions List -->
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{% trans "User" %}</th>
+                        <th>{% trans "Current Activity" %}</th>
+                        <th>{% trans "Job" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Duration" %}</th>
+                        <th>{% trans "Started At" %}</th>
+                        <th>{% trans "Ended At" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in sessions %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                                    {{ session.user.full_name|slice:":1"|upper }}
+                                </div>
+                                <span class="font-medium text-gray-900">{{ session.user.full_name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <p class="font-medium text-gray-900">{{ session.current_activity|truncatewords:8 }}</p>
+                        </td>
+                        <td>
+                            {% if session.job %}
+                                <a href="{% url 'editorial:job_detail' session.job.pk %}" class="text-teal-600 hover:text-teal-700 font-medium">
+                                    {{ session.job.book_name|truncatewords:5 }}
+                                </a>
+                            {% else %}
+                                <span class="text-gray-400 text-sm">{% trans "General work" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if session.status == 'active' %}
+                                <span class="badge bg-emerald-100 text-emerald-700">
+                                    <span class="flex h-2 w-2 mr-1">
+                                        <span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                    </span>
+                                    {{ session.get_status_display }}
+                                </span>
+                            {% elif session.status == 'break' %}
+                                <span class="badge bg-amber-100 text-amber-700">
+                                    <i class="fas fa-pause text-xs mr-1"></i>
+                                    {{ session.get_status_display }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-gray-100 text-gray-700">
+                                    <i class="fas fa-check text-xs mr-1"></i>
+                                    {{ session.get_status_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="font-semibold text-gray-900">{{ session.get_duration_display }}</span>
+                        </td>
+                        <td>
+                            <span class="text-sm text-gray-600">{{ session.started_at|date:"M d, Y H:i" }}</span>
+                        </td>
+                        <td>
+                            {% if session.ended_at %}
+                                <span class="text-sm text-gray-600">{{ session.ended_at|date:"M d, Y H:i" }}</span>
+                            {% else %}
+                                <span class="text-sm text-gray-400">{% trans "Ongoing" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-12">
+                            <div class="flex flex-col items-center">
+                                <i class="fas fa-history text-5xl text-gray-300 mb-3"></i>
+                                <p class="text-gray-500 text-lg font-medium">{% trans "No sessions found" %}</p>
+                                <p class="text-gray-400 text-sm mt-1">{% trans "Sessions will appear here once you start working" %}</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if sessions.has_other_pages %}
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-600">
+                    {% trans "Showing" %} 
+                    <span class="font-semibold">{{ sessions.start_index }}</span> - 
+                    <span class="font-semibold">{{ sessions.end_index }}</span> 
+                    {% trans "of" %} 
+                    <span class="font-semibold">{{ sessions.paginator.count }}</span> 
+                    {% trans "sessions" %}
+                </div>
+                
+                <div class="flex gap-2">
+                    {% if sessions.has_previous %}
+                    <a href="?page=1{% if status_filter %}&status={{ status_filter }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                    <a href="?page={{ sessions.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-left mr-1"></i> {% trans "Previous" %}
+                    </a>
+                    {% endif %}
+                    
+                    <span class="px-4 py-2 bg-teal-50 text-teal-700 rounded-lg font-semibold">
+                        {% trans "Page" %} {{ sessions.number }} {% trans "of" %} {{ sessions.paginator.num_pages }}
+                    </span>
+                    
+                    {% if sessions.has_next %}
+                    <a href="?page={{ sessions.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        {% trans "Next" %} <i class="fas fa-angle-right ml-1"></i>
+                    </a>
+                    <a href="?page={{ sessions.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Stats -->
+    {% if sessions %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-list text-2xl text-teal-600"></i>
+                <span class="text-2xl font-bold text-gray-900">{{ sessions.paginator.count }}</span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Total Sessions" %}</p>
+        </div>
+        
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-clock text-2xl text-blue-600"></i>
+                <span class="text-2xl font-bold text-gray-900">
+                    {% widthratio sessions.paginator.count 1 sessions.paginator.count %}
+                </span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Sessions This Period" %}</p>
+        </div>
+        
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-filter text-2xl text-purple-600"></i>
+                <span class="text-2xl font-bold text-gray-900">
+                    {% if status_filter or user_filter %}
+                        <i class="fas fa-check-circle text-emerald-500"></i>
+                    {% else %}
+                        <i class="fas fa-times-circle text-gray-400"></i>
+                    {% endif %}
+                </span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Filters Active" %}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

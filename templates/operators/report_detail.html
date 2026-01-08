@@ -1,0 +1,284 @@
+{% extends 'operators/base.html' %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Report Detail" %} - {{ report.job_number }}{% endblock %}
+{% block page_title %}{% trans "Work Report Detail" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6 pb-20">
+    
+    <div class="flex items-center justify-between">
+        <a href="{% url 'operators:history_reports' %}" class="group inline-flex items-center text-slate-500 hover:text-emerald-600 transition font-medium text-sm">
+            <div class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center mr-2 group-hover:border-emerald-200 group-hover:bg-emerald-50 transition">
+                <i class="fas fa-arrow-left text-xs"></i>
+            </div>
+            {% trans "Back to History" %}
+        </a>
+        
+        <button onclick="window.print()" class="hidden sm:inline-flex items-center px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-600 text-xs font-bold hover:bg-slate-50 transition shadow-sm">
+            <i class="fas fa-print mr-2"></i> {% trans "Print Report" %}
+        </button>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="h-2 w-full {% if report.is_operator_job %}bg-blue-500{% else %}bg-amber-500{% endif %}"></div>
+        
+        <div class="p-6 sm:p-8">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-6">
+                
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-2">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 font-mono tracking-tight">{{ report.job_number }}</h2>
+                        
+                        {% if report.is_operator_job %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100 uppercase tracking-wide">
+                            <i class="fas fa-cogs mr-1"></i> {% trans "Operator" %}
+                        </span>
+                        {% else %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-100 uppercase tracking-wide">
+                            <i class="fas fa-briefcase mr-1"></i> {% trans "Non-Op" %}
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="text-sm text-slate-500 flex items-center gap-2">
+                        <i class="far fa-calendar-alt"></i>
+                        {{ report.end_time|date:"l, d F Y" }}
+                        <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                        <i class="far fa-clock"></i>
+                        {{ report.start_time|date:"H:i" }} - {{ report.end_time|date:"H:i" }} WIB
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400 font-bold uppercase">{% trans "Total Duration" %}</p>
+                        <p class="text-2xl font-bold text-emerald-600">{{ report.get_duration_display }}</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full border-4 border-emerald-100 flex items-center justify-center bg-white shadow-sm">
+                        <i class="fas fa-stopwatch text-emerald-500 text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-6 border-slate-100">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">{% trans "Product Name" %}</p>
+                    <p class="text-sm font-semibold text-slate-800">{{ report.job_data.product_name|default:"-" }}</p>
+                </div>
+
+                <div>
+                    {% if report.is_operator_job %}
+                        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">{% trans "Production Machine" %}</p>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-industry text-slate-300"></i>
+                            <p class="text-sm font-semibold text-slate-800">{{ report.machine_name|default:"-" }}</p>
+                        </div>
+                    {% else %}
+                        <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">{% trans "Job Type" %}</p>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-tasks text-slate-300"></i>
+                            <p class="text-sm font-semibold text-amber-600">{{ report.non_operator_job_type_name|default:"-" }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">{% trans "Order Number" %}</p>
+                    <p class="text-sm font-semibold text-slate-800 font-mono">{{ report.job_data.orders|default:"-" }}</p>
+                </div>
+
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">{% trans "Main Operator" %}</p>
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-[10px] font-bold text-emerald-700">
+                            {{ report.operator_name|slice:":1" }}
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800">{{ report.operator_name }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-emerald-50/50 rounded-2xl p-6 border border-emerald-100 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+                    <i class="fas fa-clipboard-check text-9xl text-emerald-800"></i>
+                </div>
+                
+                <h3 class="text-lg font-bold text-emerald-900 mb-4 flex items-center gap-2 relative z-10">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    {% trans "Work Result" %}
+                </h3>
+
+                {% if report.result_type %}
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between mb-4 bg-white/60 p-3 rounded-xl border border-emerald-100 backdrop-blur-sm">
+                            <span class="text-sm text-slate-500 font-medium">{% trans "Output Unit" %}</span>
+                            <span class="text-sm font-bold text-emerald-700 uppercase bg-emerald-100 px-3 py-1 rounded-lg">
+                                {% if report.result_type == 'pel' %}{% trans "Pel / Sheet" %}
+                                {% elif report.result_type == 'unit' %}{% trans "Unit / Pcs" %}
+                                {% elif report.result_type == 'material' %}{% trans "Material" %}
+                                {% elif report.result_type == 'meter' %}{% trans "Running Meter" %}
+                                {% elif report.result_type == 'box' %}{% trans "Box / Carton" %}
+                                {% else %}{{ report.result_type|title }}
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        {% if report.result_type == 'pel' %}
+                            <div class="bg-white rounded-xl border border-emerald-100 p-4 shadow-sm">
+                                <p class="text-xs font-bold text-slate-400 uppercase mb-3">{% trans "Per-Pel Details" %}</p>
+                                {% if report.result_detail.pel_items %}
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                                        {% for pel_item in report.result_detail.pel_items %}
+                                        <div class="bg-slate-50 rounded-lg p-3 text-center border border-slate-100">
+                                            <p class="text-[10px] text-slate-400 uppercase">{% trans "Pel" %} {{ pel_item.pel_number }}</p>
+                                            <p class="text-lg font-bold text-slate-700">{{ pel_item.value }}</p>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                                        <span class="text-sm font-semibold text-slate-600">{% trans "Total Accumulation" %}</span>
+                                        <span class="text-2xl font-bold text-emerald-600">{{ report.get_total_hasil_value|floatformat:0 }} <span class="text-sm text-slate-400 font-medium">{% trans "pcs" %}</span></span>
+                                    </div>
+                                {% else %}
+                                    <p class="text-sm text-slate-400 italic">{% trans "No pel details." %}</p>
+                                {% endif %}
+                            </div>
+
+                        {% else %}
+                            <div class="bg-white rounded-xl border border-emerald-100 p-6 shadow-sm text-center">
+                                <p class="text-sm text-slate-500 mb-1">{% trans "Total Amount" %}</p>
+                                <p class="text-4xl font-bold text-slate-800">
+                                    {{ report.get_hasil_display }}
+                                </p>
+                                {% if report.result_type in 'material,meter,box,other' and report.result_unit %}
+                                <p class="text-sm text-emerald-600 font-bold mt-1 bg-emerald-50 inline-block px-2 py-0.5 rounded">
+                                    {{ report.result_unit|upper }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            
+                            {% if report.result_value and report.result_type != 'unit' %}
+                            <div class="grid grid-cols-2 gap-4 mt-4">
+                                <div class="bg-white/60 p-3 rounded-xl border border-emerald-100">
+                                    <p class="text-xs text-slate-400">{% trans "Input Value" %}</p>
+                                    <p class="font-semibold text-slate-700">{{ report.result_value|floatformat:2 }}</p>
+                                </div>
+                                <div class="bg-white/60 p-3 rounded-xl border border-emerald-100">
+                                    <p class="text-xs text-slate-400">{% trans "Conversion" %}</p>
+                                    <p class="font-semibold text-slate-700">{{ report.get_hasil_display }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="bg-white/60 rounded-xl p-4 text-center border border-dashed border-emerald-200">
+                        <p class="text-slate-500 italic">{% trans "No work result data for this report." %}</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if report.assistant_data %}
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fas fa-users text-blue-500"></i>
+                    {% trans "Team & Assistants" %} <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full ml-2">{{ report.assistant_data|length }}</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for asst in report.assistant_data %}
+                    <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-600 font-bold text-sm border-2 border-white shadow-sm">
+                            {{ asst.name|slice:":1"|upper }}
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-700">{{ asst.name }}</p>
+                            <div class="flex items-center gap-1 text-xs text-slate-500">
+                                <i class="far fa-clock text-[10px]"></i>
+                                {{ asst.duration }} {% trans "minutes" %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <div class="space-y-6">
+            
+            {% if report.job_data.dynamic_data %}
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2 pb-3 border-b border-slate-50">
+                    <i class="fas fa-list-ul text-violet-500"></i>
+                    {% trans "Job Specifications" %}
+                </h3>
+                <div class="space-y-0 text-sm">
+                    {% for key, value in report.job_data.dynamic_data.items %}
+                    <div class="flex justify-between items-start py-2.5 border-b border-slate-50 last:border-0 hover:bg-slate-50 px-2 -mx-2 rounded transition">
+                        <span class="text-slate-500 capitalize pr-2">{{ key|title }}</span>
+                        
+                        <span class="text-slate-800 font-medium text-right break-words max-w-[60%]">
+                            {% if value == True %}
+                                <span class="text-emerald-600 font-bold"><i class="fas fa-check"></i> {% trans "Yes" %}</span>
+                            {% elif value == False %}
+                                <span class="text-rose-500"><i class="fas fa-times"></i> {% trans "No" %}</span>
+                            {% elif value %}
+                                {{ value }}
+                            {% else %}
+                                <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if report.keterangan %}
+            <div class="bg-amber-50 rounded-2xl border border-amber-100 p-5">
+                <h3 class="text-base font-bold text-amber-800 mb-2 flex items-center gap-2">
+                    <i class="fas fa-sticky-note"></i>
+                    {% trans "Additional Notes" %}
+                </h3>
+                <p class="text-sm text-slate-700 leading-relaxed bg-white/60 p-3 rounded-lg border border-amber-100/50 italic">
+                    "{{ report.keterangan }}"
+                </p>
+            </div>
+            {% endif %}
+
+            <div class="text-center sm:text-left">
+                <p class="text-xs text-slate-400">
+                    {% trans "Report ID:" %} <span class="font-mono text-slate-500">#{{ report.id }}</span>
+                </p>
+                <p class="text-xs text-slate-400 mt-1">
+                    {% trans "Saved on:" %} {{ report.saved_at|date:"d M Y, H:i" }}
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+    @media print {
+        body { background: white; }
+        .sidebar, header, button, a[href] { display: none !important; }
+        .max-w-5xl { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        .shadow-sm, .border { box-shadow: none !important; border: 1px solid #ddd !important; }
+    }
+</style>
+{% endblock %}

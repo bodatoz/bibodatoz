@@ -1,0 +1,601 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "PO" %} {{ po.po_number }} - Manager Approval{% endblock %}
+{% block page_title %}{% trans "Purchase Order Detail" %} (Manager){% endblock %}
+{% block breadcrumb %}{% trans "PO Approval" %} › {{ po.po_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .print-only {
+            display: block !important;
+        }
+        body {
+            background: white;
+        }
+        .bg-dark-900, .bg-dark-800 {
+            background: white !important;
+            border-color: #e5e7eb !important;
+        }
+        .text-white {
+            color: black !important;
+        }
+        .border-white\/10 {
+            border-color: #e5e7eb !important;
+        }
+    }
+    .print-only {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Back Button & PDF Actions -->
+    <div class="flex items-center justify-between no-print">
+        <a href="{% url 'supervisor:po_approval_list' %}?tab={% if po.status == 'approved' or po.status == 'completed' or po.status == 'partial' %}approved{% elif po.status == 'declined' %}all{% else %}pending{% endif %}" 
+        class="inline-flex items-center px-4 py-2 bg-dark-800 text-gray-400 rounded-lg 
+                hover:bg-dark-700 transition-colors text-sm font-medium border border-white/10">
+            <i class="fas fa-arrow-left mr-2"></i>
+            {% trans "Back to List" %}
+        </a>
+        
+        {% if po.status in 'approved,partial,completed' %}
+        <div class="flex items-center gap-2">
+            <!-- ✅ View PDF in Browser (inline) -->
+            <a href="{% url 'supervisor:po_approval_pdf' po.po_number %}" 
+            target="_blank"
+            class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 
+                    transition-colors text-sm font-medium flex items-center space-x-2">
+                <i class="fas fa-eye"></i>
+                <span>{% trans "View PDF" %}</span>
+            </a>
+            
+            <!-- ✅ Download PDF (attachment) -->
+            <a href="{% url 'supervisor:po_approval_pdf' po.po_number %}?download=1" 
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                    transition-colors text-sm font-medium flex items-center space-x-2">
+                <i class="fas fa-download"></i>
+                <span>{% trans "Download" %}</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Print Header (only visible when printing) -->
+    <div class="print-only text-center mb-6">
+        <h1 class="text-2xl font-bold mb-2">{% trans "PURCHASE ORDER" %}</h1>
+        <p class="text-lg font-bold">{{ po.po_number }}</p>
+        <p class="text-sm text-gray-600">{% trans "Status" %}: {{ po.get_status_display }}</p>
+        <p class="text-sm text-gray-600">{% trans "Manager" %}: {{ request.user.full_name }}</p>
+        <p class="text-sm text-gray-600">{% trans "Printed" %}: {% now "d M Y H:i" %}</p>
+    </div>
+
+    <!-- PO Header -->
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white">{{ po.po_number }}</h2>
+                <p class="text-sm text-gray-400 mt-1">{{ po.supplier.name }}</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                {% if po.status == 'pending_approval' %}
+                <span class="px-4 py-2 bg-purple-500/10 text-purple-400 rounded-lg text-sm font-bold border border-purple-500/20 animate-pulse">
+                    <i class="fas fa-user-tie mr-2"></i>{% trans "Pending Manager Approval" %}
+                </span>
+                {% elif po.status == 'approved' %}
+                <span class="px-4 py-2 bg-emerald-500/10 text-emerald-400 rounded-lg text-sm font-bold border border-emerald-500/20">
+                    <i class="fas fa-check-circle mr-2"></i>{% trans "Approved by Manager" %}
+                </span>
+                {% elif po.status == 'declined' %}
+                <span class="px-4 py-2 bg-rose-500/10 text-rose-400 rounded-lg text-sm font-bold border border-rose-500/20">
+                    <i class="fas fa-times-circle mr-2"></i>{% trans "Declined" %}
+                </span>
+                {% elif po.status == 'partial' %}
+                <span class="px-4 py-2 bg-blue-500/10 text-blue-400 rounded-lg text-sm font-bold border border-blue-500/20">
+                    <i class="fas fa-box-open mr-2"></i>{% trans "Partial Received" %}
+                </span>
+                {% elif po.status == 'completed' %}
+                <span class="px-4 py-2 bg-indigo-500/10 text-indigo-400 rounded-lg text-sm font-bold border border-indigo-500/20">
+                    <i class="fas fa-check-double mr-2"></i>{% trans "Completed" %}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div>
+                <div class="text-xs text-gray-400 font-medium mb-1">{% trans "GR Reference" %}</div>
+                <span class="text-sm font-bold text-blue-400">
+                    {{ po.gr.gr_number }}
+                </span>
+            </div>
+            
+            <div>
+                <div class="text-xs text-gray-400 font-medium mb-1">{% trans "PO Date" %}</div>
+                <div class="text-sm font-bold text-white">{{ po.po_date|date:"d M Y" }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-gray-400 font-medium mb-1">{% trans "Expected Delivery" %}</div>
+                <div class="text-sm font-bold text-white">
+                    {% if po.expected_delivery_date %}
+                        {{ po.expected_delivery_date|date:"d M Y" }}
+                    {% else %}
+                        <span class="text-gray-600">-</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-gray-400 font-medium mb-1">{% trans "Total Amount" %}</div>
+                <div class="text-sm font-bold text-emerald-400">Rp {{ total_amount|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+        
+        <!-- Show received percentage if partial/completed -->
+        {% if po.status in 'partial,completed' %}
+        <div class="mt-6 pt-6 border-t border-white/10">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-400">{% trans "Receiving Progress" %}</div>
+                <div class="text-sm font-bold text-white">{{ po.get_received_percentage|floatformat:1 }}%</div>
+            </div>
+            <div class="mt-2 h-2 bg-dark-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500"
+                     style="width: {{ po.get_received_percentage }}%"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Timeline -->
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-4 flex items-center space-x-2">
+            <i class="fas fa-timeline text-purple-500"></i>
+            <span>{% trans "Workflow Timeline" %}</span>
+        </h3>
+        
+        <div class="space-y-4">
+            {% for step in timeline %}
+            <div class="flex items-start space-x-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center 
+                            {% if step.completed %}
+                                bg-{{ step.color }}-500/20 text-{{ step.color }}-400 border border-{{ step.color }}-500/30
+                            {% else %}
+                                bg-dark-800 text-gray-600 border border-white/10 animate-pulse
+                            {% endif %}">
+                    <i class="fas {{ step.icon }}"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-bold {% if step.completed %}text-white{% else %}text-purple-400{% endif %}">
+                        {{ step.label }}
+                    </div>
+                    {% if step.timestamp %}
+                    <div class="text-sm text-gray-400">{{ step.timestamp|date:"d M Y H:i" }}</div>
+                    {% endif %}
+                    {% if step.user %}
+                    <div class="text-xs text-gray-500">by {{ step.user.full_name }}</div>
+                    {% endif %}
+                    {% if step.notes %}
+                    <div class="text-sm text-gray-300 mt-2 p-2 bg-dark-800 rounded-lg">
+                        <i class="fas fa-comment-dots mr-1"></i> {{ step.notes }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-4 flex items-center space-x-2">
+            <i class="fas fa-boxes text-purple-500"></i>
+            <span>{% trans "Items" %}</span>
+        </h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-dark-800/50 border-b border-white/10">
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">{% trans "SKU" %}</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-400 uppercase">{% trans "Item Name" %}</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-gray-400 uppercase">{% trans "Qty Ordered" %}</th>
+                        {% if po.status in 'partial,completed' %}
+                        <th class="px-4 py-3 text-right text-xs font-bold text-gray-400 uppercase">{% trans "Qty Received" %}</th>
+                        {% endif %}
+                        <th class="px-4 py-3 text-right text-xs font-bold text-gray-400 uppercase">{% trans "Unit Price" %}</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-gray-400 uppercase">{% trans "Total" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    {% for item in items %}
+                    <tr class="hover:bg-white/5">
+                        <td class="px-4 py-3 font-mono text-sm text-gray-400">{{ item.item.sku }}</td>
+                        <td class="px-4 py-3 text-sm text-white">{{ item.item.name }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold text-white">{{ item.quantity_ordered|intcomma }}</span>
+                            <span class="text-xs text-gray-500 ml-1">{{ item.item.uom_purchase }}</span>
+                        </td>
+                        {% if po.status in 'partial,completed' %}
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold {% if item.is_fully_received %}text-emerald-400{% else %}text-blue-400{% endif %}">
+                                {{ item.quantity_received|intcomma }}
+                            </span>
+                            {% if not item.is_fully_received %}
+                            <div class="text-xs text-amber-400 mt-1">
+                                {% trans "Remaining" %}: {{ item.get_remaining_quantity|intcomma }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td class="px-4 py-3 text-right font-medium text-gray-400">
+                            Rp {{ item.unit_price|floatformat:0|intcomma }}
+                        </td>
+                        <td class="px-4 py-3 text-right font-bold text-emerald-400">
+                            Rp {{ item.total_amount|floatformat:0|intcomma }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="bg-emerald-500/10 border-t-2 border-emerald-500/30">
+                        <td colspan="{% if po.status in 'partial,completed' %}5{% else %}4{% endif %}" 
+                            class="px-4 py-4 text-right font-bold text-white">{% trans "GRAND TOTAL:" %}</td>
+                        <td class="px-4 py-4 text-right font-bold text-emerald-400 text-lg">
+                            Rp {{ total_amount|floatformat:0|intcomma }}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Notes Section -->
+    {% if po.notes %}
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+        <h3 class="text-sm font-bold text-gray-400 mb-2">{% trans "PO Notes" %}</h3>
+        <p class="text-white text-sm leading-relaxed">{{ po.notes }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Manager Approval Actions - ONLY IF PENDING -->
+    {% if can_approve %}
+    <div x-data="{ 
+        showApproveModal: false, 
+        showDeclineModal: false,
+        approveNotes: '',
+        declineReason: '',
+        isSubmitting: false,
+        signaturePad: null,
+        hasSignature: false
+    }">
+        <div class="bg-dark-900/50 backdrop-blur-sm border border-purple-500/20 rounded-2xl p-6 no-print">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center space-x-2">
+                <i class="fas fa-user-tie text-purple-500"></i>
+                <span>{% trans "Manager Approval Action" %}</span>
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button @click="showApproveModal = true" 
+                        class="p-6 bg-emerald-500/10 rounded-xl border border-emerald-500/20 
+                            hover:bg-emerald-500/20 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <i class="fas fa-check-circle text-3xl text-emerald-400"></i>
+                        <i class="fas fa-arrow-right text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-lg font-bold text-emerald-400 mb-1">{% trans "Approve" %}</div>
+                        <div class="text-sm text-gray-400">{% trans "Sign and approve this PO" %}</div>
+                    </div>
+                </button>
+                
+                <button @click="showDeclineModal = true" 
+                        class="p-6 bg-rose-500/10 rounded-xl border border-rose-500/20 
+                            hover:bg-rose-500/20 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <i class="fas fa-times-circle text-3xl text-rose-400"></i>
+                        <i class="fas fa-arrow-right text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-lg font-bold text-rose-400 mb-1">{% trans "Decline" %}</div>
+                        <div class="text-sm text-gray-400">{% trans "Decline this purchase order" %}</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <template x-teleport="body">
+            <div x-show="showApproveModal || showDeclineModal" 
+                class="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+                x-cloak>
+                
+                <!-- Backdrop -->
+                <div x-show="showApproveModal || showDeclineModal"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    @click="showApproveModal = false; showDeclineModal = false"
+                    class="absolute inset-0 bg-black/80 backdrop-blur-md"></div>
+
+                <!-- ✅ FIXED: Approval Modal with Signature Pad -->
+                <div x-show="showApproveModal"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                    x-init="
+                        $watch('showApproveModal', value => {
+                            if (value) {
+                                // Wait for modal to fully render
+                                setTimeout(() => {
+                                    const canvas = document.getElementById('signature-canvas');
+                                    if (canvas && !signaturePad) {
+                                        // Initialize SignaturePad
+                                        signaturePad = new SignaturePad(canvas, {
+                                            backgroundColor: 'rgb(255, 255, 255)',
+                                            penColor: 'rgb(0, 0, 0)',
+                                            minWidth: 1,
+                                            maxWidth: 3,
+                                            throttle: 16
+                                        });
+                                        
+                                        // Resize canvas to proper dimensions
+                                        function resizeCanvas() {
+                                            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                                            const rect = canvas.getBoundingClientRect();
+                                            canvas.width = rect.width * ratio;
+                                            canvas.height = rect.height * ratio;
+                                            const ctx = canvas.getContext('2d');
+                                            ctx.scale(ratio, ratio);
+                                            
+                                            // Redraw after resize
+                                            if (signaturePad && !signaturePad.isEmpty()) {
+                                                const data = signaturePad.toData();
+                                                signaturePad.clear();
+                                                signaturePad.fromData(data);
+                                            }
+                                        }
+                                        
+                                        // Initial resize
+                                        resizeCanvas();
+                                        
+                                        // Listen for window resize
+                                        window.addEventListener('resize', resizeCanvas);
+                                        
+                                        // Track signature changes
+                                        canvas.addEventListener('mousedown', () => {
+                                            hasSignature = true;
+                                        });
+                                        canvas.addEventListener('touchstart', () => {
+                                            hasSignature = true;
+                                        });
+                                        
+                                        console.log('SignaturePad initialized:', {
+                                            canvas: canvas,
+                                            width: canvas.width,
+                                            height: canvas.height,
+                                            offsetWidth: canvas.offsetWidth,
+                                            offsetHeight: canvas.offsetHeight
+                                        });
+                                    }
+                                }, 100);
+                            } else {
+                                // Clear signature when modal closes
+                                if (signaturePad) {
+                                    signaturePad.clear();
+                                    hasSignature = false;
+                                }
+                            }
+                        });
+                    "
+                    class="relative bg-dark-900 border border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl z-50">
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i class="fas fa-signature text-emerald-400"></i>
+                            {% trans "Sign & Approve PO" %}
+                        </h4>
+                        <button @click="showApproveModal = false; if(signaturePad) signaturePad.clear();" 
+                                class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <form method="post" 
+                        action="{% url 'supervisor:po_approve_action' po.po_number %}" 
+                        @submit.prevent="
+                            if (!signaturePad || signaturePad.isEmpty()) {
+                                alert('{% trans "Please provide your digital signature" %}');
+                                return false;
+                            }
+                            
+                            // Get signature as base64
+                            const signatureData = signaturePad.toDataURL('image/png');
+                            document.getElementById('signature-data-input').value = signatureData;
+                            
+                            console.log('Submitting signature:', signatureData.substring(0, 50) + '...');
+                            
+                            isSubmitting = true;
+                            $el.submit();
+                        ">
+                        {% csrf_token %}
+                        
+                        <!-- Hidden input for signature data -->
+                        <input type="hidden" id="signature-data-input" name="signature_data">
+                        
+                        <!-- Signature Pad -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold text-gray-400 mb-2">
+                                <i class="fas fa-pen-fancy text-indigo-400 mr-1"></i>
+                                {% trans "Digital Signature" %} <span class="text-rose-500">*</span>
+                            </label>
+                            
+                            <div class="bg-white rounded-xl p-4 border-2 border-indigo-500/30">
+                                <!-- ✅ IMPORTANT: Set explicit width and height -->
+                                <canvas id="signature-canvas" 
+                                        width="600" 
+                                        height="200"
+                                        class="w-full border border-gray-300 rounded-lg cursor-crosshair"
+                                        style="touch-action: none; max-width: 100%; height: 160px;">
+                                </canvas>
+                                
+                                <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-200">
+                                    <div class="text-xs text-gray-500">
+                                        <i class="fas fa-info-circle text-indigo-400 mr-1"></i>
+                                        {% trans "Sign above using mouse or touchscreen" %}
+                                    </div>
+                                    <button type="button" 
+                                            @click="if(signaturePad) { signaturePad.clear(); hasSignature = false; }"
+                                            class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
+                                        <i class="fas fa-eraser mr-1"></i>{% trans "Clear" %}
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <p class="text-xs text-amber-400 mt-2">
+                                <i class="fas fa-shield-check mr-1"></i>
+                                {% trans "This signature will be verified against your profile signature" %}
+                            </p>
+                        </div>
+
+                        <!-- Notes (Optional) -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold text-gray-400 mb-2">
+                                {% trans "Approval Notes" %} ({% trans "Optional" %})
+                            </label>
+                            <textarea name="notes" rows="2" x-model="approveNotes"
+                                    class="w-full px-4 py-3 bg-dark-800 border border-white/10 rounded-lg text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm"
+                                    placeholder="Add notes for the team..."></textarea>
+                        </div>
+
+                        <!-- Info Alert -->
+                        <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4 mb-6">
+                            <p class="text-sm text-emerald-400">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                {% trans "By signing, you authorize warehouse to receive goods for this PO" %}
+                            </p>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-3">
+                            <button type="button" 
+                                    @click="showApproveModal = false; if(signaturePad) signaturePad.clear();" 
+                                    class="flex-1 py-3 bg-dark-800 text-gray-400 rounded-xl hover:bg-dark-700 transition-colors font-semibold">
+                                {% trans "Cancel" %}
+                            </button>
+                            <button type="submit" 
+                                    :disabled="isSubmitting"
+                                    class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-lg shadow-emerald-900/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span x-show="!isSubmitting">
+                                    <i class="fas fa-signature mr-2"></i>{% trans "Approve Now" %}
+                                </span>
+                                <span x-show="isSubmitting">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i>{% trans "Processing..." %}
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Decline Modal (existing) -->
+                <div x-show="showDeclineModal"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                    class="relative bg-dark-900 border border-rose-500/20 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-xl font-bold text-rose-400">{% trans "Decline PO" %}</h4>
+                        <button @click="showDeclineModal = false" class="text-gray-400 hover:text-white">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <form method="post" action="{% url 'supervisor:po_decline_action' po.po_number %}" @submit="isSubmitting = true">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold text-gray-400 mb-2">
+                                {% trans "Reason for Decline" %} <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="reason" rows="3" x-model="declineReason" required
+                                    class="w-full px-4 py-3 bg-dark-800 border border-white/10 rounded-lg text-white focus:ring-2 focus:ring-rose-500 outline-none transition-all"
+                                    placeholder="Please provide a reason..."></textarea>
+                        </div>
+
+                        <div class="flex space-x-3">
+                            <button type="button" 
+                                    @click="showDeclineModal = false" 
+                                    class="flex-1 py-3 bg-dark-800 text-gray-400 rounded-xl hover:bg-dark-700 transition-colors">
+                                {% trans "Cancel" %}
+                            </button>
+                            <button type="submit" 
+                                    :disabled="isSubmitting || !declineReason.trim()" 
+                                    class="flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-bold shadow-lg shadow-rose-900/20 transition-all disabled:opacity-50">
+                                <span x-show="!isSubmitting">{% trans "Confirm Decline" %}</span>
+                                <span x-show="isSubmitting">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i>{% trans "Processing..." %}
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+    </div>
+    {% endif %}
+
+    <!-- Approval/Decline Info (Read-only if already approved/declined) -->
+    {% if po.approved_by and not can_approve %}
+    <div class="bg-emerald-500/10 rounded-xl border border-emerald-500/20 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-check-circle text-emerald-400 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-emerald-300 mb-1">{% trans "Approved by Manager" %}</div>
+                <div class="text-sm text-emerald-400">
+                    {% trans "Approved by" %} <span class="font-bold">{{ po.approved_by.full_name }}</span> 
+                    {% trans "on" %} {{ po.approved_at|date:"d M Y H:i" }}
+                </div>
+                {% if po.approval_notes %}
+                <div class="text-sm text-emerald-300 mt-2 p-3 bg-dark-800 rounded-lg">{{ po.approval_notes }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if po.declined_by and not can_approve %}
+    <div class="bg-rose-500/10 rounded-xl border border-rose-500/20 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-times-circle text-rose-400 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-rose-300 mb-1">{% trans "Declined by Manager" %}</div>
+                <div class="text-sm text-rose-400">
+                    {% trans "Declined by" %} <span class="font-bold">{{ po.declined_by.full_name }}</span> 
+                    {% trans "on" %} {{ po.declined_at|date:"d M Y H:i" }}
+                </div>
+                <div class="text-sm text-rose-300 mt-2 p-3 bg-dark-800 rounded-lg">
+                    <strong>{% trans "Reason:" %}</strong> {{ po.decline_reason }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

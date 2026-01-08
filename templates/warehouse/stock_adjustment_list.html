@@ -1,0 +1,194 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %}
+
+{% block title %}Stock Adjustment List{% endblock %}
+{% block page_title %}Stock Adjustment{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-rose-500 to-pink-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                    <span>Stock Adjustment</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Koreksi stock antara sistem dan fisik (SUPERADMIN ONLY)</p>
+            </div>
+            
+            <a href="{% url 'warehouse:stock_adjustment_create' %}" 
+               class="px-6 py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 hover:shadow-lg transition flex items-center gap-2">
+                <i class="fas fa-plus"></i>
+                Create Adjustment
+            </a>
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="space-y-4">
+            <div class="flex flex-wrap gap-3">
+                <input type="text" name="search" placeholder="Search Adjustment Number, Reference..." 
+                       value="{{ search_query }}"
+                       class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-transparent text-sm">
+                
+                <select name="status" 
+                        class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 text-sm">
+                    <option value="">All Status</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                
+                <select name="type" 
+                        class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 text-sm">
+                    <option value="">All Types</option>
+                    {% for value, label in type_choices %}
+                    <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                
+                <input type="date" name="date_from" placeholder="From Date" 
+                       value="{{ date_from }}"
+                       class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 text-sm">
+                
+                <input type="date" name="date_to" placeholder="To Date" 
+                       value="{{ date_to }}"
+                       class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 text-sm">
+            </div>
+            
+            <div class="flex gap-3">
+                <button type="submit" 
+                        class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                    <i class="fas fa-search"></i>
+                    <span>Filter</span>
+                </button>
+                
+                {% if search_query or status_filter or type_filter or date_from or date_to %}
+                <a href="{% url 'warehouse:stock_adjustment_list' %}" 
+                   class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                    Reset
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Adjustments Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Adjustment Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Created By</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Value Impact</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in adjustments %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800 font-mono">{{ item.adjustment.adjustment_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.adjustment.adjustment_date|date:"d M Y" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
+                                {{ item.adjustment.get_adjustment_type_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.adjustment.created_by.get_full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ item.adjustment.created_by.role }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="text-sm">
+                                <span class="font-bold text-slate-700">{{ item.total_items }}</span>
+                                <span class="text-xs text-slate-500">item(s)</span>
+                            </div>
+                            <div class="text-xs text-emerald-600">↑{{ item.items_increase }}</div>
+                            <div class="text-xs text-rose-600">↓{{ item.items_decrease }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            {% if item.value_impact >= 0 %}
+                            <span class="text-sm font-bold text-emerald-600">+Rp {{ item.value_impact|floatformat:0|intcomma }}</span>
+                            {% else %}
+                            <span class="text-sm font-bold text-rose-600">Rp {{ item.value_impact|floatformat:0|intcomma }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.adjustment.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-check-circle mr-1"></i>Approved
+                            </span>
+                            {% elif item.adjustment.status == 'pending_approval' %}
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">
+                                <span class="w-2 h-2 bg-amber-500 rounded-full mr-2 animate-pulse"></span>Pending
+                            </span>
+                            {% elif item.adjustment.status == 'draft' %}
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-edit mr-1"></i>Draft
+                            </span>
+                            {% elif item.adjustment.status == 'rejected' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-times-circle mr-1"></i>Rejected
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">
+                                {{ item.adjustment.get_status_display }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'warehouse:stock_adjustment_detail' item.adjustment.adjustment_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100 transition-colors text-sm font-medium">
+                                <i class="fas fa-eye mr-1.5"></i>
+                                View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3 border border-slate-100">
+                                    <i class="fas fa-balance-scale text-3xl text-slate-300"></i>
+                                </div>
+                                <p class="text-sm font-medium">No stock adjustments found</p>
+                                <p class="text-xs text-slate-400 mt-1">Click "Create Adjustment" to start</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Warning Box -->
+    <div class="bg-rose-50 border border-rose-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-rose-100 rounded-full flex items-center justify-center flex-shrink-0 text-rose-600">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-rose-900 mb-2">Stock Adjustment - SUPERADMIN ONLY</h4>
+                <ul class="text-sm text-rose-800 space-y-1">
+                    <li><strong>4-Eyes Principle:</strong> Creator dan Approver harus berbeda (IT involvement required)</li>
+                    <li><strong>Manual Pricing:</strong> Unit cost WAJIB diisi manual (tidak auto-calculate untuk transparency)</li>
+                    <li><strong>Complete Audit:</strong> Semua adjustment di-log ke Transaction Ledger untuk reporting</li>
+                    <li><strong>Investigation Required:</strong> Reason dan investigation notes wajib diisi lengkap</li>
+                    <li><strong>Use Cases:</strong> Physical count, correction, loss, damage, found items, expiry</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

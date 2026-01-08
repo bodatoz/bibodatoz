@@ -1,0 +1,561 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Stock Card Report{% endblock %}
+{% block page_title %}Stock Card Report - FIFO Tracking{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    /* Select2 Custom Styling */
+    .select2-container--default .select2-selection--single {
+        height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 42px;
+        padding-left: 16px;
+        color: #1e293b;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 40px;
+        right: 8px;
+    }
+    .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+    .select2-dropdown {
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    .select2-search--dropdown .select2-search__field {
+        border: 1px solid #cbd5e1;
+        border-radius: 0.375rem;
+        padding: 8px 12px;
+    }
+    .select2-results__option--highlighted {
+        background-color: #6366f1 !important;
+    }
+    
+    /* Active Filter Badge Animation */
+    .filter-badge {
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Loading State */
+    .loading-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.3);
+        z-index: 9999;
+        backdrop-filter: blur(2px);
+    }
+    .loading-overlay.active {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-[1600px] mx-auto space-y-6">
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="bg-white rounded-2xl p-8 shadow-2xl text-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-4 border-indigo-200 border-t-indigo-600 mx-auto mb-4"></div>
+            <p class="text-slate-700 font-semibold">Generating Report...</p>
+        </div>
+    </div>
+
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'warehouse:warehouse_reports_dashboard' %}" 
+           class="inline-flex items-center text-slate-500 hover:text-indigo-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Reports Dashboard
+        </a>
+    </div>
+
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold mb-2">STOCK CARD REPORT - FIFO TRACKING</h2>
+                <p class="text-indigo-100">Format SUNPLUS - Complete transaction history with running balance</p>
+            </div>
+            <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                <i class="fas fa-file-invoice text-3xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Filters Display -->
+    {% if active_filters or date_range_display %}
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-slate-600">Active Filters:</span>
+                
+                {% for filter in active_filters %}
+                <span class="filter-badge inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-lg text-sm font-semibold">
+                    <i class="fas fa-filter text-xs"></i>
+                    {{ filter }}
+                </span>
+                {% endfor %}
+                
+                {% if date_range_display %}
+                <span class="filter-badge inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-sm font-semibold">
+                    <i class="fas fa-calendar-alt text-xs"></i>
+                    {{ date_range_display }}
+                </span>
+                {% endif %}
+            </div>
+            
+            <button type="button" onclick="resetAllFilters()" 
+                    class="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition">
+                <i class="fas fa-times-circle"></i>
+                Clear All Filters
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filter Panel -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-800 to-slate-700 text-white py-4 px-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold flex items-center gap-2">
+                    <i class="fas fa-sliders-h"></i>
+                    <span>FILTER OPTIONS</span>
+                </h3>
+                <button type="button" onclick="toggleFilterPanel()" 
+                        class="text-white/80 hover:text-white transition" id="filterToggleBtn">
+                    <i class="fas fa-chevron-up"></i>
+                </button>
+            </div>
+        </div>
+
+        <form method="GET" id="filterForm" class="transition-all duration-300" onsubmit="showLoading()">
+            <div id="filterContent" class="p-6 space-y-6">
+                
+                <!-- Filter Hierarchy Info -->
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-info-circle text-blue-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-blue-900 text-sm mb-1">Filter Priority</h4>
+                            <p class="text-xs text-blue-800">
+                                <strong>1. Specific Item</strong> (highest) → 
+                                <strong>2. Category</strong> → 
+                                <strong>3. Category Type</strong> (broadest)
+                            </p>
+                            <p class="text-xs text-blue-700 mt-1">Only one filter level will be applied at a time</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 1: Item Filters -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Filter 1: Specific Item (SKU) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
+                            <i class="fas fa-box text-indigo-500 mr-1"></i>
+                            Specific Item (SKU)
+                        </label>
+                        <select name="item" id="itemFilter" class="select2-filter w-full">
+                            <option value="">-- Select Item --</option>
+                            {% for item in all_items %}
+                            <option value="{{ item.sku }}" 
+                                    {% if item_filter == item.sku %}selected{% endif %}
+                                    data-category="{{ item.category.name }}"
+                                    data-type="{{ item.category.get_category_type_display }}">
+                                {{ item.sku }} - {{ item.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1.5">Search by SKU or item name</p>
+                    </div>
+
+                    <!-- Filter 2: Category -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
+                            <i class="fas fa-tags text-emerald-500 mr-1"></i>
+                            Item Category
+                        </label>
+                        <select name="category" id="categoryFilter" class="select2-filter w-full">
+                            <option value="">-- Select Category --</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.code }}" 
+                                    {% if category_filter == cat.code %}selected{% endif %}
+                                    data-type="{{ cat.category_type }}"
+                                    data-count="{{ cat.items.count }}">
+                                {{ cat.name }} ({{ cat.items.count }} items)
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1.5">All items in selected category</p>
+                    </div>
+
+                    <!-- Filter 3: Category Type -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">
+                            <i class="fas fa-layer-group text-purple-500 mr-1"></i>
+                            Category Type
+                        </label>
+                        <select name="category_type" id="categoryTypeFilter" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <option value="">-- Select Type --</option>
+                            {% for type_code, type_name in category_types %}
+                            <option value="{{ type_code }}" {% if category_type_filter == type_code %}selected{% endif %}>
+                                {{ type_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1.5">All categories of this type</p>
+                    </div>
+                </div>
+
+                <!-- Row 2: Date Filters -->
+                <div class="pt-6 border-t border-slate-200">
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        
+                        <!-- Date Preset -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">
+                                <i class="fas fa-calendar-check text-blue-500 mr-1"></i>
+                                Quick Date Range
+                            </label>
+                            <select name="date_preset" id="datePreset"
+                                    class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                <option value="">Custom Range</option>
+                                <option value="week" {% if date_preset == 'week' %}selected{% endif %}>Last 7 Days</option>
+                                <option value="month" {% if date_preset == 'month' %}selected{% endif %}>This Month</option>
+                                <option value="year" {% if date_preset == 'year' %}selected{% endif %}>This Year</option>
+                            </select>
+                        </div>
+
+                        <!-- Date From -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">
+                                Date From
+                            </label>
+                            <input type="date" name="date_from" id="dateFrom" value="{{ date_from }}"
+                                   class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                                   {% if date_preset %}disabled{% endif %}>
+                        </div>
+
+                        <!-- Date To -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">
+                                Date To
+                            </label>
+                            <input type="date" name="date_to" id="dateTo" value="{{ date_to }}"
+                                   class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
+                                   {% if date_preset %}disabled{% endif %}>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-end gap-2">
+                            <button type="submit" 
+                                    class="flex-1 px-6 py-2.5 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                                <i class="fas fa-search mr-2"></i>Generate
+                            </button>
+                            <button type="button" onclick="resetAllFilters()" 
+                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if transactions %}
+    <!-- Report Info Summary -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div class="text-center md:text-left">
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Period</div>
+                <div class="text-sm font-semibold text-slate-800">{{ date_range_display }}</div>
+            </div>
+            <div class="text-center md:text-left">
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Total Transactions</div>
+                <div class="text-lg font-bold text-slate-800">{{ total_transactions|intcomma }}</div>
+            </div>
+            <div class="text-center md:text-left">
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Total Debit (IN)</div>
+                <div class="text-lg font-bold text-emerald-600">Rp {{ total_debit|intcomma }}</div>
+            </div>
+            <div class="text-center md:text-left">
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Total Kredit (OUT)</div>
+                <div class="text-lg font-bold text-rose-600">Rp {{ total_kredit|intcomma }}</div>
+            </div>
+        </div>
+        
+        <div class="mt-4 pt-4 border-t border-slate-200">
+            <div class="flex justify-between items-center">
+                <div class="text-sm font-bold text-slate-700">Final Balance:</div>
+                <div class="text-2xl font-bold text-indigo-600">Rp {{ final_balance|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="flex justify-end gap-3">
+        <a href="{% url 'warehouse:stock_card_export_excel' %}?{{ request.GET.urlencode }}" 
+           class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition shadow-sm">
+            <i class="fas fa-file-excel"></i>
+            <span>Export Excel</span>
+        </a>
+        <a href="{% url 'warehouse:stock_card_export_pdf' %}?{{ request.GET.urlencode }}" target="_blank"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 text-white font-semibold rounded-lg hover:bg-rose-700 transition shadow-sm">
+            <i class="fas fa-file-pdf"></i>
+            <span>Export PDF</span>
+        </a>
+    </div>
+
+    <!-- Transaction Table (SUNPLUS Format) -->
+    <div class="bg-white rounded-xl border-2 border-slate-300 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 text-white py-3 px-6">
+            <h3 class="text-base font-bold">STOCK CARD DETAILS - FIFO TRACKING</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-100 border-b-2 border-slate-300">
+                    <tr>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Date</th>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Reference</th>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Description</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty IN</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty OUT</th>
+                        <th class="py-2 px-3 text-center font-bold text-slate-700 border-r border-slate-300">UOM</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Debit (IDR)</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Kredit (IDR)</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700">Balance (IDR)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for trans in transactions %}
+                    <tr class="hover:bg-slate-50 {% if trans.type == 'OPENING' %}bg-amber-50{% endif %}">
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-mono text-xs">{{ trans.date|date:"d/m/Y" }}</span>
+                        </td>
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-mono text-xs font-semibold">{{ trans.reference }}</span>
+                        </td>
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <div class="text-xs font-semibold text-slate-800">{{ trans.description|truncatewords:8 }}</div>
+                            {% if trans.notes and trans.notes != '-' %}
+                            <div class="text-xs text-slate-500 mt-0.5">{{ trans.notes|truncatewords:6 }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            {% if trans.qty_in > 0 %}
+                            <span class="font-semibold text-emerald-600">{{ trans.qty_in|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            {% if trans.qty_out > 0 %}
+                            <span class="font-semibold text-rose-600">{{ trans.qty_out|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-center border-r border-slate-200">
+                            <span class="text-xs text-slate-600">{{ trans.uom }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            {% if trans.debit > 0 %}
+                            <span class="font-semibold text-emerald-600">{{ trans.debit|intcomma }}</span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            {% if trans.kredit > 0 %}
+                            <span class="font-semibold text-rose-600">{{ trans.kredit|intcomma }}</span>
+                            {% else %}
+                            <span class="text-slate-300">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right">
+                            <span class="font-bold text-indigo-600">{{ trans.running_balance|intcomma }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-100 border-t-2 border-slate-300">
+                    <tr>
+                        <td colspan="6" class="py-3 px-3 text-right font-bold text-slate-700">TOTAL:</td>
+                        <td class="py-3 px-3 text-right font-bold text-emerald-700 border-l border-slate-300">
+                            Rp {{ total_debit|intcomma }}
+                        </td>
+                        <td class="py-3 px-3 text-right font-bold text-rose-700 border-l border-slate-300">
+                            Rp {{ total_kredit|intcomma }}
+                        </td>
+                        <td class="py-3 px-3 text-right font-bold text-indigo-700 border-l border-slate-300">
+                            Rp {{ final_balance|intcomma }}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- No Data Message -->
+    <div class="bg-white rounded-xl border border-slate-200 p-16 text-center">
+        <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-inbox text-4xl text-slate-300"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-700 mb-2">No Transactions Found</h3>
+        <p class="text-slate-500 mb-6">Please select filter criteria and date range to generate report</p>
+        <div class="flex justify-center gap-3 flex-wrap">
+            <button onclick="quickFilter('month')" 
+                    class="px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition">
+                Show This Month
+            </button>
+            <button onclick="quickFilter('week')" 
+                    class="px-4 py-2 bg-indigo-100 text-indigo-700 font-semibold rounded-lg hover:bg-indigo-200 transition">
+                Show Last 7 Days
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- SUNPLUS Info -->
+    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-info-circle text-indigo-600"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-indigo-900 mb-2">SUNPLUS Format Explanation</h4>
+                <ul class="text-sm text-indigo-800 space-y-1">
+                    <li><strong>Debit (IDR):</strong> Material masuk (incoming) - menambah nilai inventory</li>
+                    <li><strong>Kredit (IDR):</strong> Material keluar (outgoing) - mengurangi nilai inventory</li>
+                    <li><strong>Balance (IDR):</strong> Running balance total nilai inventory setelah setiap transaksi</li>
+                    <li><strong>FIFO:</strong> First In First Out - Material yang masuk pertama, keluar pertama dengan harga historis</li>
+                    <li><strong>Reference Number:</strong> Nomor Purchase Order (IN) / Job Requisition atau Indirect Requisition (OUT)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Initialize Select2
+    $('.select2-filter').select2({
+        placeholder: '-- Select --',
+        allowClear: true,
+        width: '100%',
+        theme: 'default'
+    });
+    
+    // Date preset handler
+    $('#datePreset').on('change', function() {
+        const preset = $(this).val();
+        if (preset) {
+            $('#dateFrom, #dateTo').prop('disabled', true).addClass('bg-slate-100');
+        } else {
+            $('#dateFrom, #dateTo').prop('disabled', false).removeClass('bg-slate-100');
+        }
+    });
+    
+    // Filter hierarchy logic - clear lower priority when higher selected
+    $('#itemFilter').on('change', function() {
+        if ($(this).val()) {
+            $('#categoryFilter').val('').trigger('change');
+            $('#categoryTypeFilter').val('');
+        }
+    });
+    
+    $('#categoryFilter').on('change', function() {
+        if ($(this).val()) {
+            $('#itemFilter').val('').trigger('change');
+            $('#categoryTypeFilter').val('');
+        }
+    });
+    
+    $('#categoryTypeFilter').on('change', function() {
+        if ($(this).val()) {
+            $('#itemFilter').val('').trigger('change');
+            $('#categoryFilter').val('').trigger('change');
+        }
+    });
+});
+
+// Toggle filter panel
+function toggleFilterPanel() {
+    const content = document.getElementById('filterContent');
+    const btn = document.getElementById('filterToggleBtn');
+    const icon = btn.querySelector('i');
+    
+    if (content.classList.contains('hidden')) {
+        content.classList.remove('hidden');
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        content.classList.add('hidden');
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+}
+
+// Reset all filters
+function resetAllFilters() {
+    if (confirm('Clear all filters and reset the report?')) {
+        window.location.href = window.location.pathname;
+    }
+}
+
+// Quick filter
+function quickFilter(preset) {
+    const form = document.getElementById('filterForm');
+    document.getElementById('datePreset').value = preset;
+    form.submit();
+}
+
+// Show loading overlay
+function showLoading() {
+    document.getElementById('loadingOverlay').classList.add('active');
+    return true;
+}
+
+// Hide loading on page load
+window.addEventListener('load', function() {
+    document.getElementById('loadingOverlay').classList.remove('active');
+});
+</script>
+{% endblock %}

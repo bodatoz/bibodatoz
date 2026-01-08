@@ -1,0 +1,202 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %}
+
+{% block title %}Stock Card: {{ item.sku }} - ManuTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-6">
+    
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-6 mb-6">
+        <div class="flex flex-col md:flex-row justify-between gap-6">
+            
+            <div class="flex-1">
+                <div class="flex items-center gap-3 mb-2">
+                    <h1 class="text-2xl font-bold text-slate-800">{{ item.name }}</h1>
+                    <span class="px-3 py-1 bg-purple-100 text-purple-700 text-sm font-mono font-bold rounded border border-purple-200">
+                        {{ item.sku }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm text-slate-600">
+                    <p><span class="font-semibold w-24 inline-block">Category:</span> {{ item.category.name }}</p>
+                    <p><span class="font-semibold w-24 inline-block">UoM Stock:</span> {{ item.uom_stock }}</p>
+                    <p><span class="font-semibold w-24 inline-block">Min Stock:</span> {{ item.minimum_stock|floatformat:0 }}</p>
+                    <p><span class="font-semibold w-24 inline-block">Location:</span> {{ item.default_location.code|default:"-" }}</p>
+                </div>
+            </div>
+
+            <div class="text-right bg-slate-50 p-4 rounded-lg border border-slate-100 min-w-[200px]">
+                <p class="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Current Balance</p>
+                <p class="text-4xl font-bold text-slate-800 font-mono">
+                    {{ current_stock|floatformat:2|intcomma }}
+                </p>
+                <p class="text-xs text-slate-400 mt-1">{{ item.uom_stock }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 mb-6">
+        <form method="GET" class="flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
+                <input type="date" name="start_date" value="{{ filter_start_date }}" 
+                       class="px-3 py-2 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">End Date</label>
+                <input type="date" name="end_date" value="{{ filter_end_date }}" 
+                       class="px-3 py-2 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Location</label>
+                <select name="location" class="px-3 py-2 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-purple-500 min-w-[150px]">
+                    <option value="">All Locations</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc.id }}" {% if filter_location == loc.id %}selected{% endif %}>
+                        {{ loc.code }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-slate-800 text-white text-sm font-medium rounded-md hover:bg-slate-700 transition">
+                <i class="fas fa-filter mr-2"></i> Filter
+            </button>
+            <a href="{% url 'warehouse:item_movement' item.sku %}" class="px-4 py-2 bg-slate-100 text-slate-600 text-sm font-medium rounded-md hover:bg-slate-200 transition">
+                Reset
+            </a>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-600 uppercase font-bold border-b-2 border-slate-300">
+                    <tr>
+                        <th class="px-3 py-3 border-r border-slate-200 w-24">Date</th>
+                        <th class="px-3 py-3 border-r border-slate-200 w-32">Ref. No</th>
+                        <th class="px-3 py-3 border-r border-slate-200 w-20">Type</th>
+                        <th class="px-3 py-3 border-r border-slate-200 min-w-[200px]">Description / Job / Remarks</th>
+                        <th class="px-3 py-3 border-r border-slate-200 w-24">Location</th>
+                        
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-24 bg-yellow-50">Unit Cost</th>
+                        
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-20 text-emerald-700 bg-emerald-50">Qty In</th>
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-20 text-amber-700 bg-amber-50">Qty Out</th>
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-24 font-bold bg-slate-50">Balance</th>
+                        
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-28 text-emerald-700 bg-emerald-50">Value In</th>
+                        <th class="px-3 py-3 border-r border-slate-200 text-right w-28 text-amber-700 bg-amber-50">Value Out</th>
+                        <th class="px-3 py-3 text-right w-32 font-bold bg-slate-50">Total Value</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 font-mono">
+                    {% for trx in movements %}
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        
+                        <td class="px-3 py-2 border-r border-slate-100 whitespace-nowrap text-slate-600">
+                            {{ trx.transaction_date|date:"d/m/Y" }}
+                        </td>
+                        
+                        <td class="px-3 py-2 border-r border-slate-100 whitespace-nowrap font-medium text-blue-600">
+                            <a href="#" class="hover:underline">{{ trx.reference_number }}</a>
+                        </td>
+                        
+                        <td class="px-3 py-2 border-r border-slate-100 whitespace-nowrap">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wide
+                                {% if trx.quantity > 0 %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+                                {{ trx.reference_type }}
+                            </span>
+                        </td>
+                        
+                        <td class="px-3 py-2 border-r border-slate-100 text-slate-700">
+                            <div class="line-clamp-2" title="{{ trx.notes }}">
+                                {% if trx.job_number %}
+                                    <span class="font-bold text-slate-800">Job: {{ trx.job_number.job_number }}</span><br>
+                                {% endif %}
+                                {{ trx.notes|default:"-" }}
+                            </div>
+                        </td>
+                        
+                        <td class="px-3 py-2 border-r border-slate-100 whitespace-nowrap text-slate-500">
+                            {{ trx.location.code }}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap bg-yellow-50/30">
+                            {{ trx.unit_cost|floatformat:0|intcomma }}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap font-medium text-emerald-600 bg-emerald-50/30">
+                            {% if trx.quantity > 0 %}
+                                {{ trx.quantity|floatformat:2|intcomma }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap font-medium text-amber-600 bg-amber-50/30">
+                            {% if trx.quantity < 0 %}
+                                {{ trx.quantity|floatformat:2|intcomma|cut:"-" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap font-bold text-slate-800 bg-slate-50/50">
+                            {{ trx.balance_after|floatformat:2|intcomma }}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap text-emerald-600 bg-emerald-50/30">
+                            {% if trx.quantity > 0 %}
+                                {{ trx.total_value|floatformat:0|intcomma }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td class="px-3 py-2 border-r border-slate-100 text-right whitespace-nowrap text-amber-600 bg-amber-50/30">
+                            {% if trx.quantity < 0 %}
+                                {{ trx.total_value|floatformat:0|intcomma|cut:"-" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td class="px-3 py-2 text-right whitespace-nowrap font-bold text-slate-800 bg-slate-50/50">
+                             {% widthratio trx.balance_after 1 trx.unit_cost as calc_val %}
+                             {{ calc_val|intcomma }}
+                        </td>
+
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" class="px-6 py-12 text-center text-slate-400">
+                            <i class="fas fa-folder-open text-4xl mb-3 opacity-30"></i>
+                            <p>No transaction history found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex items-center justify-between">
+            <div class="text-xs text-slate-500">
+                Showing {{ movements.start_index }} to {{ movements.end_index }} of {{ movements.paginator.count }} transactions
+            </div>
+            
+            <div class="flex gap-1">
+                {% if movements.has_previous %}
+                    <a href="?page={{ movements.previous_page_number }}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}" 
+                       class="px-3 py-1 bg-white border border-slate-300 rounded text-xs hover:bg-slate-100">Previous</a>
+                {% endif %}
+                
+                <span class="px-3 py-1 bg-slate-200 rounded text-xs font-semibold">{{ movements.number }}</span>
+                
+                {% if movements.has_next %}
+                    <a href="?page={{ movements.next_page_number }}{% if filter_start_date %}&start_date={{ filter_start_date }}{% endif %}{% if filter_end_date %}&end_date={{ filter_end_date }}{% endif %}" 
+                       class="px-3 py-1 bg-white border border-slate-300 rounded text-xs hover:bg-slate-100">Next</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

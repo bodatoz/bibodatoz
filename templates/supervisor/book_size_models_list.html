@@ -1,0 +1,381 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Custom Book Size Models" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                <i class="fas fa-ruler-combined text-purple-600 mr-3"></i>
+                {% trans "Custom Book Size Models" %}
+            </h1>
+            <p class="text-gray-600">
+                {% trans "Kelola ukuran buku dan model perhitungan signature" %}
+            </p>
+        </div>
+        <button onclick="openAddSizeModal()" 
+                class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-semibold hover:shadow-xl transition-all duration-300 hover:scale-105 flex items-center space-x-2">
+            <i class="fas fa-plus"></i>
+            <span>{% trans "Add Book Size" %}</span>
+        </button>
+    </div>
+
+    <!-- Calculation Models Info -->
+    <div class="glass-effect rounded-2xl p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+            <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+            {% trans "Calculation Models" %}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {% for model in calculation_models %}
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-5 border border-blue-200">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold">{{ forloop.counter }}</span>
+                    </div>
+                    <span class="badge badge-info">{{ model.get_model_type_display }}</span>
+                </div>
+                <h3 class="font-bold text-gray-900 mb-2">{{ model.name }}</h3>
+                <div class="space-y-1 text-sm text-gray-600">
+                    <p><strong>{% trans "Signature:" %}</strong> pages / {{ model.signature_divisor }}</p>
+                    <p><strong>{% trans "Cover:" %}</strong> (oplagh / {{ model.cover_divisor }}) / 500</p>
+                    <p><strong>{% trans "Endsheet:" %}</strong> (oplagh × 2) / {{ model.endsheet_divisor }} / 500</p>
+                </div>
+                <p class="text-xs text-gray-500 mt-3">{{ model.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Book Sizes List -->
+    <div class="glass-effect rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-indigo-600">
+            <h3 class="text-xl font-semibold text-white flex items-center">
+                <i class="fas fa-list mr-2"></i>
+                {% trans "Book Sizes" %} ({{ book_sizes|length }})
+            </h3>
+        </div>
+
+        {% if book_sizes %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Size Code" %}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Dimensions" %}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Calculation Model" %}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Created By" %}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Date" %}
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Status" %}
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-700 uppercase tracking-wider">
+                            {% trans "Actions" %}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for size in book_sizes %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-book text-purple-600"></i>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-semibold text-gray-900">{{ size.size_code }}</div>
+                                    {% if size.description %}
+                                    <div class="text-xs text-gray-500">{{ size.description|truncatewords:5 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">
+                                <span class="font-mono">{{ size.width }} × {{ size.height }}</span> cm
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm">
+                                <div class="font-medium text-gray-900">{{ size.calculation_model.name }}</div>
+                                <div class="text-xs text-gray-500">{{ size.calculation_model.get_model_type_display }}</div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">
+                                {{ size.created_by.full_name|default:"System" }}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ size.created_at|date:"d M Y" }}</div>
+                            <div class="text-xs text-gray-500">{{ size.created_at|date:"H:i" }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% if size.is_active %}
+                            <span class="badge badge-success">
+                                <i class="fas fa-check-circle mr-1"></i>{% trans "Active" %}
+                            </span>
+                            {% else %}
+                            <span class="badge badge-error">
+                                <i class="fas fa-times-circle mr-1"></i>{% trans "Inactive" %}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div class="flex items-center justify-end space-x-2">
+                                <button onclick="editBookSize({{ size.id }}, '{{ size.size_code }}', '{{ size.width }}', '{{ size.height }}', {{ size.calculation_model.id }}, '{{ size.description|escapejs }}')"
+                                        class="text-blue-600 hover:text-blue-900 transition-colors"
+                                        title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteBookSize({{ size.id }}, '{{ size.size_code }}')"
+                                        class="text-red-600 hover:text-red-900 transition-colors"
+                                        title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-12 text-center">
+            <i class="fas fa-ruler-combined text-gray-300 text-6xl mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">{% trans "No Book Sizes Yet" %}</h3>
+            <p class="text-gray-600 mb-6">{% trans "Tambahkan ukuran buku pertama untuk memulai" %}</p>
+            <button onclick="openAddSizeModal()" 
+                    class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-semibold hover:shadow-xl transition-all duration-300">
+                <i class="fas fa-plus mr-2"></i>{% trans "Add First Book Size" %}
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="bookSizeModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-effect rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-xl font-bold text-gray-900" id="modalTitle">{% trans "Add Book Size" %}</h3>
+            <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <form id="bookSizeForm" method="POST" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" id="bookSizeId" name="book_size_id">
+            
+            <div>
+                <label for="size_code" class="block text-sm font-medium text-gray-700 mb-2">
+                    <i class="fas fa-tag text-purple-500 mr-1"></i>
+                    {% trans "Size Code (e.g., 22x15.5, 27x20)" %} *
+                </label>
+                <input type="text" 
+                       id="size_code" 
+                       name="size_code" 
+                       required 
+                       placeholder="22x15.5"
+                       class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                <p class="text-xs text-gray-500 mt-1">{% trans "Format: width x height (e.g., 22x15.5)" %}</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="width" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-arrows-alt-h text-blue-500 mr-1"></i>
+                        {% trans "Width (cm)" %} *
+                    </label>
+                    <input type="number" 
+                           id="width" 
+                           name="width" 
+                           step="0.01" 
+                           min="1" 
+                           required 
+                           placeholder="22.0"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label for="height" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-arrows-alt-v text-blue-500 mr-1"></i>
+                        {% trans "Height (cm)" %} *
+                    </label>
+                    <input type="number" 
+                           id="height" 
+                           name="height" 
+                           step="0.01" 
+                           min="1" 
+                           required 
+                           placeholder="15.5"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+            </div>
+
+            <div>
+                <label for="calculation_model" class="block text-sm font-medium text-gray-700 mb-2">
+                    <i class="fas fa-calculator text-green-500 mr-1"></i>
+                    {% trans "Calculation Model" %} *
+                </label>
+                <select id="calculation_model" 
+                        name="calculation_model" 
+                        required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <option value="">{% trans "Select calculation model..." %}</option>
+                    {% for model in calculation_models %}
+                    <option value="{{ model.id }}" 
+                            data-description="{{ model.description }}">
+                        {{ model.name }} - sig = pages/{{ model.signature_divisor }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <p class="text-xs text-gray-500 mt-1" id="modelDescription">
+                    {% trans "Choose the appropriate calculation model" %}
+                </p>
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                    <i class="fas fa-align-left text-gray-500 mr-1"></i>
+                    {% trans "Description (Optional)" %}
+                </label>
+                <textarea id="description" 
+                          name="description" 
+                          rows="3" 
+                          placeholder="{% trans 'Additional notes about this book size...' %}"
+                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
+                <button type="button" 
+                        onclick="closeModal()" 
+                        class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors">
+                    {% trans "Cancel" %}
+                </button>
+                <button type="submit" 
+                        class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all">
+                    <i class="fas fa-save mr-2"></i>
+                    <span id="submitButtonText">{% trans "Save Book Size" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-effect rounded-2xl max-w-md w-full" onclick="event.stopPropagation()">
+        <div class="p-6">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 text-center mb-2">{% trans "Delete Book Size?" %}</h3>
+            <p class="text-gray-600 text-center mb-6">
+                {% trans "Are you sure you want to delete" %} <strong id="deleteSizeName"></strong>? 
+                {% trans "This action cannot be undone." %}
+            </p>
+            
+            <form id="deleteForm" method="POST" class="space-y-3">
+                {% csrf_token %}
+                <input type="hidden" id="deleteBookSizeId" name="book_size_id">
+                <div class="flex items-center space-x-3">
+                    <button type="button" 
+                            onclick="closeDeleteModal()" 
+                            class="flex-1 px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors">
+                        {% trans "Cancel" %}
+                    </button>
+                    <button type="submit" 
+                            class="flex-1 px-6 py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition-colors">
+                        {% trans "Delete" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Show model description when selection changes
+    document.getElementById('calculation_model').addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const description = selectedOption.getAttribute('data-description') || 'Pilih model perhitungan yang sesuai';
+        document.getElementById('modelDescription').textContent = description;
+    });
+
+    // Open Add Modal
+    function openAddSizeModal() {
+        document.getElementById('modalTitle').textContent = 'Add Book Size';
+        document.getElementById('submitButtonText').textContent = 'Save Book Size';
+        document.getElementById('bookSizeForm').action = "{% url 'supervisor:book_size_create' %}";
+        document.getElementById('bookSizeForm').reset();
+        document.getElementById('bookSizeId').value = '';
+        document.getElementById('bookSizeModal').classList.remove('hidden');
+    }
+
+    // Edit Book Size
+    function editBookSize(id, code, width, height, modelId, description) {
+        document.getElementById('modalTitle').textContent = 'Edit Book Size';
+        document.getElementById('submitButtonText').textContent = 'Update Book Size';
+        document.getElementById('bookSizeForm').action = `/supervisor/book-size/${id}/update/`;
+        document.getElementById('bookSizeId').value = id;
+        document.getElementById('size_code').value = code;
+        document.getElementById('width').value = width;
+        document.getElementById('height').value = height;
+        document.getElementById('calculation_model').value = modelId;
+        document.getElementById('description').value = description;
+        
+        // Trigger description update
+        document.getElementById('calculation_model').dispatchEvent(new Event('change'));
+        
+        document.getElementById('bookSizeModal').classList.remove('hidden');
+    }
+
+    // Delete Book Size
+    function deleteBookSize(id, sizeName) {
+        document.getElementById('deleteSizeName').textContent = sizeName;
+        document.getElementById('deleteBookSizeId').value = id;
+        document.getElementById('deleteForm').action = `/supervisor/book-size/${id}/delete/`;
+        document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    // Close Modals
+    function closeModal() {
+        document.getElementById('bookSizeModal').classList.add('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    // Close modal on background click
+    document.getElementById('bookSizeModal').addEventListener('click', closeModal);
+    document.getElementById('deleteModal').addEventListener('click', closeDeleteModal);
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeModal();
+            closeDeleteModal();
+        }
+    });
+</script>
+{% endblock %}

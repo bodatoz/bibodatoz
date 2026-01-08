@@ -1,0 +1,378 @@
+<!-- templates/keuangan/profile_view.html -->
+{% extends 'keuangan/base.html' %}
+{% load static %}
+
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Profile Card -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <!-- Cover Image -->
+        <div class="relative h-48 bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-emerald-600/20">
+            {% if user_profile.cover_image %}
+                <img src="{{ user_profile.cover_image.url }}" 
+                     alt="Cover" 
+                     class="w-full h-full object-cover opacity-60"
+                     loading="lazy">
+            {% endif %}
+            <div class="absolute inset-0 bg-gradient-to-t from-white/80 to-transparent"></div>
+        </div>
+        
+        <!-- Profile Info -->
+        <div class="p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row gap-6 sm:items-start">
+                <!-- Avatar -->
+                <div class="relative -mt-20 sm:-mt-24 flex-shrink-0">
+                    {% if user_profile.avatar %}
+                        <img src="{{ user_profile.avatar.url }}" 
+                             alt="{{ user_profile.full_name }}" 
+                             class="w-32 h-32 rounded-2xl object-cover border-4 border-white shadow-xl"
+                             loading="lazy">
+                    {% else %}
+                        <div class="w-32 h-32 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 border-4 border-white shadow-xl flex items-center justify-center text-white text-5xl font-bold">
+                            {{ user_profile.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-2 right-2 w-5 h-5 bg-emerald-500 border-4 border-white rounded-full"></span>
+                </div>
+                
+                <!-- User Info -->
+                <div class="flex-grow">
+                    <div class="flex flex-wrap items-center gap-3 mb-3">
+                        <h2 class="text-2xl font-bold text-slate-800">{{ user_profile.full_name }}</h2>
+                        <span class="px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm font-bold">
+                            <i class="fas fa-user-tie mr-1"></i>
+                            {{ user_profile.get_role_display }}
+                        </span>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-4 text-sm text-slate-600 mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-user-circle text-emerald-600"></i>
+                            <span class="font-medium">@{{ user_profile.username }}</span>
+                        </div>
+                        
+                        {% if user_profile.email %}
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-envelope text-emerald-600"></i>
+                            <span>{{ user_profile.email }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        {% if user_profile.phone %}
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-phone text-emerald-600"></i>
+                            <span>{{ user_profile.phone }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        {% if user_profile.get_location_display %}
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-map-marker-alt text-emerald-600"></i>
+                            <span>{{ user_profile.get_location_display }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if user_profile.bio %}
+                    <p class="text-slate-600 leading-relaxed">{{ user_profile.bio }}</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Edit Button -->
+                <div class="flex-shrink-0">
+                    <a href="{% url 'keuangan:profile_edit' %}" 
+                       class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-all font-semibold shadow-lg shadow-emerald-500/30">
+                        <i class="fas fa-edit"></i>
+                        <span>Edit Profile</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Profile Completion -->
+            <div class="mt-6 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-semibold text-slate-600 uppercase tracking-wide">Profile Completion</span>
+                    <span class="text-emerald-600 font-bold">{{ profile_completion }}%</span>
+                </div>
+                <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-emerald-600 to-teal-500 rounded-full transition-all duration-500" 
+                         style="width: {{ profile_completion }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Skills & Info Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Skills -->
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-star text-emerald-600"></i>
+                Skills & Expertise
+            </h3>
+            
+            {% if user_profile.skills %}
+                <div class="flex flex-wrap gap-2">
+                    {% for skill in user_profile.skills %}
+                        <span class="px-4 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-sm font-semibold">
+                            {{ skill }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-slate-500 text-sm">
+                    No skills added yet. 
+                    <a href="{% url 'keuangan:profile_edit' %}" class="text-emerald-600 hover:text-emerald-700 font-medium">Add skills</a>
+                </p>
+            {% endif %}
+        </div>
+        
+        <!-- Additional Info -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-info-circle text-blue-500"></i>
+                Information
+            </h3>
+            
+            <div class="space-y-3 text-sm">
+                {% if user_profile.gender %}
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600">Gender</span>
+                    <span class="text-slate-800 font-semibold">{{ user_profile.get_gender_display }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600">Status</span>
+                    <span class="px-2 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded text-xs font-bold">
+                        {{ user_profile.get_status_display }}
+                    </span>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600">Member Since</span>
+                    <span class="text-slate-800 font-semibold">{{ user_profile.created_at|date:"M Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Documents Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- My Documents (Upload sendiri) -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-upload text-emerald-600"></i>
+                    My Documents
+                    <span class="px-2 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded text-xs font-bold">
+                        {{ uploaded_docs.count }}
+                    </span>
+                </h3>
+                
+                <button type="button" 
+                        onclick="document.getElementById('uploadModal').classList.remove('hidden')"
+                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-all text-sm font-semibold shadow-md">
+                    <i class="fas fa-plus mr-1"></i>Upload
+                </button>
+            </div>
+            
+            <div class="p-6">
+                {% if uploaded_docs %}
+                    <div class="space-y-3 max-h-96 overflow-y-auto custom-scroll">
+                        {% for doc in uploaded_docs %}
+                            <div class="flex items-start gap-3 p-3 bg-slate-50 border border-slate-100 rounded-lg hover:border-emerald-200 hover:bg-emerald-50/50 transition-all group">
+                                <div class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                    {% if doc.get_file_extension == '.pdf' %}
+                                        <i class="fas fa-file-pdf text-rose-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.doc,.docx' %}
+                                        <i class="fas fa-file-word text-blue-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.xls,.xlsx' %}
+                                        <i class="fas fa-file-excel text-emerald-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.jpg,.jpeg,.png' %}
+                                        <i class="fas fa-file-image text-cyan-500 text-xl"></i>
+                                    {% else %}
+                                        <i class="fas fa-file text-slate-400 text-xl"></i>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="flex-grow min-w-0">
+                                    <h4 class="text-slate-800 font-semibold text-sm truncate">{{ doc.title }}</h4>
+                                    <p class="text-slate-500 text-xs mt-1">
+                                        {{ doc.get_category_display }} • {{ doc.get_file_size_display }} • {{ doc.created_at|date:"d M Y" }}
+                                    </p>
+                                </div>
+                                
+                                <div class="flex gap-2">
+                                    <a href="{{ doc.file.url }}" download 
+                                       class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 transition-all flex items-center justify-center"
+                                       title="Download">
+                                        <i class="fas fa-download text-sm"></i>
+                                    </a>
+                                    <form method="POST" action="{% url 'keuangan:delete_document' doc.id %}" 
+                                          onsubmit="return confirm('Delete this document?')" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" 
+                                                class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 transition-all flex items-center justify-center"
+                                                title="Delete">
+                                            <i class="fas fa-trash text-sm"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-12">
+                        <i class="fas fa-folder-open text-slate-300 text-5xl mb-4"></i>
+                        <p class="text-slate-500 text-sm">No documents uploaded yet</p>
+                        <button type="button" 
+                                onclick="document.getElementById('uploadModal').classList.remove('hidden')"
+                                class="mt-3 text-xs text-emerald-600 hover:text-emerald-700">
+                            Upload your first document
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Received Documents (Dikirim oleh orang lain) -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="p-6 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-inbox text-blue-500"></i>
+                    Received Documents
+                    <span class="px-2 py-1 bg-blue-50 border border-blue-200 text-blue-700 rounded text-xs font-bold">
+                        {{ received_docs.count }}
+                    </span>
+                </h3>
+                <p class="text-slate-500 text-xs mt-1">Documents shared with you by others</p>
+            </div>
+            
+            <div class="p-6">
+                {% if received_docs %}
+                    <div class="space-y-3 max-h-96 overflow-y-auto custom-scroll">
+                        {% for doc in received_docs %}
+                            <div class="flex items-start gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-lg hover:border-blue-200 hover:bg-blue-50 transition-all">
+                                <div class="w-12 h-12 rounded-lg bg-white border border-blue-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                    {% if doc.get_file_extension == '.pdf' %}
+                                        <i class="fas fa-file-pdf text-rose-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.doc,.docx' %}
+                                        <i class="fas fa-file-word text-blue-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.xls,.xlsx' %}
+                                        <i class="fas fa-file-excel text-emerald-500 text-xl"></i>
+                                    {% elif doc.get_file_extension in '.jpg,.jpeg,.png' %}
+                                        <i class="fas fa-file-image text-cyan-500 text-xl"></i>
+                                    {% else %}
+                                        <i class="fas fa-file text-slate-400 text-xl"></i>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="flex-grow min-w-0">
+                                    <h4 class="text-slate-800 font-semibold text-sm truncate">{{ doc.title }}</h4>
+                                    <p class="text-slate-500 text-xs mt-1">
+                                        From: {{ doc.uploaded_by.full_name }} • {{ doc.created_at|date:"d M Y" }}
+                                    </p>
+                                    {% if doc.description %}
+                                    <p class="text-slate-400 text-xs mt-1 line-clamp-1">{{ doc.description }}</p>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="flex gap-2">
+                                    <a href="{{ doc.file.url }}" target="_blank"
+                                       class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 hover:bg-blue-100 transition-all flex items-center justify-center flex-shrink-0"
+                                       title="View">
+                                        <i class="fas fa-eye text-sm"></i>
+                                    </a>
+                                    <a href="{{ doc.file.url }}" download 
+                                       class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 transition-all flex items-center justify-center flex-shrink-0"
+                                       title="Download">
+                                        <i class="fas fa-download text-sm"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-12">
+                        <i class="fas fa-inbox text-slate-300 text-5xl mb-4"></i>
+                        <p class="text-slate-500 text-sm">No documents received yet</p>
+                        <p class="text-slate-400 text-xs mt-1">Documents shared with you will appear here</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<!-- Upload Document Modal -->
+<div id="uploadModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full shadow-2xl">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-slate-800">Upload Document</h3>
+            <button type="button" 
+                    onclick="document.getElementById('uploadModal').classList.add('hidden')"
+                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-400 hover:text-rose-500 transition-all flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form method="POST" action="{% url 'keuangan:upload_document' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Document Title *</label>
+                    <input type="text" name="title" required
+                           class="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all bg-white"
+                           placeholder="e.g., Certificate of Training">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Category *</label>
+                    <select name="category" required
+                            class="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all bg-white">
+                        <option value="">Select category</option>
+                        <option value="identity">Identity Document</option>
+                        <option value="certificate">Certificate</option>
+                        <option value="contract">Work Contract</option>
+                        <option value="report">Report</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">File *</label>
+                    <input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                           class="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all bg-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                    <p class="text-xs text-slate-500 mt-1">Max 8MB. PDF, DOC, DOCX, XLS, XLSX, JPG, PNG</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Description (Optional)</label>
+                    <textarea name="description" rows="3"
+                              class="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all bg-white"
+                              placeholder="Brief description..."></textarea>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t border-slate-100 flex gap-3">
+                <button type="button" 
+                        onclick="document.getElementById('uploadModal').classList.add('hidden')"
+                        class="flex-1 px-6 py-3 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-all font-semibold">
+                    Cancel
+                </button>
+                <button type="submit" 
+                        class="flex-1 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-all font-semibold shadow-lg shadow-emerald-500/30">
+                    <i class="fas fa-upload mr-2"></i>Upload
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Team Monitoring" %}{% endblock %}
+{% block page_title %}{% trans "Team Monitoring" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Active Sessions -->
+    <div class="card p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">
+            <i class="fas fa-broadcast-tower text-teal-600 mr-2"></i>
+            {% trans "Active Sessions" %}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for session in active_sessions %}
+            <div class="p-4 rounded-lg border-2 border-emerald-300 bg-emerald-50">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-bold">
+                            {{ session.user.full_name|slice:":1"|upper }}
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">{{ session.user.full_name }}</p>
+                            <p class="text-xs text-gray-600">{{ session.get_duration_display }}</p>
+                        </div>
+                    </div>
+                    <span class="flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-3 w-3 rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                    </span>
+                </div>
+                <p class="text-sm text-gray-700">{{ session.current_activity }}</p>
+                {% if session.job %}
+                <p class="text-xs text-gray-600 mt-2">{% trans "Job" %}: {{ session.job.book_name }}</p>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="col-span-full text-center py-8 text-gray-400">
+                <i class="fas fa-user-clock text-4xl mb-2"></i>
+                <p>{% trans "No active sessions" %}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Team Statistics -->
+    <div class="card p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">
+            <i class="fas fa-chart-bar text-teal-600 mr-2"></i>
+            {% trans "Team Statistics" %} ({% trans "This Month" %})
+        </h2>
+        <div class="overflow-x-auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{% trans "Member" %}</th>
+                        <th>{% trans "Total Hours" %}</th>
+                        <th>{% trans "Reports" %}</th>
+                        <th>{% trans "Status" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in team_stats %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-bold text-sm">
+                                    {{ stat.member.full_name|slice:":1"|upper }}
+                                </div>
+                                <span class="font-semibold">{{ stat.member.full_name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="font-semibold text-teal-600">{{ stat.total_hours }}h</span>
+                        </td>
+                        <td>{{ stat.reports_count }}</td>
+                        <td>
+                            {% if stat.active_session %}
+                            <span class="badge bg-emerald-100 text-emerald-700">
+                                <i class="fas fa-circle text-xs mr-1"></i> {% trans "Active" %}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-gray-100 text-gray-700">{% trans "Idle" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'editorial:team_member_detail' stat.member.id %}" class="text-teal-600 hover:text-teal-700">
+                                <i class="fas fa-eye"></i> {% trans "View" %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Today's Reports -->
+    <div class="card p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">
+            <i class="fas fa-calendar-day text-teal-600 mr-2"></i>
+            {% trans "Today's Reports" %}
+        </h2>
+        <div class="space-y-3">
+            {% for report in today_reports %}
+            <a href="{% url 'editorial:report_detail' report.pk %}" class="block p-3 rounded-lg border border-gray-200 hover:border-teal-300 hover:bg-teal-50/50 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="font-semibold text-gray-900">{{ report.reported_by.full_name }}</p>
+                        <p class="text-sm text-gray-600">{{ report.job.book_name }} - {{ report.get_activity_type_display }}</p>
+                        <p class="text-xs text-gray-500 mt-1">{{ report.get_duration_display }}</p>
+                    </div>
+                    <span class="badge bg-teal-100 text-teal-700">{{ report.progress_percentage }}%</span>
+                </div>
+            </a>
+            {% empty %}
+            <p class="text-center text-gray-400 py-4">{% trans "No reports today" %}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

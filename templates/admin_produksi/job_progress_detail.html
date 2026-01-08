@@ -1,0 +1,547 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Job Progress - {{ job.job_number }}{% endblock %}
+{% block page_title %}Job Progress Tracking{% endblock %}
+
+{% block extra_css %}
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(30, 41, 59, 0.3);
+    border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.5);
+    border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(71, 85, 105, 0.7);
+}
+
+.glass-card {
+    background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stat-card {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.timeline-card {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.3), rgba(15, 23, 42, 0.4));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.timeline-card.completed {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.05));
+    border-color: rgba(16, 185, 129, 0.2);
+}
+
+.timeline-card.ongoing {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(37, 99, 235, 0.05));
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.glass-input {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.glass-input:focus {
+    background: rgba(30, 41, 59, 0.6);
+    border-color: rgba(14, 165, 164, 0.5);
+    box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+    outline: none;
+}
+
+.glass-select {
+    background: rgba(30, 41, 59, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.glass-select:focus {
+    background: rgba(30, 41, 59, 0.6);
+    border-color: rgba(14, 165, 164, 0.5);
+    box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+    outline: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #0ea5a4, #0d9392);
+    border: 1px solid rgba(14, 165, 164, 0.3);
+    box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="space-y-6">
+    
+    <div>
+        <a href="{% url 'admin_produksi:job_progress_list' %}" 
+           class="inline-flex items-center text-slate-400 hover:text-cyan-400 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to Job Progress List
+        </a>
+    </div>
+
+    {% if not workflow %}
+    <div class="glass-card rounded-2xl p-12 text-center">
+        <i class="fas fa-exclamation-triangle text-5xl mb-4" style="color: #fbbf24;"></i>
+        <h3 class="text-2xl font-bold text-slate-100 mb-2">No Workflow Found</h3>
+        <p class="text-slate-400 mb-6 max-w-md mx-auto">
+            Product "<strong class="text-slate-200">{{ job.get_product_name }}</strong>" belum memiliki workflow aktif.
+        </p>
+        <a href="{% url 'admin_produksi:product_workflows' %}" 
+           class="btn-primary inline-flex items-center px-6 py-2.5 text-white rounded-xl font-bold transition">
+            <i class="fas fa-plus-circle mr-2"></i> Create Workflow
+        </a>
+    </div>
+    {% else %}
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="glass-card rounded-2xl p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-cyan-500/5 to-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h2 class="text-4xl font-bold font-mono" style="color: #0ea5a4;">{{ job.job_number }}</h2>
+                            {% if progress_data.is_completed or job.status == 'FINISH' %}
+                            <span class="px-3 py-1 rounded-full text-xs font-bold shadow-sm" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                <i class="fas fa-check-circle mr-1"></i> COMPLETED
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 rounded-full text-xs font-bold shadow-sm" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                                <span class="relative flex h-2 w-2 inline-block mr-2">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background: #60a5fa;"></span>
+                                  <span class="relative inline-flex rounded-full h-2 w-2" style="background: #60a5fa;"></span>
+                                </span>
+                                IN PROGRESS
+                            </span>
+                            {% endif %}
+                        </div>
+                        <p class="text-xl text-slate-300 font-medium mb-4">{{ job.get_product_name }}</p>
+                        
+                        <div class="flex flex-wrap gap-6 text-sm text-slate-400">
+                            <span class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                <i class="fas fa-box" style="color: #60a5fa;"></i> Orders: <strong class="text-slate-200">{{ job.orders|intcomma }}</strong>
+                            </span>
+                            {% if job.deadline %}
+                            <span class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                <i class="fas fa-calendar-alt" style="color: #fb7185;"></i> Deadline: <strong class="text-slate-200">{{ job.deadline|date:"d M Y" }}</strong>
+                            </span>
+                            {% endif %}
+                            <span class="flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                <i class="fas fa-project-diagram" style="color: #a78bfa;"></i> Workflow: <strong class="text-slate-200">{{ workflow.workflow_name }}</strong>
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-shrink-0">
+                        <div class="relative w-40 h-40">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="80" cy="80" r="70" stroke="currentColor" stroke-width="12" fill="none" style="color: rgba(71, 85, 105, 0.2);" />
+                                <circle cx="80" cy="80" r="70" stroke="currentColor" stroke-width="12" fill="none" stroke-linecap="round"
+                                        class="transition-all duration-1000"
+                                        style="{% if progress_data.is_completed or job.status == 'FINISH' %}color: #34d399;{% else %}color: #0ea5a4;{% endif %} stroke-dasharray: 439.8; stroke-dashoffset: 439.8;"
+                                        id="progressCircle" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-4xl font-bold text-slate-100">
+                                    {% if job.status == 'FINISH' %}100{% else %}{{ progress_data.progress_percentage }}{% endif %}%
+                                </span>
+                                <span class="text-xs font-bold uppercase tracking-wider mt-1" style="color: rgba(148, 163, 184, 0.7);">Done</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8">
+                    <div class="flex justify-between text-xs font-bold uppercase tracking-wider mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                        <span>Step Progress: {% if job.status == 'FINISH' %}{{ progress_data.total_steps }}{% else %}{{ progress_data.completed_steps|length }}{% endif %} / {{ progress_data.total_steps }} steps</span>
+                        <span>{% if job.status == 'FINISH' %}100{% else %}{{ progress_data.progress_percentage }}{% endif %}%</span>
+                    </div>
+                    <div class="w-full rounded-full h-3 overflow-hidden" style="background: rgba(71, 85, 105, 0.2);">
+                        <div class="h-full rounded-full transition-all duration-1000 ease-out"
+                             style="width: {% if job.status == 'FINISH' %}100{% else %}{{ progress_data.progress_percentage }}{% endif %}%; {% if job.status == 'FINISH' %}background: linear-gradient(90deg, #10b981, #059669);{% else %}background: linear-gradient(90deg, #0ea5a4, #10b8b7);{% endif %}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="stat-card rounded-xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.7);">Total Steps</p>
+                            <p class="text-2xl font-bold text-slate-100 mt-1">{{ progress_data.total_steps }}</p>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                            <i class="fas fa-list-ol"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card rounded-xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.7);">Completed</p>
+                            <p class="text-2xl font-bold mt-1" style="color: #34d399;">
+                                {% if job.status == 'FINISH' %}{{ progress_data.total_steps }}{% else %}{{ progress_data.completed_steps|length }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card rounded-xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.7);">Remaining</p>
+                            <p class="text-2xl font-bold mt-1" style="color: #fbbf24;">
+                                {% if job.status == 'FINISH' %}0{% else %}{{ remaining_steps }}{% endif %}
+                            </p>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stat-card rounded-xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.7);">Total Time</p>
+                            <p class="text-lg font-bold mt-1" style="color: #a78bfa;">{{ total_duration_display }}</p>
+                        </div>
+                        <div class="p-2 rounded-lg" style="background: rgba(168, 85, 247, 0.15); color: #a78bfa;">
+                            <i class="fas fa-stopwatch"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+                    <h3 class="text-lg font-bold text-slate-100">Production Timeline</h3>
+                </div>
+                
+                <div class="p-6">
+                    <div class="relative ml-4 space-y-8 pb-2" style="border-left: 2px solid rgba(71, 85, 105, 0.3);">
+                        {% for step in workflow.steps.all %}
+                            {% with step_completed=False %}
+                                {% for completed in progress_data.completed_steps %}
+                                    {% if completed.step_number == step.step_number %}
+                                        
+                                        <div class="relative pl-8">
+                                            <div class="absolute -left-[11px] top-0 w-6 h-6 rounded-full border-4 shadow-sm flex items-center justify-center z-10" style="background: #34d399; border-color: var(--bg-secondary);">
+                                                <i class="fas fa-check text-white text-[10px]"></i>
+                                            </div>
+                                            
+                                            <div class="timeline-card completed rounded-xl p-5 relative overflow-hidden">
+                                                <div class="absolute left-0 top-0 bottom-0 w-1" style="background: #34d399;"></div>
+                                                
+                                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3 pl-2">
+                                                    <div>
+                                                        <div class="flex items-center gap-2 mb-1">
+                                                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded tracking-wide" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">Completed</span>
+                                                            <span class="text-xs text-slate-500">• Step {{ step.step_number }}</span>
+                                                        </div>
+                                                        <h4 class="text-lg font-bold text-slate-100">{{ step.step_name }}</h4>
+                                                    </div>
+                                                    <div class="text-right">
+                                                        <p class="text-xs text-slate-500 font-medium">Finished at</p>
+                                                        <p class="text-sm font-bold text-slate-200">{{ completed.completed_at|date:"d M, H:i" }}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm pl-2 mb-4">
+                                                    <div>
+                                                        <p class="text-xs mb-0.5" style="color: rgba(148, 163, 184, 0.7);">Operator</p>
+                                                        <div class="flex items-center gap-1.5">
+                                                            <div class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style="background: rgba(71, 85, 105, 0.3); color: rgba(203, 213, 225, 0.8);">
+                                                                {{ completed.operator_name|slice:":1" }}
+                                                            </div>
+                                                            <p class="font-medium text-slate-200">{{ completed.operator_name }}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <p class="text-xs mb-0.5" style="color: rgba(148, 163, 184, 0.7);">Duration</p>
+                                                        <p class="font-medium text-slate-200">{{ completed.duration_display }}</p>
+                                                    </div>
+                                                    
+                                                    <div class="col-span-2 p-2 rounded" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                                        <p class="text-[10px] font-bold uppercase tracking-wide mb-1" style="color: rgba(148, 163, 184, 0.7);">
+                                                            <i class="fas fa-box-open mr-1" style="color: #34d399;"></i> Output Result
+                                                        </p>
+                                                        {% if completed.output.has_data %}
+                                                            <p class="font-bold text-base" style="color: #34d399;">{{ completed.output.formatted }}</p>
+                                                            {% if completed.output.report_count > 1 %}
+                                                            <p class="text-[10px] text-slate-500">{{ completed.output.report_count }} reports combined</p>
+                                                            {% endif %}
+                                                            
+                                                            {% if completed.output.type == 'pel' and completed.output.pel_details %}
+                                                                <details class="mt-1">
+                                                                    <summary class="text-[10px] cursor-pointer hover:underline" style="color: #60a5fa;">View Pel Details</summary>
+                                                                    <div class="mt-1 text-xs text-slate-400 p-1 rounded" style="background: rgba(30, 41, 59, 0.3);">
+                                                                        Total Pel: {{ completed.output.pel_count }}
+                                                                    </div>
+                                                                </details>
+                                                            {% endif %}
+                                                        {% else %}
+                                                            <p class="text-slate-500 text-xs italic">No output data recorded</p>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {% with step_completed=True %}{% endwith %} {% endif %}
+                                {% endfor %}
+
+                                {% if not step_completed %}
+                                    
+                                    {% if job.status == 'FINISH' %}
+                                    <div class="relative pl-8">
+                                        <div class="absolute -left-[11px] top-0 w-6 h-6 rounded-full border-4 shadow-sm flex items-center justify-center z-10" style="background: #34d399; border-color: var(--bg-secondary);">
+                                            <i class="fas fa-check text-white text-[10px]"></i>
+                                        </div>
+                                        
+                                        <div class="timeline-card completed rounded-xl p-5 relative overflow-hidden">
+                                            <div class="absolute left-0 top-0 bottom-0 w-1" style="background: #34d399;"></div>
+                                            
+                                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3 pl-2">
+                                                <div>
+                                                    <div class="flex items-center gap-2 mb-1">
+                                                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded tracking-wide" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">System Completed</span>
+                                                        <span class="text-xs text-slate-500">• Step {{ step.step_number }}</span>
+                                                    </div>
+                                                    <h4 class="text-lg font-bold text-slate-100">{{ step.step_name }}</h4>
+                                                </div>
+                                            </div>
+
+                                            <div class="pl-2 mb-1">
+                                                <p class="text-xs italic p-2 rounded inline-block" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08); color: rgba(148, 163, 184, 0.8);">
+                                                    <i class="fas fa-info-circle mr-1"></i> Ditandai selesai karena Job Status diubah menjadi FINISH secara manual.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {% elif step.step_number == progress_data.current_step_number %}
+                                        <div class="relative pl-8">
+                                            <div class="absolute -left-[11px] top-0 w-6 h-6 rounded-full border-4 shadow-sm flex items-center justify-center z-10" style="background: var(--bg-secondary); border-color: #60a5fa;">
+                                                <div class="w-2 h-2 rounded-full animate-pulse" style="background: #60a5fa;"></div>
+                                            </div>
+                                            
+                                            <div class="timeline-card ongoing rounded-xl p-5 shadow-sm relative overflow-hidden">
+                                                <div class="absolute right-0 top-0 p-3 opacity-10">
+                                                    <i class="fas fa-spinner fa-spin text-6xl" style="color: #60a5fa;"></i>
+                                                </div>
+                                                
+                                                <div class="relative z-10">
+                                                    <div class="flex items-center gap-2 mb-1">
+                                                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded tracking-wide" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">In Progress</span>
+                                                        <span class="text-xs text-slate-500">• Step {{ step.step_number }}</span>
+                                                    </div>
+                                                    <h4 class="text-xl font-bold text-slate-100 mb-2">{{ step.step_name }}</h4>
+                                                    <div class="flex items-center gap-2 text-sm text-slate-400">
+                                                        <i class="fas fa-{% if step.is_operator_step %}cogs{% else %}briefcase{% endif %}"></i>
+                                                        <span>Station: <strong class="text-slate-300">{{ step.get_station_names }}</strong></span>
+                                                    </div>
+                                                    {% if step.notes %}
+                                                    <p class="text-xs mt-2 p-2 rounded inline-block" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08); color: rgba(148, 163, 184, 0.8);">
+                                                        <i class="fas fa-info-circle mr-1"></i> {{ step.notes }}
+                                                    </p>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="relative pl-8 opacity-60 hover:opacity-100 transition-opacity">
+                                            <div class="absolute -left-[9px] top-0 w-5 h-5 rounded-full flex items-center justify-center z-10" style="background: rgba(71, 85, 105, 0.2); border: 2px solid rgba(71, 85, 105, 0.4);">
+                                                <span class="text-[10px] font-bold" style="color: rgba(148, 163, 184, 0.7);">{{ step.step_number }}</span>
+                                            </div>
+                                            
+                                            <div class="rounded-lg p-4" style="background: rgba(30, 41, 59, 0.2); border: 1px dashed rgba(255, 255, 255, 0.1);">
+                                                <div class="flex justify-between items-center">
+                                                    <h4 class="font-bold text-slate-400">{{ step.step_name }}</h4>
+                                                    <span class="text-xs font-medium uppercase tracking-wide" style="color: rgba(148, 163, 184, 0.6);">Pending</span>
+                                                </div>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    {{ step.get_station_names }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="lg:col-span-1 space-y-6">
+            
+            <div class="glass-card rounded-2xl sticky top-6 overflow-hidden">
+                <div class="px-6 py-4 relative overflow-hidden" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: linear-gradient(135deg, rgba(14, 165, 164, 0.15), rgba(6, 95, 70, 0.1));">
+                    <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                        <div class="p-1.5 rounded-md shadow-sm" style="background: rgba(14, 165, 164, 0.2); color: #0ea5a4;">
+                            <i class="fas fa-edit"></i>
+                        </div>
+                        Update Job
+                    </h3>
+                </div>
+
+                <div class="p-6">
+                    <form method="post" action="{% url 'admin_produksi:update_job_status_hasil' job.job_number %}" class="space-y-5">
+                        {% csrf_token %}
+                        
+                        <div>
+                            <p class="text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Current Status</p>
+                            <div class="p-3 rounded-xl" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                {% if job.status == 'IDLE' %}
+                                <div class="flex items-center gap-2 font-bold" style="color: rgba(203, 213, 225, 0.8);"><i class="fas fa-pause-circle"></i> IDLE</div>
+                                {% elif job.status == 'ONGOING' %}
+                                <div class="flex items-center gap-2 font-bold" style="color: #60a5fa;"><i class="fas fa-spinner fa-spin"></i> ONGOING</div>
+                                {% elif job.status == 'FINISH' %}
+                                <div class="flex items-center gap-2 font-bold" style="color: #34d399;"><i class="fas fa-check-circle"></i> FINISHED</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-200 mb-2">Change Status</label>
+                            <div class="relative">
+                                <select name="status" required class="glass-select w-full pl-4 pr-10 py-2.5 rounded-xl appearance-none cursor-pointer font-medium">
+                                    <option value="IDLE" {% if job.status == 'IDLE' %}selected{% endif %}>IDLE</option>
+                                    <option value="ONGOING" {% if job.status == 'ONGOING' %}selected{% endif %}>ONGOING</option>
+                                    <option value="FINISH" {% if job.status == 'FINISH' %}selected{% endif %}>FINISH</option>
+                                </select>
+                                <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-500 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-200 mb-2">
+                                Final Output (Hasil)
+                                <span class="text-xs font-normal text-slate-500 ml-1">(Total Quantity)</span>
+                            </label>
+                            <input type="number" name="hasil" min="0" 
+                                   value="{{ job.hasil|default:'' }}"
+                                   placeholder="Enter total finished goods..."
+                                   class="glass-input w-full px-4 py-2.5 rounded-xl font-medium">
+                        </div>
+
+                        <button type="submit" 
+                                class="btn-primary w-full px-6 py-3 text-white font-bold rounded-xl transition-all transform flex items-center justify-center gap-2">
+                            <i class="fas fa-save"></i>
+                            Update Job Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if qc_reports %}
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="px-6 py-4 flex items-center gap-3" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-100 text-sm">QC Reference</h3>
+                        <p class="text-[10px] text-slate-500">Data akumulasi dari lantai produksi</p>
+                    </div>
+                </div>
+
+                {% if qc_summary.has_data %}
+                <div class="p-6">
+                    <div class="text-center mb-6">
+                        <p class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(148, 163, 184, 0.7);">Total Accumulated Output</p>
+                        <p class="text-3xl font-bold" style="color: #34d399;">
+                            {% if qc_summary.total_value|floatformat:0 == qc_summary.total_value|stringformat:"s" %}
+                                {{ qc_summary.total_value|floatformat:0 }}
+                            {% else %}
+                                {{ qc_summary.total_value|floatformat:2 }}
+                            {% endif %}
+                            <span class="text-sm ml-1" style="color: #10b981;">{{ qc_summary.unit }}</span>
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1 inline-block px-2 py-1 rounded" style="background: rgba(30, 41, 59, 0.3); border: 1px solid rgba(255, 255, 255, 0.08);">Based on {{ qc_summary.count }} reports</p>
+                    </div>
+                    
+                    <div>
+                        <p class="text-xs font-bold text-slate-200 mb-3 pb-2" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">Recent Logs</p>
+                        <div class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                            {% for breakdown in qc_summary.breakdown %}
+                            <div class="p-2.5 rounded-lg transition" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-xs font-bold text-slate-200">{{ breakdown.operator_name }}</p>
+                                    <span class="text-[10px] text-slate-500">{{ breakdown.end_time|date:"d/m H:i" }}</span>
+                                </div>
+                                <div class="flex justify-between items-end">
+                                    <p class="text-[10px] text-slate-500"><i class="fas fa-clock mr-1"></i>{{ breakdown.durasi }}m</p>
+                                    <p class="text-sm font-bold" style="color: #34d399;">{{ breakdown.formatted }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-8 text-center text-slate-500">
+                    <p class="text-sm">QC Data is available but no valid quantity found.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="rounded-2xl p-6 text-center" style="background: rgba(30, 41, 59, 0.2); border: 1px dashed rgba(255, 255, 255, 0.1);">
+                <p class="text-sm text-slate-500 font-medium">Belum ada data QC masuk.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const circle = document.getElementById('progressCircle');
+        if (circle) {
+            const percentage = {% if job.status == 'FINISH' %}100{% else %}{{ progress_data.progress_percentage|default:0 }}{% endif %};
+            const circumference = 439.8;
+            const offset = circumference - (circumference * percentage / 100);
+            
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 300);
+        }
+    });
+</script>
+{% endblock %}

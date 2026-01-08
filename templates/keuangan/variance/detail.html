@@ -1,0 +1,626 @@
+{% extends 'keuangan/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{# INSTRUKSI: Replace templates/keuangan/variance/detail.html dengan file ini #}
+
+{% block title %}Variance Analysis - {{ result.job_number }}{% endblock %}
+{% block page_title %}Variance Analysis{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+    .chart-container { position: relative; height: 350px; width: 100%; }
+    .variance-card { transition: all 0.3s ease; }
+    .variance-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.1); }
+    .tooltip-icon { position: relative; display: inline-block; cursor: help; }
+    .tooltip-content {
+        visibility: hidden;
+        opacity: 0;
+        position: absolute;
+        z-index: 50;
+        bottom: 125%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.95);
+        color: white;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        width: 250px;
+        transition: all 0.3s;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .tooltip-icon:hover .tooltip-content {
+        visibility: visible;
+        opacity: 1;
+    }
+    .formula-box {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-left: 4px solid #0ea5e9;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Back Button -->
+    <div class="no-print">
+        <a href="{% url 'keuangan:variance_analysis_list' %}" 
+           class="inline-flex items-center text-sm text-slate-600 hover:text-emerald-600 font-medium transition-colors">
+            <i class="fas fa-arrow-left mr-2"></i>Back to List
+        </a>
+    </div>
+
+    <!-- Header Card dengan Status -->
+    <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-2xl p-8 text-white">
+        <div class="flex items-start justify-between">
+            <div class="flex-1">
+                <div class="flex items-center gap-3 mb-3">
+                    <h1 class="text-3xl font-bold">{{ result.job_number }}</h1>
+                    
+                    {% if variance.status == 'favorable' %}
+                    <span class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 flex items-center gap-2 shadow-lg">
+                        <i class="fas fa-arrow-down"></i>Favorable
+                        <span class="tooltip-icon">
+                            <i class="fas fa-info-circle text-xs opacity-75"></i>
+                            <div class="tooltip-content">
+                                <strong>Favorable Variance</strong><br>
+                                Actual cost lebih rendah dari budget.<br>
+                                Ini menunjukkan efisiensi yang baik!
+                            </div>
+                        </span>
+                    </span>
+                    {% elif variance.status == 'unfavorable' %}
+                    <span class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-500 flex items-center gap-2 shadow-lg">
+                        <i class="fas fa-arrow-up"></i>Unfavorable
+                        <span class="tooltip-icon">
+                            <i class="fas fa-info-circle text-xs opacity-75"></i>
+                            <div class="tooltip-content">
+                                <strong>Unfavorable Variance</strong><br>
+                                Actual cost melebihi budget.<br>
+                                Perlu investigasi lebih lanjut.
+                            </div>
+                        </span>
+                    </span>
+                    {% else %}
+                    <span class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-500 flex items-center gap-2 shadow-lg">
+                        <i class="fas fa-bullseye"></i>On Target
+                        <span class="tooltip-icon">
+                            <i class="fas fa-info-circle text-xs opacity-75"></i>
+                            <div class="tooltip-content">
+                                <strong>On Target</strong><br>
+                                Variance dalam batas wajar (&lt; 5%).<br>
+                                Performance sesuai ekspektasi.
+                            </div>
+                        </span>
+                    </span>
+                    {% endif %}
+                    
+                    {% if variance.has_critical %}
+                    <span class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 flex items-center gap-2 shadow-lg animate-pulse">
+                        <i class="fas fa-exclamation-triangle"></i>Critical Variance
+                        <span class="tooltip-icon">
+                            <i class="fas fa-info-circle text-xs opacity-75"></i>
+                            <div class="tooltip-content">
+                                <strong>⚠️ Critical Alert</strong><br>
+                                Ada kategori dengan variance > 20%.<br>
+                                Memerlukan immediate action!
+                            </div>
+                        </span>
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <p class="text-xl font-semibold text-slate-200 mb-3">{{ result.budget.product_name }}</p>
+                
+                <div class="flex flex-wrap items-center gap-5 text-sm text-slate-300">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-calendar text-emerald-400"></i>
+                        <span>{{ result.created_at|date:"d F Y" }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-user text-blue-400"></i>
+                        <span>{{ result.calculation.created_by.get_full_name }}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-calculator text-purple-400"></i>
+                        <span>{{ result.calculation.calculation_number }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-right bg-white/10 backdrop-blur rounded-xl p-6">
+                <p class="text-xs text-slate-300 mb-1 flex items-center justify-end gap-2">
+                    <span>Total Variance</span>
+                    <span class="tooltip-icon">
+                        <i class="fas fa-question-circle text-xs"></i>
+                        <div class="tooltip-content">
+                            <strong>Formula:</strong><br>
+                            Variance = Actual - Budget<br><br>
+                            Negative = Favorable (hemat)<br>
+                            Positive = Unfavorable (over)
+                        </div>
+                    </span>
+                </p>
+                <p class="text-4xl font-bold mb-2 {% if variance.variance.total > 0 %}text-rose-400{% elif variance.variance.total < 0 %}text-emerald-400{% else %}text-blue-400{% endif %}">
+                    {% if variance.variance.total > 0 %}+{% endif %}Rp {{ variance.variance.total|floatformat:0|intcomma }}
+                </p>
+                <p class="text-sm font-bold {% if variance.variance_pct.total > 0 %}text-rose-300{% elif variance.variance_pct.total < 0 %}text-emerald-300{% else %}text-blue-300{% endif %}">
+                    {% if variance.variance_pct.total > 0 %}+{% endif %}{{ variance.variance_pct.total|floatformat:2 }}% from budget
+                </p>
+            </div>
+        </div>
+        
+        {% if variance.critical_categories %}
+        <div class="mt-6 bg-amber-500/20 border-2 border-amber-400 rounded-xl p-5 backdrop-blur">
+            <div class="flex items-start gap-3">
+                <i class="fas fa-exclamation-triangle text-amber-300 text-2xl mt-1"></i>
+                <div>
+                    <p class="text-lg font-bold text-amber-100 mb-2">⚠️ Critical Variances Detected!</p>
+                    <p class="text-amber-200">
+                        Kategori berikut memiliki variance > 20% dan memerlukan investigasi segera:
+                        <span class="font-bold text-white">{{ variance.critical_categories|join:", " }}</span>
+                    </p>
+                    <p class="text-xs text-amber-300 mt-2">
+                        <i class="fas fa-lightbulb mr-1"></i>
+                        Hint: Review resource allocation, vendor prices, atau workflow efficiency
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Variance Formula Info Box -->
+    <div class="formula-box">
+        <div class="flex items-start gap-3">
+            <i class="fas fa-calculator text-blue-600 text-xl mt-0.5"></i>
+            <div class="flex-1">
+                <p class="font-bold text-slate-800 mb-2">📐 Variance Calculation Formula:</p>
+                <div class="space-y-1 text-slate-700">
+                    <p><strong>Variance Amount:</strong> Actual Cost - Budget Cost</p>
+                    <p><strong>Variance %:</strong> (Variance Amount / Budget Cost) × 100%</p>
+                    <p class="text-xs text-slate-600 mt-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Negative variance = Favorable (actual lebih murah dari budget)<br>
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Positive variance = Unfavorable (actual lebih mahal dari budget)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Cards -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Budget Card -->
+        <div class="variance-card bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold uppercase tracking-wide flex items-center gap-2">
+                    <i class="fas fa-file-invoice"></i>
+                    Budget
+                    <span class="tooltip-icon">
+                        <i class="fas fa-info-circle text-sm opacity-75"></i>
+                        <div class="tooltip-content">
+                            <strong>Budget Cost</strong><br>
+                            Biaya yang direncanakan berdasarkan<br>
+                            estimasi awal dari supervisor.<br>
+                            Digunakan sebagai baseline comparison.
+                        </div>
+                    </span>
+                </h3>
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <i class="fas fa-clipboard-list text-xl"></i>
+                </div>
+            </div>
+            <p class="text-4xl font-bold mb-1">Rp {{ variance.budget.total|floatformat:0|intcomma }}</p>
+            <p class="text-blue-100 text-sm mb-4">
+                <span class="font-semibold">Rp {{ variance.budget.hpp|floatformat:0|intcomma }}</span> per unit
+            </p>
+            <div class="space-y-2 pt-4 border-t border-white/20">
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-100">Labor:</span>
+                    <span class="font-bold">Rp {{ variance.budget.labor|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-100">Material:</span>
+                    <span class="font-bold">Rp {{ variance.budget.material|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-100">Overhead:</span>
+                    <span class="font-bold">Rp {{ variance.budget.overhead|floatformat:0|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actual Card -->
+        <div class="variance-card bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-6 text-white shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold uppercase tracking-wide flex items-center gap-2">
+                    <i class="fas fa-calculator"></i>
+                    Actual
+                    <span class="tooltip-icon">
+                        <i class="fas fa-info-circle text-sm opacity-75"></i>
+                        <div class="tooltip-content">
+                            <strong>Actual Cost</strong><br>
+                            Biaya riil yang terjadi di produksi<br>
+                            berdasarkan COGM calculation.<br>
+                            Data real dari sistem.
+                        </div>
+                    </span>
+                </h3>
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <i class="fas fa-check-circle text-xl"></i>
+                </div>
+            </div>
+            <p class="text-4xl font-bold mb-1">Rp {{ variance.actual.total|floatformat:0|intcomma }}</p>
+            <p class="text-emerald-100 text-sm mb-4">
+                <span class="font-semibold">Rp {{ variance.actual.hpp|floatformat:0|intcomma }}</span> per unit
+            </p>
+            <div class="space-y-2 pt-4 border-t border-white/20">
+                <div class="flex justify-between text-sm">
+                    <span class="text-emerald-100">Labor:</span>
+                    <span class="font-bold">Rp {{ variance.actual.labor|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-emerald-100">Material:</span>
+                    <span class="font-bold">Rp {{ variance.actual.material|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-emerald-100">Overhead:</span>
+                    <span class="font-bold">Rp {{ variance.actual.overhead|floatformat:0|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Variance Card -->
+        <div class="variance-card bg-gradient-to-br {% if variance.variance.total > 0 %}from-rose-500 to-rose-600{% elif variance.variance.total < 0 %}from-teal-500 to-teal-600{% else %}from-slate-500 to-slate-600{% endif %} rounded-2xl p-6 text-white shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold uppercase tracking-wide flex items-center gap-2">
+                    <i class="fas fa-chart-line"></i>
+                    Variance
+                    <span class="tooltip-icon">
+                        <i class="fas fa-info-circle text-sm opacity-75"></i>
+                        <div class="tooltip-content">
+                            <strong>Variance</strong><br>
+                            Selisih antara Actual dan Budget.<br>
+                            Negative = Menguntungkan<br>
+                            Positive = Merugikan
+                        </div>
+                    </span>
+                </h3>
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <i class="fas fa-balance-scale text-xl"></i>
+                </div>
+            </div>
+            <p class="text-4xl font-bold mb-1">
+                {% if variance.variance.total > 0 %}+{% endif %}Rp {{ variance.variance.total|floatformat:0|intcomma }}
+            </p>
+            <p class="text-sm mb-4 opacity-90">
+                {% if variance.variance_pct.total > 0 %}+{% endif %}{{ variance.variance_pct.total|floatformat:2 }}% from budget
+            </p>
+            <div class="space-y-2 pt-4 border-t border-white/20">
+                <div class="flex justify-between text-sm">
+                    <span class="opacity-90">Labor:</span>
+                    <span class="font-bold">{% if variance.variance.labor > 0 %}+{% endif %}Rp {{ variance.variance.labor|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="opacity-90">Material:</span>
+                    <span class="font-bold">{% if variance.variance.material > 0 %}+{% endif %}Rp {{ variance.variance.material|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="opacity-90">Overhead:</span>
+                    <span class="font-bold">{% if variance.variance.overhead > 0 %}+{% endif %}Rp {{ variance.variance.overhead|floatformat:0|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Budget vs Actual Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-lg">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-chart-bar text-emerald-600"></i>
+                Budget vs Actual Comparison
+                <span class="tooltip-icon">
+                    <i class="fas fa-question-circle text-sm text-slate-400"></i>
+                    <div class="tooltip-content">
+                        Chart ini menunjukkan perbandingan<br>
+                        langsung antara budget dan actual<br>
+                        untuk setiap cost category.
+                    </div>
+                </span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Variance Percentage Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-lg">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-percentage text-amber-600"></i>
+                Variance Percentage by Category
+                <span class="tooltip-icon">
+                    <i class="fas fa-question-circle text-sm text-slate-400"></i>
+                    <div class="tooltip-content">
+                        Variance dalam persen (%):<br>
+                        • &lt;10%: Normal (hijau)<br>
+                        • 10-20%: Warning (kuning)<br>
+                        • &gt;20%: Critical (merah)
+                    </div>
+                </span>
+            </h3>
+            <div class="chart-container">
+                <canvas id="varianceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Category Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-50 to-slate-100 px-6 py-4 border-b border-slate-200">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i class="fas fa-table text-blue-600"></i>
+                Detailed Variance Analysis by Category
+            </h3>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-slate-50 border-b-2 border-slate-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Category</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Budget (Rp)</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Actual (Rp)</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Variance (Rp)</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Variance %</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for cat in categories %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-{{ cat.color }}-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                                    <i class="fas {{ cat.icon }} text-{{ cat.color }}-600 text-lg"></i>
+                                </div>
+                                <span class="font-bold text-slate-800 text-base">{{ cat.name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <span class="text-base font-bold text-slate-700">Rp {{ cat.budget|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <span class="text-base font-bold text-slate-700">Rp {{ cat.actual|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <span class="text-base font-bold {% if cat.variance > 0 %}text-rose-600{% elif cat.variance < 0 %}text-emerald-600{% else %}text-slate-600{% endif %}">
+                                {% if cat.variance > 0 %}+{% endif %}Rp {{ cat.variance|floatformat:0|intcomma }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-5 text-right">
+                            <span class="text-lg font-bold {% if cat.variance_pct > 0 %}text-rose-600{% elif cat.variance_pct < 0 %}text-emerald-600{% else %}text-slate-600{% endif %}">
+                                {% if cat.variance_pct > 0 %}+{% endif %}{{ cat.variance_pct|floatformat:2 }}%
+                            </span>
+                        </td>
+                        <td class="px-6 py-5 text-center">
+                            {% if cat.status == 'critical' %}
+                            <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-rose-100 text-rose-700 border-2 border-rose-300">
+                                <i class="fas fa-exclamation-circle mr-2"></i>Critical
+                            </span>
+                            {% elif cat.status == 'warning' %}
+                            <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-amber-100 text-amber-700 border-2 border-amber-300">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>Warning
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-emerald-100 text-emerald-700 border-2 border-emerald-300">
+                                <i class="fas fa-check-circle mr-2"></i>Normal
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex justify-between items-center gap-4 no-print">
+        <a href="{% url 'keuangan:cogm_calculation_detail' result.calculation.calculation_number %}" 
+           class="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-bold shadow-lg">
+            <i class="fas fa-calculator mr-2"></i>View COGM Details
+        </a>
+        
+        <button onclick="window.print()" 
+                class="inline-flex items-center px-6 py-3 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors text-sm font-bold">
+            <i class="fas fa-print mr-2"></i>Print Report
+        </button>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Chart data
+    const chartData = {{ chart_data|safe }};
+    
+    // Common options
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.8,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    font: { size: 12, weight: 600 },
+                    usePointStyle: true,
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                padding: 15,
+                titleFont: { size: 14, weight: 'bold' },
+                bodyFont: { size: 13 },
+                callbacks: {
+                    label: function(context) {
+                        let label = context.dataset.label || '';
+                        if (label) label += ': ';
+                        if (context.parsed.y !== null) {
+                            if (context.dataset.label.includes('%')) {
+                                label += context.parsed.y.toFixed(2) + '%';
+                            } else {
+                                label += 'Rp ' + new Intl.NumberFormat('id-ID').format(context.parsed.y);
+                            }
+                        }
+                        return label;
+                    }
+                }
+            }
+        }
+    };
+
+    // Budget vs Actual
+    const comparisonCtx = document.getElementById('comparisonChart');
+    if (comparisonCtx) {
+        new Chart(comparisonCtx, {
+            type: 'bar',
+            data: {
+                labels: chartData.labels,
+                datasets: [
+                    {
+                        label: 'Budget',
+                        data: chartData.budget,
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                    },
+                    {
+                        label: 'Actual',
+                        data: chartData.actual,
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                    }
+                ]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + new Intl.NumberFormat('id-ID', {
+                                    notation: 'compact',
+                                    compactDisplay: 'short'
+                                }).format(value);
+                            },
+                            font: { size: 11 }
+                        },
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12, weight: 600 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Variance Percentage
+    const varianceCtx = document.getElementById('varianceChart');
+    if (varianceCtx) {
+        new Chart(varianceCtx, {
+            type: 'bar',
+            data: {
+                labels: chartData.labels,
+                datasets: [{
+                    label: 'Variance %',
+                    data: chartData.variance_pct,
+                    backgroundColor: chartData.variance_pct.map(v => 
+                        v > 20 ? 'rgba(239, 68, 68, 0.85)' :
+                        v > 10 ? 'rgba(245, 158, 11, 0.85)' :
+                        v > 0 ? 'rgba(251, 146, 60, 0.85)' :
+                        v < -20 ? 'rgba(16, 185, 129, 0.85)' :
+                        v < -10 ? 'rgba(34, 197, 94, 0.85)' :
+                        v < 0 ? 'rgba(74, 222, 128, 0.85)' :
+                        'rgba(148, 163, 184, 0.85)'
+                    ),
+                    borderColor: chartData.variance_pct.map(v => 
+                        v > 20 ? 'rgba(239, 68, 68, 1)' :
+                        v > 10 ? 'rgba(245, 158, 11, 1)' :
+                        v > 0 ? 'rgba(251, 146, 60, 1)' :
+                        v < -20 ? 'rgba(16, 185, 129, 1)' :
+                        v < -10 ? 'rgba(34, 197, 94, 1)' :
+                        v < 0 ? 'rgba(74, 222, 128, 1)' :
+                        'rgba(148, 163, 184, 1)'
+                    ),
+                    borderWidth: 2,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    y: {
+                        ticks: {
+                            callback: function(value) { return value.toFixed(1) + '%'; },
+                            font: { size: 11 }
+                        },
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12, weight: 600 } }
+                    }
+                },
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: {
+                        ...commonOptions.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                return 'Variance: ' + context.parsed.y.toFixed(2) + '%';
+                            },
+                            afterLabel: function(context) {
+                                const val = context.parsed.y;
+                                if (Math.abs(val) >= 20) return '⚠️ Critical';
+                                if (Math.abs(val) >= 10) return '⚡ Warning';
+                                if (val < 0) return '✅ Favorable';
+                                if (val > 0) return '❌ Unfavorable';
+                                return '🎯 On Target';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+@media print {
+    .no-print { display: none !important; }
+    body { background: white !important; }
+    .bg-gradient-to-br { background: white !important; }
+}
+</style>
+{% endblock %}

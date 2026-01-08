@@ -1,0 +1,404 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Create GRN - Warehouse{% endblock %}
+{% block page_title %}Create Goods Receipt Note{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'warehouse:grn_list' %}" class="inline-flex items-center text-slate-500 hover:text-purple-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Kembali ke GRN List
+        </a>
+    </div>
+
+    <form method="POST" id="grnForm" class="space-y-8">
+        {% csrf_token %}
+        
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 mb-1">Informasi Dokumen</h2>
+                    <p class="text-sm text-slate-500">Detail surat jalan dan referensi supplier</p>
+                </div>
+                <div class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-purple-600 shadow-sm">
+                    <i class="fas fa-file-invoice"></i>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">No. GRN <span class="text-rose-500">*</span></label>
+                        <input type="text" name="grn_number" id="grn_number" required
+                               value="{{ suggested_grn_number }}"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 bg-slate-50 font-mono font-bold focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition uppercase placeholder-slate-400"
+                               placeholder="GRN-2024-XXXX">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Supplier <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <select name="supplier" id="supplier" required
+                                    class="w-full pl-4 pr-10 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition appearance-none cursor-pointer bg-white">
+                                <option value="">-- Pilih Supplier --</option>
+                                {% for supplier in suppliers %}
+                                <option value="{{ supplier.code }}">{{ supplier.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tanggal Terima <span class="text-rose-500">*</span></label>
+                        <input type="date" name="receipt_date" id="receipt_date" required
+                               value="{{ today|date:'Y-m-d' }}"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">No. Surat Jalan (DO) <span class="text-rose-500">*</span></label>
+                        <input type="text" name="supplier_delivery_note" id="supplier_delivery_note" required
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white"
+                               placeholder="Nomor dokumen pengiriman dari supplier">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">No. Invoice Supplier</label>
+                        <input type="text" name="supplier_invoice_number" id="supplier_invoice_number"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white"
+                               placeholder="Nomor tagihan (jika ada)">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Catatan</label>
+                    <textarea name="notes" id="notes" rows="2"
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition bg-white resize-none"
+                              placeholder="Keterangan tambahan (kondisi barang, pengantar, dll)..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Item Diterima</h3>
+                    <p class="text-sm text-slate-500">Daftar barang fisik yang masuk ke gudang</p>
+                </div>
+                <button type="button" onclick="addItemRow()" 
+                        class="px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 hover:shadow-md transition flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Tambah Item
+                </button>
+            </div>
+
+            <div class="p-0">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="itemsTable">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200">
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-10 text-center">#</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase min-w-[200px]">Item Detail</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-32">Batch/Lot</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-32">Qty Terima</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-40">Harga Satuan</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-40">Total</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-40">Lokasi</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-12 text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody" class="divide-y divide-slate-100">
+                            </tbody>
+                        <tfoot class="bg-slate-50 border-t border-slate-200">
+                            <tr>
+                                <td colspan="5" class="py-4 px-6 text-right font-bold text-slate-600 uppercase text-xs tracking-wider">Grand Total Estimasi:</td>
+                                <td class="py-4 px-4 font-bold text-emerald-600 text-lg" id="grandTotal">Rp 0</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div id="noItemsMessage" class="text-center py-16">
+                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-slate-100">
+                        <i class="fas fa-box-open text-3xl text-slate-300"></i>
+                    </div>
+                    <h3 class="text-slate-800 font-semibold">Belum ada item</h3>
+                    <p class="text-sm text-slate-500 mt-1">Klik tombol "Tambah Item" di pojok kanan atas untuk memulai.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-4 pt-4 border-t border-slate-200">
+            <a href="{% url 'warehouse:grn_list' %}" 
+               class="px-6 py-3 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 hover:text-slate-900 transition shadow-sm">
+                Batal
+            </a>
+            <button type="submit" 
+                    class="px-8 py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 hover:shadow-lg hover:-translate-y-0.5 transition shadow-purple-200 flex items-center gap-2">
+                <i class="fas fa-save"></i>
+                Simpan Draft
+            </button>
+        </div>
+
+        <input type="hidden" name="items_data" id="items_data">
+    </form>
+</div>
+
+<div id="itemModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-slate-800">Pilih Item</h3>
+            <button type="button" onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 transition">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="p-4 border-b border-slate-100">
+            <div class="relative">
+                <input type="text" id="itemSearch" placeholder="Cari nama item atau SKU..." 
+                       class="w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition outline-none"
+                       onkeyup="filterItems()">
+                <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-400"></i>
+            </div>
+        </div>
+
+        <div class="overflow-y-auto flex-1 p-2 space-y-1" id="itemsList">
+            {% for item in items %}
+            <div class="item-row p-3 hover:bg-purple-50 rounded-xl cursor-pointer transition border border-transparent hover:border-purple-100 group" 
+                 onclick='selectItem({
+                     "sku": "{{ item.sku }}",
+                     "name": "{{ item.name|escapejs }}",
+                     "category": "{{ item.category.name|escapejs }}",
+                     "uom_purchase": "{{ item.uom_purchase }}",
+                     "is_batch_tracked": {{ item.is_batch_tracked|yesno:"true,false" }},
+                     "default_location": "{{ item.default_location.code|default:"" }}"
+                 })'>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">{{ item.sku }}</span>
+                            <h4 class="font-bold text-slate-800 group-hover:text-purple-700">{{ item.name }}</h4>
+                        </div>
+                        <div class="flex items-center gap-3 mt-1.5 text-xs text-slate-500">
+                            <span class="flex items-center gap-1"><i class="fas fa-layer-group text-slate-400"></i> {{ item.category.name }}</span>
+                            <span class="flex items-center gap-1"><i class="fas fa-ruler-combined text-slate-400"></i> UoM: {{ item.uom_purchase }}</span>
+                            {% if item.is_batch_tracked %}
+                            <span class="text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 font-semibold">
+                                <i class="fas fa-barcode mr-0.5"></i> Batch Tracked
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-400 group-hover:bg-purple-600 group-hover:text-white transition">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+let currentRowIndex = 0;
+
+// --- Modal Logic ---
+function openItemModal() {
+    document.getElementById('itemModal').classList.remove('hidden');
+    document.getElementById('itemModal').classList.add('flex');
+    // Focus search automatically
+    setTimeout(() => document.getElementById('itemSearch').focus(), 100);
+}
+
+function closeItemModal() {
+    document.getElementById('itemModal').classList.add('hidden');
+    document.getElementById('itemModal').classList.remove('flex');
+    document.getElementById('itemSearch').value = '';
+    filterItems(); // Reset filter
+}
+
+function filterItems() {
+    const search = document.getElementById('itemSearch').value.toLowerCase();
+    const items = document.querySelectorAll('.item-row');
+    
+    items.forEach(item => {
+        const text = item.innerText.toLowerCase(); // Search all text inside the row
+        if (text.includes(search)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+function selectItem(item) {
+    closeItemModal();
+    addItemRowWithData(item);
+}
+
+function addItemRow() {
+    openItemModal();
+}
+
+// --- Table Logic (Light Theme Update) ---
+function addItemRowWithData(itemData) {
+    const tbody = document.getElementById('itemsTableBody');
+    const rowIndex = currentRowIndex++;
+    
+    const row = document.createElement('tr');
+    row.className = 'group hover:bg-slate-50 transition-colors duration-150';
+    row.id = `row_${rowIndex}`;
+    
+    // HTML Structure updated for Light Theme (bg-white inputs, slate text)
+    row.innerHTML = `
+        <td class="py-3 px-4 text-center text-slate-400 text-sm font-mono">${rowIndex + 1}</td>
+        <td class="py-3 px-4">
+            <div>
+                <p class="text-sm font-bold text-slate-800">${itemData.name}</p>
+                <p class="text-xs text-slate-500 font-mono mt-0.5">${itemData.sku}</p>
+                <input type="hidden" class="item-sku" value="${itemData.sku}">
+            </div>
+        </td>
+        <td class="py-3 px-4">
+            ${itemData.is_batch_tracked ? 
+                `<input type="text" class="batch-number w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-100 outline-none" placeholder="Batch #">` :
+                `<span class="text-xs text-slate-400 italic bg-slate-100 px-2 py-1 rounded">N/A</span>`
+            }
+        </td>
+        <td class="py-3 px-4">
+            <div class="relative">
+                <input type="number" step="0.01" min="0.01" required 
+                       class="item-quantity w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 text-sm font-semibold focus:border-purple-500 focus:ring-2 focus:ring-purple-100 outline-none text-right pr-10" 
+                       placeholder="0"
+                       onchange="calculateRowTotal(${rowIndex})" onkeyup="calculateRowTotal(${rowIndex})">
+                <span class="absolute right-3 top-2 text-xs text-slate-400 font-medium">${itemData.uom_purchase}</span>
+            </div>
+        </td>
+        <td class="py-3 px-4">
+            <div class="relative">
+                <span class="absolute left-3 top-2 text-xs text-slate-400">Rp</span>
+                <input type="number" step="0.01" min="0" required 
+                       class="item-cost w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-100 outline-none text-right" 
+                       placeholder="0"
+                       onchange="calculateRowTotal(${rowIndex})" onkeyup="calculateRowTotal(${rowIndex})">
+            </div>
+        </td>
+        <td class="py-3 px-4 text-right">
+            <span class="row-total text-sm font-bold text-emerald-600">Rp 0</span>
+        </td>
+        <td class="py-3 px-4">
+            <div class="relative">
+                <select class="item-location w-full pl-2 pr-6 py-2 bg-white border border-slate-300 rounded-lg text-slate-700 text-xs focus:border-purple-500 outline-none appearance-none cursor-pointer" required>
+                    <option value="">Pilih...</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc.code }}" ${itemData.default_location === '{{ loc.code }}' ? 'selected' : ''}>{{ loc.code }}</option>
+                    {% endfor %}
+                </select>
+                 <i class="fas fa-chevron-down absolute right-2 top-2.5 text-slate-400 text-[10px] pointer-events-none"></i>
+            </div>
+        </td>
+        <td class="py-3 px-4 text-center">
+            <button type="button" onclick="removeItemRow(${rowIndex})" 
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
+                <i class="fas fa-trash-alt text-sm"></i>
+            </button>
+        </td>
+    `;
+    
+    tbody.appendChild(row);
+    
+    // Hide empty message
+    document.getElementById('noItemsMessage').style.display = 'none';
+    
+    // Focus quantity input automatically
+    setTimeout(() => row.querySelector('.item-quantity').focus(), 50);
+    
+    calculateGrandTotal();
+}
+
+function removeItemRow(rowIndex) {
+    const row = document.getElementById(`row_${rowIndex}`);
+    if (row) row.remove();
+    
+    const tbody = document.getElementById('itemsTableBody');
+    if (tbody.children.length === 0) {
+        document.getElementById('noItemsMessage').style.display = 'block';
+    }
+    calculateGrandTotal();
+}
+
+function calculateRowTotal(rowIndex) {
+    const row = document.getElementById(`row_${rowIndex}`);
+    if(!row) return;
+    
+    const quantity = parseFloat(row.querySelector('.item-quantity').value) || 0;
+    const cost = parseFloat(row.querySelector('.item-cost').value) || 0;
+    const total = quantity * cost;
+    
+    row.querySelector('.row-total').textContent = `Rp ${total.toLocaleString('id-ID', {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
+    calculateGrandTotal();
+}
+
+function calculateGrandTotal() {
+    let grandTotal = 0;
+    document.querySelectorAll('#itemsTableBody tr').forEach(row => {
+        const quantity = parseFloat(row.querySelector('.item-quantity').value) || 0;
+        const cost = parseFloat(row.querySelector('.item-cost').value) || 0;
+        grandTotal += quantity * cost;
+    });
+    
+    document.getElementById('grandTotal').textContent = `Rp ${grandTotal.toLocaleString('id-ID', {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
+}
+
+// --- Form Submission ---
+document.getElementById('grnForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const items = [];
+    let isValid = true;
+    
+    document.querySelectorAll('#itemsTableBody tr').forEach(row => {
+        const sku = row.querySelector('.item-sku').value;
+        const batchInput = row.querySelector('.batch-number');
+        const quantity = row.querySelector('.item-quantity').value;
+        const cost = row.querySelector('.item-cost').value;
+        const location = row.querySelector('.item-location').value;
+        
+        if (!quantity || !location) {
+            isValid = false;
+            // Simple highlight error
+            if(!quantity) row.querySelector('.item-quantity').classList.add('border-rose-500');
+            if(!location) row.querySelector('.item-location').classList.add('border-rose-500');
+        } else {
+             items.push({
+                sku: sku,
+                batch_number: batchInput ? batchInput.value : '',
+                quantity: quantity,
+                unit_cost: cost, // Can be 0 or empty (if free sample)
+                location: location,
+                notes: ''
+            });
+        }
+    });
+    
+    if (items.length === 0) {
+        alert('Harap tambahkan minimal 1 item sebelum menyimpan.');
+        return;
+    }
+    
+    if (!isValid) {
+        alert('Mohon lengkapi data Quantity dan Lokasi untuk semua item.');
+        return;
+    }
+    
+    document.getElementById('items_data').value = JSON.stringify(items);
+    this.submit();
+});
+
+// Auto uppercase GRN Number
+document.getElementById('grn_number').addEventListener('input', function(e) {
+    this.value = this.value.toUpperCase();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1571 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-layout="vertical" data-topbar="light" data-sidebar="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Maintenance System{% endblock %} - ManuTrack</title>
+    
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- ✅ ADD ALPINE.JS (REQUIRED FOR CHAT) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Velzon Light Theme CSS -->
+    <style>
+        :root {
+            /* Velzon Light Colors */
+            --vz-body-bg: #f3f6f9;
+            --vz-body-bg-rgb: 243, 246, 249;
+            
+            --vz-sidebar-bg: #ffffff;
+            --vz-sidebar-menu-item-color: #878a99;
+            --vz-sidebar-menu-item-hover-color: #405189;
+            --vz-sidebar-menu-item-active-color: #405189;
+            --vz-sidebar-menu-item-active-bg: rgba(64, 81, 137, 0.15);
+            
+            --vz-topbar-bg: #ffffff;
+            --vz-topbar-search-bg: #f3f6f9;
+            --vz-topbar-item-color: #878a99;
+            
+            --vz-card-bg: #ffffff;
+            --vz-card-border-color: #e9ebec;
+            
+            --vz-border-color: #e9ebec;
+            
+            --vz-text-primary: #212529;
+            --vz-text-secondary: #878a99;
+            --vz-text-muted: #abb0bc;
+            
+            /* Primary Colors - Velzon Blue/Purple */
+            --vz-primary: #405189;
+            --vz-primary-rgb: 64, 81, 137;
+            --vz-success: #0ab39c;
+            --vz-info: #299cdb;
+            --vz-warning: #f7b84b;
+            --vz-danger: #f06548;
+            --vz-secondary: #74788d;
+            --vz-light: #f3f6f9;
+            --vz-dark: #212529;
+            
+            /* Sidebar */
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+            
+            /* Topbar */
+            --topbar-height: 70px;
+            
+            /* Shadows */
+            --vz-box-shadow: 0 1px 2px rgba(56, 65, 74, 0.15);
+            --vz-box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            --vz-box-shadow-lg: 0 0 35px 0 rgba(154, 161, 171, 0.15);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--vz-body-bg);
+            color: var(--vz-text-primary);
+            font-size: 0.9375rem;
+            overflow-x: hidden;
+        }
+        
+        /* ============================================
+           TOP NAVBAR
+        ============================================ */
+        .navbar-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--topbar-height);
+            background-color: var(--vz-topbar-bg);
+            border-bottom: 1px solid var(--vz-border-color);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem 0 0;
+            box-shadow: var(--vz-box-shadow);
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-brand-box {
+            width: var(--sidebar-width);
+            height: var(--topbar-height);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            border-right: 1px solid var(--vz-border-color);
+            transition: width 0.3s ease;
+        }
+        
+        .logo-lg {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--vz-primary), #0ab39c);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--vz-primary), #0ab39c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .logo-sm {
+            display: none;
+        }
+        
+        /* Hamburger Button */
+        .hamburger-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--vz-topbar-item-color);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            margin-left: 1rem;
+        }
+        
+        .hamburger-icon:hover {
+            background: var(--vz-light);
+            color: var(--vz-primary);
+        }
+        
+        /* Topbar Search */
+        .app-search {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 2rem;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 0.55rem 1rem 0.55rem 2.75rem;
+            background: var(--vz-topbar-search-bg);
+            border: 1px solid var(--vz-border-color);
+            border-radius: 6px;
+            color: var(--vz-text-primary);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--vz-primary);
+            background: white;
+            box-shadow: 0 0 0 0.15rem rgba(64, 81, 137, 0.1);
+        }
+        
+        .search-box input::placeholder {
+            color: var(--vz-text-muted);
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--vz-text-muted);
+        }
+        
+        /* Header Items */
+        .header-item-list {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: auto;
+        }
+        
+        .header-item {
+            position: relative;
+        }
+        
+        .btn-topbar {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            color: var(--vz-topbar-item-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+            position: relative;
+        }
+        
+        .btn-topbar:hover {
+            background: var(--vz-light);
+            color: var(--vz-primary);
+        }
+        
+        .topbar-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            min-width: 18px;
+            height: 18px;
+            background: var(--vz-danger);
+            border: 2px solid var(--vz-topbar-bg);
+            border-radius: 50%;
+            font-size: 0.625rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            padding: 0 4px;
+        }
+        
+        /* User Dropdown */
+        .dropdown-profile {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .dropdown-profile:hover {
+            background: var(--vz-light);
+        }
+        
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--vz-primary), #0ab39c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+        }
+        
+        .user-info {
+            text-align: left;
+        }
+        
+        .user-name {
+            color: var(--vz-text-primary);
+            font-weight: 600;
+            font-size: 0.875rem;
+            display: block;
+            line-height: 1.2;
+        }
+        
+        .user-role {
+            color: var(--vz-text-muted);
+            font-size: 0.75rem;
+            display: block;
+            line-height: 1.2;
+        }
+        
+        /* ============================================
+           SIDEBAR
+        ============================================ */
+        .app-menu {
+            position: fixed;
+            top: var(--topbar-height);
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background-color: var(--vz-sidebar-bg);
+            border-right: 1px solid var(--vz-border-color);
+            overflow-y: auto;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+        
+        .sidebar.collapsed .app-menu {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        /* Sidebar Menu */
+        .navbar-nav {
+            padding: 1.5rem 0;
+            list-style: none;
+        }
+        
+        .menu-title {
+            padding: 1.25rem 1.5rem 0.5rem;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--vz-text-muted);
+            transition: opacity 0.3s ease;
+        }
+        
+        .sidebar.collapsed .menu-title {
+            opacity: 0;
+            height: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        .nav-item {
+            margin: 0.125rem 0.75rem;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.625rem 1rem;
+            color: var(--vz-sidebar-menu-item-color);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            position: relative;
+            font-weight: 500;
+        }
+        
+        .sidebar.collapsed .nav-link {
+            justify-content: center;
+            padding: 0.625rem;
+        }
+        
+        .nav-link:hover {
+            background-color: var(--vz-sidebar-menu-item-active-bg);
+            color: var(--vz-sidebar-menu-item-hover-color);
+        }
+        
+        .nav-link.active {
+            background-color: var(--vz-sidebar-menu-item-active-bg);
+            color: var(--vz-sidebar-menu-item-active-color);
+            font-weight: 600;
+        }
+        
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 20px;
+            width: 3px;
+            background: var(--vz-primary);
+            border-radius: 0 6px 6px 0;
+        }
+        
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .nav-text {
+            flex: 1;
+            white-space: nowrap;
+            transition: opacity 0.3s ease;
+        }
+        
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            overflow: hidden;
+        }
+        
+        .badge-nav {
+            margin-left: auto;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.65rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .sidebar.collapsed .badge-nav {
+            display: none;
+        }
+        
+        /* Tooltip for collapsed sidebar */
+        .sidebar.collapsed .nav-link {
+            position: relative;
+        }
+        
+        .sidebar.collapsed .nav-link::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-left: 1rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--vz-dark);
+            color: white;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            font-size: 0.8125rem;
+            z-index: 1000;
+            box-shadow: var(--vz-box-shadow-lg);
+        }
+        
+        .sidebar.collapsed .nav-link:hover::after {
+            opacity: 1;
+        }
+        
+        /* ============================================
+           MAIN CONTENT
+        ============================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--topbar-height);
+            padding: 1.5rem;
+            min-height: calc(100vh - var(--topbar-height));
+            transition: margin-left 0.3s ease;
+        }
+        
+        .sidebar.collapsed ~ .main-content {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar.collapsed ~ .navbar-header .navbar-brand-box {
+            width: var(--sidebar-collapsed-width);
+        }
+        
+        .sidebar.collapsed ~ .navbar-header .logo-lg {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .sidebar.collapsed ~ .navbar-header .logo-sm {
+            display: flex;
+        }
+        
+        /* Page Title Header */
+        .page-title-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        
+        .page-title-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--vz-text-primary);
+            margin: 0;
+        }
+        
+        .breadcrumb {
+            background: transparent;
+            margin: 0.25rem 0 0 0;
+            padding: 0;
+            font-size: 0.8125rem;
+        }
+        
+        .breadcrumb-item {
+            color: var(--vz-text-secondary);
+        }
+        
+        .breadcrumb-item.active {
+            color: var(--vz-text-primary);
+        }
+        
+        .breadcrumb-item + .breadcrumb-item::before {
+            color: var(--vz-text-muted);
+        }
+        
+        .breadcrumb-item a {
+            color: var(--vz-text-secondary);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        
+        .breadcrumb-item a:hover {
+            color: var(--vz-primary);
+        }
+        
+        /* ============================================
+           CARDS
+        ============================================ */
+        .card {
+            background-color: var(--vz-card-bg);
+            border: 1px solid var(--vz-card-border-color);
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--vz-box-shadow-sm);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: var(--vz-box-shadow-lg);
+        }
+        
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--vz-border-color);
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--vz-text-primary);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .card-body {
+            padding: 1.25rem;
+        }
+        
+        /* Mini Stats Card */
+        .mini-stats-wid {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .mini-stats-wid .card-body {
+            padding: 1.5rem;
+        }
+        
+        .mini-stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .avatar-sm {
+            width: 40px;
+            height: 40px;
+        }
+        
+        .avatar-xs {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .avatar-md {
+            width: 48px;
+            height: 48px;
+        }
+        
+        .avatar-lg {
+            width: 60px;
+            height: 60px;
+        }
+        
+        .avatar-title {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        
+        .rounded-circle {
+            border-radius: 50% !important;
+        }
+        
+        /* Icon Background Colors */
+        .bg-primary-subtle {
+            background-color: rgba(64, 81, 137, 0.15) !important;
+            color: var(--vz-primary) !important;
+        }
+        
+        .bg-success-subtle {
+            background-color: rgba(10, 179, 156, 0.15) !important;
+            color: var(--vz-success) !important;
+        }
+        
+        .bg-info-subtle {
+            background-color: rgba(41, 156, 219, 0.15) !important;
+            color: var(--vz-info) !important;
+        }
+        
+        .bg-warning-subtle {
+            background-color: rgba(247, 184, 75, 0.15) !important;
+            color: var(--vz-warning) !important;
+        }
+        
+        .bg-danger-subtle {
+            background-color: rgba(240, 101, 72, 0.15) !important;
+            color: var(--vz-danger) !important;
+        }
+        
+        .bg-secondary-subtle {
+            background-color: rgba(116, 120, 141, 0.15) !important;
+            color: var(--vz-secondary) !important;
+        }
+        
+        /* ============================================
+           BUTTONS
+        ============================================ */
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        
+        .btn-primary {
+            background-color: var(--vz-primary);
+            border-color: var(--vz-primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #364574;
+            border-color: #364574;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(64, 81, 137, 0.4);
+        }
+        
+        .btn-success {
+            background-color: var(--vz-success);
+            border-color: var(--vz-success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #099885;
+            border-color: #099885;
+            transform: translateY(-1px);
+        }
+        
+        .btn-info {
+            background-color: var(--vz-info);
+            border-color: var(--vz-info);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--vz-warning);
+            border-color: var(--vz-warning);
+            color: #000;
+        }
+        
+        .btn-danger {
+            background-color: var(--vz-danger);
+            border-color: var(--vz-danger);
+            color: white;
+        }
+        
+        .btn-light {
+            background-color: var(--vz-light);
+            border-color: var(--vz-border-color);
+            color: var(--vz-text-primary);
+        }
+        
+        .btn-light:hover {
+            background-color: #e9ecef;
+            border-color: var(--vz-border-color);
+        }
+        
+        .btn-soft-primary {
+            background-color: rgba(64, 81, 137, 0.15);
+            border-color: transparent;
+            color: var(--vz-primary);
+        }
+        
+        .btn-soft-primary:hover {
+            background-color: rgba(64, 81, 137, 0.25);
+            color: var(--vz-primary);
+        }
+        
+        .btn-soft-success {
+            background-color: rgba(10, 179, 156, 0.15);
+            border-color: transparent;
+            color: var(--vz-success);
+        }
+        
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.8125rem;
+        }
+        
+        /* ============================================
+           TABLES
+        ============================================ */
+        .table {
+            color: var(--vz-text-primary);
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background-color: var(--vz-light);
+            border-color: var(--vz-border-color);
+            color: var(--vz-text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 0.875rem 1rem;
+            border-bottom: 2px solid var(--vz-border-color);
+        }
+        
+        .table tbody td {
+            border-color: var(--vz-border-color);
+            padding: 1rem;
+            vertical-align: middle;
+        }
+        
+        .table tbody tr:hover {
+            background-color: rgba(64, 81, 137, 0.05);
+        }
+        
+        .table-nowrap th,
+        .table-nowrap td {
+            white-space: nowrap;
+        }
+        
+        /* ============================================
+           BADGES
+        ============================================ */
+        .badge {
+            padding: 0.35rem 0.65rem;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .bg-primary {
+            background-color: var(--vz-primary) !important;
+            color: white;
+        }
+        
+        .bg-success {
+            background-color: var(--vz-success) !important;
+            color: white;
+        }
+        
+        .bg-info {
+            background-color: var(--vz-info) !important;
+            color: white;
+        }
+        
+        .bg-warning {
+            background-color: var(--vz-warning) !important;
+            color: #000;
+        }
+        
+        .bg-danger {
+            background-color: var(--vz-danger) !important;
+            color: white;
+        }
+        
+        .bg-secondary {
+            background-color: var(--vz-secondary) !important;
+            color: white;
+        }
+        
+        /* ============================================
+           FORMS
+        ============================================ */
+        .form-control, .form-select {
+            background-color: white;
+            border-color: var(--vz-border-color);
+            color: var(--vz-text-primary);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+            border-radius: 6px;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            background-color: white;
+            border-color: var(--vz-primary);
+            color: var(--vz-text-primary);
+            box-shadow: 0 0 0 0.15rem rgba(64, 81, 137, 0.25);
+        }
+        
+        .form-label {
+            color: var(--vz-text-secondary);
+            font-weight: 500;
+            font-size: 0.8125rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        /* ============================================
+           ALERTS
+        ============================================ */
+        .alert {
+            border-radius: 6px;
+            border: 1px solid transparent;
+            padding: 0.875rem 1rem;
+        }
+        
+        .alert-success {
+            background-color: rgba(10, 179, 156, 0.1);
+            border-color: rgba(10, 179, 156, 0.2);
+            color: var(--vz-success);
+        }
+        
+        .alert-danger {
+            background-color: rgba(240, 101, 72, 0.1);
+            border-color: rgba(240, 101, 72, 0.2);
+            color: var(--vz-danger);
+        }
+        
+        .alert-warning {
+            background-color: rgba(247, 184, 75, 0.1);
+            border-color: rgba(247, 184, 75, 0.2);
+            color: var(--vz-warning);
+        }
+        
+        .alert-info {
+            background-color: rgba(41, 156, 219, 0.1);
+            border-color: rgba(41, 156, 219, 0.2);
+            color: var(--vz-info);
+        }
+        
+        /* ============================================
+           DROPDOWN
+        ============================================ */
+        .dropdown-menu {
+            background-color: white;
+            border: 1px solid var(--vz-border-color);
+            border-radius: 6px;
+            box-shadow: var(--vz-box-shadow-lg);
+            padding: 0.5rem;
+            min-width: 200px;
+        }
+        
+        .dropdown-item {
+            color: var(--vz-text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+        
+        .dropdown-item:hover {
+            background-color: rgba(64, 81, 137, 0.1);
+            color: var(--vz-primary);
+        }
+        
+        .dropdown-divider {
+            border-top-color: var(--vz-border-color);
+            margin: 0.5rem 0;
+        }
+        
+        /* ============================================
+           LIST GROUP
+        ============================================ */
+        .list-group-item {
+            background-color: transparent;
+            border-color: var(--vz-border-color);
+            color: var(--vz-text-primary);
+            padding: 1rem;
+        }
+        
+        .list-group-item:hover {
+            background-color: rgba(64, 81, 137, 0.05);
+        }
+        
+        .list-group-item-action:hover {
+            background-color: rgba(64, 81, 137, 0.05);
+        }
+        
+        /* ============================================
+           PROGRESS BAR
+        ============================================ */
+        .progress {
+            height: 0.75rem;
+            background-color: var(--vz-light);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            background-color: var(--vz-primary);
+            transition: width 0.3s ease;
+        }
+        
+        /* ============================================
+           TEXT COLORS & UTILITIES
+        ============================================ */
+        .text-primary {
+            color: var(--vz-primary) !important;
+        }
+        
+        .text-success {
+            color: var(--vz-success) !important;
+        }
+        
+        .text-danger {
+            color: var(--vz-danger) !important;
+        }
+        
+        .text-warning {
+            color: var(--vz-warning) !important;
+        }
+        
+        .text-info {
+            color: var(--vz-info) !important;
+        }
+        
+        .text-muted {
+            color: var(--vz-text-muted) !important;
+        }
+        
+        .text-secondary {
+            color: var(--vz-text-secondary) !important;
+        }
+        
+        .fw-medium {
+            font-weight: 500;
+        }
+        
+        .fw-semibold {
+            font-weight: 600;
+        }
+        
+        .fs-4 {
+            font-size: 1.5rem;
+        }
+        
+        /* ============================================
+           MOBILE RESPONSIVE
+        ============================================ */
+        @media (max-width: 991px) {
+            .app-menu {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.mobile-show .app-menu {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+            
+            .navbar-brand-box {
+                width: auto;
+                border-right: none;
+            }
+            
+            .app-search {
+                display: none;
+            }
+            
+            .user-info {
+                display: none;
+            }
+            
+            .page-title-box {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+        }
+        
+        /* Mobile Overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+            backdrop-filter: blur(4px);
+        }
+        
+        .sidebar-overlay.show {
+            display: block;
+        }
+        
+        /* ============================================
+           SCROLLBAR
+        ============================================ */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--vz-light);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--vz-border-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--vz-text-muted);
+        }
+        
+        /* ============================================
+           CUSTOM UTILITIES
+        ============================================ */
+        .font-size-12 {
+            font-size: 0.75rem;
+        }
+        
+        .font-size-13 {
+            font-size: 0.8125rem;
+        }
+        
+        .font-size-14 {
+            font-size: 0.875rem;
+        }
+        
+        .font-size-16 {
+            font-size: 1rem;
+        }
+        
+        /* Chart Container */
+        canvas {
+            max-height: 300px;
+        }
+        
+        /* Date Range Picker Style */
+        .date-range-picker {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid var(--vz-border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .date-range-picker:hover {
+            border-color: var(--vz-primary);
+        }
+        
+        /* Activity Timeline */
+        .activity-timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .activity-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.625rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--vz-border-color);
+        }
+        
+        .activity-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+        
+        .activity-dot {
+            position: absolute;
+            left: -1.625rem;
+            top: 0.25rem;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--vz-primary);
+        }
+        
+        /* Loading Spinner */
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+            border-width: 0.15rem;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div id="layout-wrapper">
+        
+        <!-- Mobile Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- ============================================
+             TOP NAVBAR
+        ============================================ -->
+        <header class="navbar-header">
+            <!-- Logo -->
+            <div class="navbar-brand-box">
+                <a href="{% url 'maintenance:dashboard' %}" class="logo logo-dark">
+                    <span class="logo-sm">
+                        <div class="logo-icon">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                    </span>
+                    <span class="logo-lg">
+                        <div class="logo-icon">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                        <span class="logo-text">ManuTrack</span>
+                    </span>
+                </a>
+            </div>
+            
+            <!-- Hamburger Button -->
+            <button type="button" class="hamburger-icon" id="toggleSidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <!-- Search -->
+            <div class="app-search d-none d-md-block">
+                <div class="search-box">
+                    <input type="text" class="form-control" placeholder="Search machines, reports, schedules..." id="topSearch">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+            
+            <!-- Header Items -->
+            <div class="header-item-list">
+                <!-- Language Selector (Optional) -->
+                <div class="header-item d-none d-md-block">
+                    <button type="button" class="btn-topbar">
+                        <i class="fas fa-globe"></i>
+                    </button>
+                </div>
+                
+                <!-- Fullscreen -->
+                <div class="header-item d-none d-md-block">
+                    <button type="button" class="btn-topbar" id="fullscreenBtn">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+                
+                <!-- Notifications -->
+                <div class="header-item dropdown">
+                    <button type="button" class="btn-topbar" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i>
+                        {% if overdue_count %}
+                        <span class="topbar-badge">{{ overdue_count }}</span>
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-0" style="width: 320px;">
+                        <div class="p-3 border-bottom">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <h6 class="m-0">Notifications</h6>
+                                <span class="badge bg-danger">{{ overdue_count|default:0 }}</span>
+                            </div>
+                        </div>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            {% if overdue_count %}
+                            <a href="#" class="dropdown-item">
+                                <div class="d-flex align-items-start">
+                                    <div class="avatar-xs me-3">
+                                        <span class="avatar-title bg-danger-subtle text-danger rounded-circle">
+                                            <i class="fas fa-exclamation"></i>
+                                        </span>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1 font-size-13">Overdue Maintenance</h6>
+                                        <p class="mb-0 text-muted font-size-12">{{ overdue_count }} schedule(s) need attention</p>
+                                        <p class="mb-0 text-muted font-size-11">Just now</p>
+                                    </div>
+                                </div>
+                            </a>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                                <p class="text-muted mb-0">No new notifications</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="p-2 border-top text-center">
+                            <a href="#" class="btn btn-sm btn-link">View All</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User Dropdown -->
+                <div class="header-item dropdown">
+                    <button type="button" class="dropdown-profile" data-bs-toggle="dropdown">
+                        <div class="user-avatar">
+                            {{ user.full_name|slice:":1"|upper }}
+                        </div>
+                        <div class="user-info d-none d-md-block">
+                            <span class="user-name">{{ user.full_name }}</span>
+                            <span class="user-role">{{ user.get_role_display }}</span>
+                        </div>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <h6 class="dropdown-header">Welcome!</h6>
+                        <a class="dropdown-item" href="{% url 'maintenance:profile_view' %}">
+                            <i class="fas fa-user me-2"></i> Profile
+                        </a>
+                        <a class="dropdown-item" href="{% url 'maintenance:profile_edit' %}">
+                            <i class="fas fa-cog me-2"></i> Settings
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}">
+                            <i class="fas fa-sign-out-alt me-2"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- ============================================
+             SIDEBAR
+        ============================================ -->
+        <div class="sidebar" id="sidebar">
+            <div class="app-menu navbar-menu">
+                <ul class="navbar-nav">
+
+                    <!-- ✅ NEW: Profile & Settings Section -->
+                    <li class="menu-title"><span>Account</span></li>
+
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:profile_view' %}" 
+                        class="nav-link {% if 'profile' in request.resolver_match.url_name %}active{% endif %}"
+                        data-tooltip="My Profile">
+                            <i class="nav-icon fas fa-user-circle"></i>
+                            <span class="nav-text">My Profile</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Main Menu -->
+                    <li class="menu-title"><span>Main</span></li>
+                    
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:dashboard' %}" 
+                           class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                           data-tooltip="Dashboard">
+                            <i class="nav-icon fas fa-home"></i>
+                            <span class="nav-text">Dashboard</span>
+                        </a>
+                    </li>
+                    
+                    {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:analytics' %}" 
+                           class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"
+                           data-tooltip="Analytics">
+                            <i class="nav-icon fas fa-chart-line"></i>
+                            <span class="nav-text">Analytics</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Reports & Logs -->
+                    <li class="menu-title"><span>Reports & Logs</span></li>
+                    
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:daily_report_list' %}" 
+                           class="nav-link {% if 'daily_report' in request.resolver_match.url_name %}active{% endif %}"
+                           data-tooltip="Daily Reports">
+                            <i class="nav-icon fas fa-file-alt"></i>
+                            <span class="nav-text">Daily Reports</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:maintenance_history' %}" 
+                           class="nav-link {% if 'maintenance_history' in request.resolver_match.url_name or 'maintenance_detail' in request.resolver_match.url_name %}active{% endif %}"
+                           data-tooltip="Maintenance History">
+                            <i class="nav-icon fas fa-history"></i>
+                            <span class="nav-text">Maintenance History</span>
+                        </a>
+                    </li>
+                    
+                    {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:spare_parts_log' %}" 
+                           class="nav-link {% if 'spare_parts' in request.resolver_match.url_name %}active{% endif %}"
+                           data-tooltip="Spare Parts">
+                            <i class="nav-icon fas fa-cog"></i>
+                            <span class="nav-text">Spare Parts Log</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Scheduling -->
+                    {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+                    <li class="menu-title"><span>Scheduling</span></li>
+                    
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:schedule_list' %}" 
+                           class="nav-link {% if 'schedule' in request.resolver_match.url_name %}active{% endif %}"
+                           data-tooltip="Maintenance Schedules">
+                            <i class="nav-icon fas fa-calendar-check"></i>
+                            <span class="nav-text">Schedules</span>
+                            {% if overdue_count %}
+                            <span class="badge badge-nav bg-danger">{{ overdue_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Machines -->
+                    <li class="menu-title"><span>Equipment</span></li>
+                    
+                    <li class="nav-item">
+                        <a href="#" 
+                           class="nav-link"
+                           data-tooltip="Machines">
+                            <i class="nav-icon fas fa-cogs"></i>
+                            <span class="nav-text">Machines</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Quick Actions -->
+                    <li class="menu-title"><span>Quick Actions</span></li>
+                    
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:daily_report_create' %}" 
+                           class="nav-link"
+                           data-tooltip="New Daily Report">
+                            <i class="nav-icon fas fa-plus-circle"></i>
+                            <span class="nav-text">New Report</span>
+                        </a>
+                    </li>
+                    
+                    {% if user.role in 'head_maintenance,supervisor,superadmin' %}
+                    <li class="nav-item">
+                        <a href="{% url 'maintenance:maintenance_create' %}" 
+                           class="nav-link"
+                           data-tooltip="Log Maintenance">
+                            <i class="nav-icon fas fa-wrench"></i>
+                            <span class="nav-text">Log Maintenance</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                </ul>
+            </div>
+        </div>
+        
+        <!-- ============================================
+             MAIN CONTENT
+        ============================================ -->
+        <div class="main-content">
+            
+            <!-- Page Title & Breadcrumb -->
+            <div class="page-title-box">
+                <div>
+                    <h4 class="page-title mb-0">{% block page_title %}Dashboard{% endblock %}</h4>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{% url 'maintenance:dashboard' %}">ManuTrack</a></li>
+                            {% block breadcrumb %}
+                            <li class="breadcrumb-item active">Dashboard</li>
+                            {% endblock %}
+                        </ol>
+                    </nav>
+                </div>
+                <div class="page-title-right">
+                    {% block page_actions %}{% endblock %}
+                </div>
+            </div>
+            
+            <!-- Messages -->
+            {% if messages %}
+            <div class="messages-container mb-4">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% elif message.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+            
+            <!-- Footer -->
+            <footer class="footer mt-4">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <script>document.write(new Date().getFullYear())</script> © ManuTrack
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-sm-end d-none d-sm-block">
+                                Design & Develop by <span class="text-primary">Your Company</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+            
+        </div>
+        
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script>
+        // Sidebar Toggle
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggleSidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const layoutWrapper = document.getElementById('layout-wrapper');
+        
+        // Desktop Toggle
+        toggleBtn.addEventListener('click', () => {
+            if (window.innerWidth > 991) {
+                sidebar.classList.toggle('collapsed');
+                localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            } else {
+                sidebar.classList.toggle('mobile-show');
+                sidebarOverlay.classList.toggle('show');
+            }
+        });
+        
+        // Load sidebar state
+        if (localStorage.getItem('sidebarCollapsed') === 'true' && window.innerWidth > 991) {
+            sidebar.classList.add('collapsed');
+        }
+        
+        // Mobile Overlay Click
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('mobile-show');
+            sidebarOverlay.classList.remove('show');
+        });
+        
+        // Fullscreen Toggle
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        fullscreenBtn?.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+                }
+            }
+        });
+        
+        // Search functionality
+        const topSearch = document.getElementById('topSearch');
+        topSearch?.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            navLinks.forEach(link => {
+                const text = link.textContent.toLowerCase();
+                const navItem = link.closest('.nav-item');
+                if (text.includes(searchTerm)) {
+                    navItem.style.display = '';
+                } else {
+                    navItem.style.display = 'none';
+                }
+            });
+            
+            if (searchTerm === '') {
+                navLinks.forEach(link => {
+                    link.closest('.nav-item').style.display = '';
+                });
+            }
+        });
+        
+        // Chart.js Defaults
+        if (typeof Chart !== 'undefined') {
+            Chart.defaults.color = '#878a99';
+            Chart.defaults.borderColor = '#e9ebec';
+            Chart.defaults.font.family = "'Inter', sans-serif";
+        }
+        
+        // Auto-hide alerts after 5 seconds
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+        
+        // Initialize Bootstrap tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button_bootstrap.html' %}
+    {% include 'chat/chat_panel_bootstrap.html' %}
+</body>
+</html>

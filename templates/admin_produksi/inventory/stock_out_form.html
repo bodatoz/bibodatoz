@@ -1,0 +1,437 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Pengambilan Barang{% endblock %}
+{% block page_title %}Pengambilan Barang{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-banner {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(14, 165, 164, 0.15));
+        border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input:disabled {
+        background: rgba(30, 41, 59, 0.2);
+        border-color: rgba(255, 255, 255, 0.05);
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-textarea {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-textarea:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .info-box {
+        background: rgba(30, 41, 59, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .custom-checkbox {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 0.25rem;
+        background: rgba(30, 41, 59, 0.4);
+        cursor: pointer;
+    }
+
+    .custom-checkbox:checked {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border-color: #0ea5a4;
+    }
+
+    .custom-checkbox:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(14, 165, 164, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="inline-flex items-center hover:text-cyan-400 font-medium transition" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Kembali ke Inventory
+        </a>
+    </div>
+
+    <!-- Info Card -->
+    <div class="info-banner rounded-xl p-6">
+        <div class="flex items-start space-x-4">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgba(14, 165, 164, 0.2);">
+                <i class="fas fa-info-circle text-xl" style="color: #0ea5a4;"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Panduan Pengambilan Barang</h3>
+                <ul class="space-y-1 text-sm text-slate-300">
+                    <li><i class="fas fa-check mr-2" style="color: #34d399;"></i>Pilih item yang ingin diambil dari tabel di bawah</li>
+                    <li><i class="fas fa-check mr-2" style="color: #34d399;"></i>Masukkan jumlah yang ingin diambil (tidak boleh melebihi stok)</li>
+                    <li><i class="fas fa-check mr-2" style="color: #34d399;"></i>Berikan nomor referensi batch untuk tracking</li>
+                    <li><i class="fas fa-check mr-2" style="color: #34d399;"></i>Anda bisa mengambil dari beberapa job number sekaligus dalam satu batch</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form method="post" action="{% url 'admin_produksi:process_stock_out' %}" id="stockOutForm" class="space-y-6">
+        {% csrf_token %}
+
+        <!-- Batch Info -->
+        <div class="glass-card rounded-xl p-6">
+            <h3 class="text-lg font-bold text-slate-100 mb-4">
+                <i class="fas fa-file-alt mr-2" style="color: #60a5fa;"></i>
+                Informasi Batch
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Batch Number -->
+                <div>
+                    <label for="batch_number" class="block text-sm font-bold text-slate-200 mb-2">
+                        Nomor Referensi Batch <span style="color: #f87171;">*</span>
+                    </label>
+                    <input type="text" name="batch_number" id="batch_number" required class="glass-input w-full px-4 py-3 rounded-lg" placeholder="Contoh: REF-001, BATCH-20241206, dll">
+                    <p class="text-xs text-slate-500 mt-1">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Nomor referensi untuk tracking pengambilan ini
+                    </p>
+                </div>
+
+                <!-- Taken By (auto-filled) -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-200 mb-2">
+                        Diambil Oleh
+                    </label>
+                    <div class="info-box w-full px-4 py-3 rounded-lg text-slate-300">
+                        <i class="fas fa-user mr-2"></i>
+                        {{ request.user.full_name }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Notes -->
+            <div class="mt-4">
+                <label for="batch_notes" class="block text-sm font-bold text-slate-200 mb-2">
+                    Keterangan Batch (Optional)
+                </label>
+                <textarea name="batch_notes" id="batch_notes" rows="2" class="glass-textarea w-full px-4 py-3 rounded-lg" placeholder="Catatan tambahan untuk batch ini..."></textarea>
+            </div>
+        </div>
+
+        <!-- Available Items Table -->
+        <div class="data-table rounded-xl overflow-hidden">
+            <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+                <h3 class="text-lg font-bold text-slate-100">
+                    <i class="fas fa-boxes mr-2" style="color: #34d399;"></i>
+                    Pilih Item untuk Diambil
+                </h3>
+                <p class="text-sm text-slate-400 mt-1">Total item tersedia: <span class="font-bold text-slate-200">{{ available_items.count }}</span></p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full" id="itemsTable">
+                    <thead>
+                        <tr class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">
+                            <th class="px-6 py-3 text-center w-12">
+                                <input type="checkbox" id="selectAll" class="custom-checkbox">
+                            </th>
+                            <th class="px-6 py-3 text-left">Job Number</th>
+                            <th class="px-6 py-3 text-left">Item Name</th>
+                            <th class="px-6 py-3 text-left">Product</th>
+                            <th class="px-6 py-3 text-center">Available Stock</th>
+                            <th class="px-6 py-3 text-left">Location</th>
+                            <th class="px-6 py-3 text-center">Quantity to Take</th>
+                            <th class="px-6 py-3 text-left">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        {% for item in available_items %}
+                        <tr class="item-row" data-stock="{{ item.current_stock }}">
+                            <td class="px-6 py-4 text-center">
+                                <input type="checkbox" class="item-checkbox custom-checkbox" data-job="{{ item.job.job_number }}">
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="font-mono text-sm font-bold" style="color: #0ea5a4;">{{ item.job.job_number }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm font-medium text-slate-100">{{ item.item_name }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-slate-400">{{ item.product_name|default:"-" }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                    {{ item.current_stock|floatformat:0 }} pcs
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-slate-400">{{ item.storage_location|default:"-" }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <input type="number" name="quantity_{{ item.job.job_number }}" min="0" max="{{ item.current_stock }}" class="quantity-input glass-input w-24 px-3 py-2 rounded-lg text-center" placeholder="0" disabled data-max="{{ item.current_stock }}">
+                                <p class="text-xs text-slate-500 mt-1">Max: {{ item.current_stock }}</p>
+                            </td>
+                            <td class="px-6 py-4">
+                                <input type="text" name="notes_{{ item.job.job_number }}" class="notes-input glass-input w-full px-3 py-2 rounded-lg text-sm" placeholder="Keterangan..." disabled>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="px-6 py-12 text-center">
+                                <div class="flex flex-col items-center justify-center">
+                                    <i class="fas fa-box-open text-6xl mb-4" style="color: rgba(71, 85, 105, 0.4);"></i>
+                                    <p class="text-slate-400 font-medium">Tidak ada item tersedia untuk diambil</p>
+                                    <p class="text-sm text-slate-500 mt-1">Semua item sudah habis atau belum ada stock</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Summary & Submit -->
+        {% if available_items.count > 0 %}
+        <div class="glass-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-400">Total Item Dipilih</p>
+                    <p class="text-3xl font-bold mt-1" style="color: #0ea5a4;" id="selectedCount">0</p>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <button type="button" onclick="resetForm()" class="btn-secondary px-6 py-3 rounded-lg transition-colors font-medium">
+                        <i class="fas fa-redo mr-2"></i>
+                        Reset
+                    </button>
+                    <button type="submit" class="btn-primary px-8 py-3 text-white rounded-lg transition-all font-bold" id="submitBtn" disabled>
+                        <i class="fas fa-check-circle mr-2"></i>
+                        Proses Pengambilan
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </form>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+    const quantityInputs = document.querySelectorAll('.quantity-input');
+    const notesInputs = document.querySelectorAll('.notes-input');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const form = document.getElementById('stockOutForm');
+
+    // Select All functionality
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+                toggleInputs(checkbox);
+            });
+            updateSelectedCount();
+        });
+    }
+
+    // Individual checkbox toggle
+    itemCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            toggleInputs(this);
+            updateSelectedCount();
+            updateSelectAllState();
+        });
+    });
+
+    // Quantity input validation
+    quantityInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            const max = parseInt(this.getAttribute('data-max'));
+            const value = parseInt(this.value);
+
+            if (value > max) {
+                this.value = max;
+                alert(`Jumlah tidak boleh melebihi stok tersedia (${max})`);
+            }
+
+            if (value < 0) {
+                this.value = 0;
+            }
+
+            updateSelectedCount();
+        });
+    });
+
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        const batchNumber = document.getElementById('batch_number').value.trim();
+        
+        if (!batchNumber) {
+            e.preventDefault();
+            alert('Nomor referensi batch harus diisi!');
+            return;
+        }
+
+        let hasValidItem = false;
+        itemCheckboxes.forEach(checkbox => {
+            if (checkbox.checked) {
+                const jobNumber = checkbox.getAttribute('data-job');
+                const qtyInput = document.querySelector(`input[name="quantity_${jobNumber}"]`);
+                const qty = parseInt(qtyInput.value) || 0;
+                
+                if (qty > 0) {
+                    hasValidItem = true;
+                }
+            }
+        });
+
+        if (!hasValidItem) {
+            e.preventDefault();
+            alert('Pilih minimal 1 item dan masukkan jumlah yang valid!');
+            return;
+        }
+
+        if (!confirm('Apakah Anda yakin ingin memproses pengambilan barang ini?')) {
+            e.preventDefault();
+        }
+    });
+
+    function toggleInputs(checkbox) {
+        const jobNumber = checkbox.getAttribute('data-job');
+        const qtyInput = document.querySelector(`input[name="quantity_${jobNumber}"]`);
+        const notesInput = document.querySelector(`input[name="notes_${jobNumber}"]`);
+
+        if (checkbox.checked) {
+            qtyInput.disabled = false;
+            notesInput.disabled = false;
+            qtyInput.focus();
+        } else {
+            qtyInput.disabled = true;
+            notesInput.disabled = true;
+            qtyInput.value = '';
+            notesInput.value = '';
+        }
+    }
+
+    function updateSelectedCount() {
+        let count = 0;
+        itemCheckboxes.forEach(checkbox => {
+            if (checkbox.checked) {
+                const jobNumber = checkbox.getAttribute('data-job');
+                const qtyInput = document.querySelector(`input[name="quantity_${jobNumber}"]`);
+                const qty = parseInt(qtyInput.value) || 0;
+                if (qty > 0) count++;
+            }
+        });
+
+        selectedCountEl.textContent = count;
+        submitBtn.disabled = count === 0;
+    }
+
+    function updateSelectAllState() {
+        const allChecked = Array.from(itemCheckboxes).every(cb => cb.checked);
+        const someChecked = Array.from(itemCheckboxes).some(cb => cb.checked);
+        
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = allChecked;
+            selectAllCheckbox.indeterminate = someChecked && !allChecked;
+        }
+    }
+
+    window.resetForm = function() {
+        if (confirm('Reset form? Semua data yang sudah diisi akan hilang.')) {
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = false;
+                toggleInputs(checkbox);
+            });
+            if (selectAllCheckbox) selectAllCheckbox.checked = false;
+            updateSelectedCount();
+        }
+    };
+});
+</script>
+{% endblock %}

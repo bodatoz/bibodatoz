@@ -1,0 +1,461 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Create Jobs - Admin Produksi{% endblock %}
+{% block page_title %}Job Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .animate-fade-in {
+        animation: fadeIn 0.5s ease-out forwards;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Glass Card */
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(14, 165, 164, 0.3);
+        box-shadow: 0 12px 40px -8px rgba(14, 165, 164, 0.15);
+    }
+
+    /* Product Template Card */
+    .product-template-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .product-template-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(14, 165, 164, 0.4);
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.7));
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+    }
+
+    .product-template-card .icon-wrapper {
+        background: rgba(14, 165, 164, 0.12);
+        color: #0ea5a4;
+        transition: all 0.3s ease;
+    }
+
+    .product-template-card:hover .icon-wrapper {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        color: white;
+        transform: scale(1.1);
+    }
+
+    /* Table Styling */
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .spec-label {
+        color: rgba(148, 163, 184, 0.8);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+    }
+
+    .spec-value {
+        color: var(--text-primary);
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    /* Stats Card */
+    .stat-card {
+        backdrop-filter: blur(8px);
+        border: 1px solid;
+    }
+
+    .stat-card.warning {
+        background: rgba(245, 158, 11, 0.1);
+        border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .stat-card.neutral {
+        background: rgba(71, 85, 105, 0.1);
+        border-color: rgba(71, 85, 105, 0.2);
+    }
+
+    /* Badge Styling */
+    .badge {
+        backdrop-filter: blur(8px);
+        border: 1px solid;
+    }
+
+    .badge-book {
+        background: rgba(59, 130, 246, 0.15);
+        border-color: rgba(59, 130, 246, 0.3);
+        color: #60a5fa;
+    }
+
+    .badge-brochure {
+        background: rgba(16, 185, 129, 0.15);
+        border-color: rgba(16, 185, 129, 0.3);
+        color: #34d399;
+    }
+
+    .badge-banner {
+        background: rgba(168, 85, 247, 0.15);
+        border-color: rgba(168, 85, 247, 0.3);
+        color: #a78bfa;
+    }
+
+    .badge-other {
+        background: rgba(249, 115, 22, 0.15);
+        border-color: rgba(249, 115, 22, 0.3);
+        color: #fb923c;
+    }
+
+    .badge-muted {
+        background: rgba(71, 85, 105, 0.15);
+        border-color: rgba(71, 85, 105, 0.2);
+        color: rgba(203, 213, 225, 0.8);
+    }
+
+    .badge-primary {
+        background: rgba(14, 165, 164, 0.15);
+        border-color: rgba(14, 165, 164, 0.3);
+        color: #0ea5a4;
+    }
+
+    /* Job Number Badge */
+    .job-number-badge {
+        background: rgba(14, 165, 164, 0.12);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        color: #0ea5a4;
+        font-family: 'Courier New', monospace;
+    }
+
+    /* User Avatar */
+    .user-avatar {
+        background: rgba(71, 85, 105, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-muted);
+    }
+
+    /* Quantity Box */
+    .quantity-box {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Add Template Card */
+    .add-template-card {
+        background: transparent;
+        border: 2px dashed rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .add-template-card:hover {
+        border-color: rgba(14, 165, 164, 0.4);
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .add-template-card .icon-plus {
+        background: rgba(71, 85, 105, 0.2);
+        color: var(--text-muted);
+        transition: all 0.3s ease;
+    }
+
+    .add-template-card:hover .icon-plus {
+        background: rgba(14, 165, 164, 0.2);
+        color: #0ea5a4;
+    }
+
+    /* Divider */
+    .section-divider {
+        border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Action Link */
+    .action-link {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: all 0.3s ease;
+    }
+
+    .product-template-card:hover .action-link {
+        opacity: 1;
+        transform: translateY(0);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8 pb-10">
+
+    <!-- Header Stats -->
+    <div class="glass-card rounded-2xl p-6 relative overflow-hidden animate-fade-in">
+        <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-cyan-500/5 to-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="flex flex-col md:flex-row justify-between items-center gap-6 relative z-10">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg" style="background: linear-gradient(135deg, rgba(14,165,164,0.3), rgba(6,95,70,0.2)); box-shadow: 0 8px 25px rgba(14,165,164,0.25);">
+                    <i class="fas fa-clipboard-list text-xl" style="color: #0ea5a4;"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-100">Production Job Center</h2>
+                    <p class="text-slate-400 text-sm">Overview permintaan masuk dan pembuatan SPK baru</p>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <div class="stat-card warning px-5 py-2 rounded-xl text-center">
+                    <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(251, 191, 36, 0.9);">Pending Request</div>
+                    <div class="text-2xl font-extrabold text-slate-100">{{ pending_count|default:"0" }}</div>
+                </div>
+                <div class="stat-card neutral px-5 py-2 rounded-xl text-center">
+                    <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: rgba(148, 163, 184, 0.8);">Templates</div>
+                    <div class="text-2xl font-extrabold text-slate-100">{{ products.count|default:"0" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Jobs Table -->
+    {% if pending_supervisor_jobs %}
+    <div class="animate-fade-in" style="animation-delay: 0.1s;">
+        <div class="flex items-center gap-2 mb-4 px-1">
+            <div class="w-2 h-6 rounded-full" style="background: #fbbf24;"></div>
+            <h3 class="text-lg font-bold text-slate-100">Pending Supervisor Approval</h3>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full" style="background: rgba(71, 85, 105, 0.15); border: 1px solid rgba(71, 85, 105, 0.2); color: rgba(203, 213, 225, 0.7);">
+                Data Reference Only
+            </span>
+        </div>
+
+        <div class="data-table rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.8);">
+                            <th class="py-4 px-6 pl-8 w-[20%]">Job Information</th>
+                            <th class="py-4 px-6 w-[25%]">Product Details</th>
+                            <th class="py-4 px-6 w-[25%]">Physical Specs</th>
+                            <th class="py-4 px-6 w-[30%]">Order Quantities</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        {% for job in pending_supervisor_jobs %}
+                        <tr class="group">
+                            
+                            <!-- Job Information -->
+                            <td class="py-5 px-6 pl-8 align-top">
+                                <div class="flex flex-col gap-2">
+                                    <span class="job-number-badge font-mono font-bold px-2 py-1 rounded w-fit">
+                                        #{{ job.job_number }}
+                                    </span>
+                                    <div class="text-xs text-slate-500">
+                                        <div class="flex items-center gap-1.5 mb-1">
+                                            <i class="far fa-calendar-alt text-slate-600"></i>
+                                            {{ job.sent_to_production_at|date:"d M Y" }}
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <i class="far fa-clock text-slate-600"></i>
+                                            {{ job.sent_to_production_at|time:"H:i" }} WIB
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1 pt-2" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                                        <div class="user-avatar w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold">
+                                            {{ job.created_by.get_full_name|slice:":1" }}
+                                        </div>
+                                        <span class="text-xs font-bold text-slate-300">{{ job.created_by.get_full_name }}</span>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Product Details -->
+                            <td class="py-5 px-6 align-top">
+                                <div class="flex flex-col h-full justify-start">
+                                    <h4 class="font-bold text-slate-100 text-base mb-1 leading-tight">{{ job.product_name }}</h4>
+                                    
+                                    <div class="flex flex-wrap gap-2 mt-2">
+                                        <span class="badge px-2 py-0.5 rounded text-[10px] font-bold uppercase 
+                                            {% if job.product_category == 'book' %}badge-book
+                                            {% elif job.product_category == 'brochure' %}badge-brochure
+                                            {% elif job.product_category == 'banner' %}badge-banner
+                                            {% else %}badge-other{% endif %}">
+                                            {{ job.get_product_category_display }}
+                                        </span>
+                                        
+                                        {% if job.product_type %}
+                                        <span class="badge badge-muted px-2 py-0.5 rounded text-[10px] font-bold">
+                                            {{ job.product_type }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if job.notes %}
+                                    <div class="mt-3 text-xs italic p-2 rounded" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.08); color: rgba(203, 213, 225, 0.8);">
+                                        <i class="fas fa-sticky-note mr-1" style="color: #fbbf24;"></i> "{{ job.notes }}"
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- Physical Specs -->
+                            <td class="py-5 px-6 align-top">
+                                <div class="space-y-3">
+                                    <div class="flex items-start justify-between pb-1" style="border-bottom: 1px dashed rgba(255, 255, 255, 0.05);">
+                                        <span class="spec-label">Size</span>
+                                        <span class="spec-value">{{ job.product_size|default:"-" }}</span>
+                                    </div>
+                                    
+                                    <div class="flex items-start justify-between pb-1" style="border-bottom: 1px dashed rgba(255, 255, 255, 0.05);">
+                                        <span class="spec-label">Color</span>
+                                        {% if job.color_option %}
+                                            <span class="spec-value" style="color: #fb7185;"><i class="fas fa-palette mr-1"></i>Full Color</span>
+                                        {% else %}
+                                            <span class="spec-value text-slate-400"><i class="fas fa-adjust mr-1"></i>B/W</span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if job.product_category == 'book' %}
+                                    <div class="flex items-start justify-between pb-1" style="border-bottom: 1px dashed rgba(255, 255, 255, 0.05);">
+                                        <span class="spec-label">Total Pages</span>
+                                        <span class="spec-value">{{ job.total_pages|default:"-" }} Hlm</span>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if job.cover_material or job.isi_material %}
+                                    <div class="flex flex-col mt-1">
+                                        <span class="spec-label mb-0.5">Material</span>
+                                        <span class="text-xs text-slate-400 truncate">{{ job.cover_material|default:job.isi_material }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- Order Quantities -->
+                            <td class="py-5 px-6 align-top">
+                                <div class="quantity-box grid grid-cols-2 gap-4 p-3 rounded-xl">
+                                    <div class="flex flex-col">
+                                        <span class="text-[10px] uppercase font-bold mb-1" style="color: rgba(148, 163, 184, 0.7);">Total Order</span>
+                                        <span class="text-lg font-extrabold text-slate-100 leading-none">
+                                            {{ job.total_order|intcomma }}
+                                        </span>
+                                        <span class="text-[10px] mt-0.5" style="color: rgba(148, 163, 184, 0.6);">Pcs/Eks</span>
+                                    </div>
+
+                                    <div class="flex flex-col pl-4" style="border-left: 1px solid rgba(255, 255, 255, 0.08);">
+                                        <span class="text-[10px] uppercase font-bold mb-1" style="color: rgba(148, 163, 184, 0.7);">Oplagh</span>
+                                        <span class="text-lg font-extrabold leading-none" style="color: #0ea5a4;">
+                                            {{ job.oplagh|intcomma }}
+                                        </span>
+                                        <span class="text-[10px] mt-0.5" style="color: rgba(148, 163, 184, 0.6);">Insheet</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-2 flex justify-end gap-3 text-xs text-slate-500">
+                                    {% if job.plano_capacity %}
+                                        <span title="Capacity per Plano"><i class="fas fa-compress-arrows-alt mr-1"></i> {{ job.plano_capacity }}/plano</span>
+                                    {% endif %}
+                                    {% if job.total_planos %}
+                                        <span title="Total Planos"><i class="fas fa-layer-group mr-1"></i> {{ job.total_planos|floatformat:1 }} lbr</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Divider -->
+    <div class="relative py-6">
+        <div class="absolute inset-0 flex items-center" aria-hidden="true">
+            <div class="w-full border-t section-divider border-dashed"></div>
+        </div>
+        <div class="relative flex justify-center">
+            <span class="px-4 text-sm font-bold uppercase tracking-wider" style="background: var(--bg-primary); color: rgba(148, 163, 184, 0.7);">Select Template to Process</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Product Templates Grid -->
+    <div class="animate-fade-in" style="animation-delay: 0.2s;">
+        {% if products %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            
+            {% for product in products %}
+            <a href="{% url 'admin_produksi:create_job_form' product.id %}" 
+               class="product-template-card group rounded-2xl p-5 flex flex-col h-full relative overflow-hidden">
+                
+                <div class="absolute top-0 left-0 w-full h-1 transition-all duration-300" style="background: rgba(71, 85, 105, 0.3);"></div>
+                <div class="absolute top-0 left-0 w-0 h-1 group-hover:w-full transition-all duration-300" style="background: linear-gradient(90deg, #0ea5a4, #10b8b7);"></div>
+
+                <div class="flex justify-between items-start mb-4">
+                    <div class="icon-wrapper w-12 h-12 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-box-open text-xl"></i>
+                    </div>
+                    <span class="badge badge-muted text-[10px] font-bold px-2 py-1 rounded group-hover:border-cyan-400/30 group-hover:bg-cyan-400/10 group-hover:text-cyan-400 transition-colors">
+                        {{ product.jobs.count }} Jobs
+                    </span>
+                </div>
+
+                <div class="mb-6 flex-grow">
+                    <h4 class="text-lg font-bold text-slate-100 group-hover:text-cyan-400 transition-colors line-clamp-1">{{ product.name }}</h4>
+                    <p class="text-sm text-slate-400 mt-1 line-clamp-2">Use this template to create production job</p>
+                </div>
+
+                <div class="action-link mt-auto pt-4 flex items-center font-bold text-sm" style="border-top: 1px solid rgba(255, 255, 255, 0.05); color: #0ea5a4;">
+                    <span>Create Job</span>
+                    <i class="fas fa-arrow-right ml-auto"></i>
+                </div>
+            </a>
+            {% endfor %}
+
+            <!-- Add New Template Card -->
+            <a href="{% url 'admin_produksi:products' %}" 
+               class="add-template-card group rounded-2xl p-5 flex flex-col items-center justify-center text-center min-h-[200px]">
+                <div class="icon-plus w-12 h-12 rounded-full flex items-center justify-center mb-3">
+                    <i class="fas fa-plus text-lg"></i>
+                </div>
+                <h4 class="font-bold text-slate-400 group-hover:text-cyan-400 transition-colors">New Template</h4>
+            </a>
+        </div>
+        {% else %}
+        <div class="text-center py-12 glass-card rounded-2xl">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-muted);">
+                <i class="fas fa-box text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-100">No Templates Available</h3>
+            <p class="text-slate-400 text-sm mt-1">Please create a product master first</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

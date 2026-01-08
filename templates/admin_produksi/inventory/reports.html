@@ -1,0 +1,466 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Laporan Inventory Produksi{% endblock %}
+{% block page_title %}Laporan Inventory Produksi{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(14, 165, 164, 0.3);
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+    }
+
+    .banner-gradient {
+        background: linear-gradient(135deg, rgba(14, 165, 164, 0.9), rgba(6, 182, 212, 0.9));
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 8px 30px rgba(14, 165, 164, 0.3);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-export {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-export:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    .item-header {
+        background: linear-gradient(90deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.5));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .summary-row {
+        background: rgba(30, 41, 59, 0.3);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .movement-section {
+        background: rgba(15, 23, 42, 0.4);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table {
+        background: transparent;
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-toggle {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    .btn-toggle:hover {
+        background: linear-gradient(135deg, #0d9392, #0c8483);
+    }
+
+    .btn-toggle.active {
+        background: linear-gradient(135deg, #475569, #334155);
+        border: 1px solid rgba(71, 85, 105, 0.3);
+    }
+
+    .btn-toggle.active:hover {
+        background: linear-gradient(135deg, #334155, #1e293b);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="inline-flex items-center hover:text-cyan-400 font-medium transition" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Kembali ke Inventory
+        </a>
+    </div>
+
+    <!-- Info Banner -->
+    <div class="banner-gradient rounded-xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold mb-2">Laporan Inventory Produksi</h2>
+                <p class="text-cyan-100">Laporan lengkap dengan detail pergerakan barang (Stock Card) - Format SUNPLUS</p>
+            </div>
+            <div class="hidden md:block">
+                <div class="w-20 h-20 rounded-2xl flex items-center justify-center" style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(8px);">
+                    <i class="fas fa-file-invoice text-4xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Total Items -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Items (Stock > 0)</p>
+                    <h3 class="text-3xl font-bold mt-2" style="color: #60a5fa;">{{ total_items }}</h3>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                    <i class="fas fa-boxes text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Quantity -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Quantity</p>
+                    <h3 class="text-3xl font-bold mt-2" style="color: #34d399;">{{ total_quantity|intcomma }}</h3>
+                    <p class="text-xs text-slate-500 mt-1">pcs</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">
+                    <i class="fas fa-cubes text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Value -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Value</p>
+                    <h3 class="text-2xl font-bold mt-2" style="color: #fbbf24;">Rp {{ total_value|intcomma }}</h3>
+                    <p class="text-xs text-slate-500 mt-1">Nilai Inventory</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">
+                    <i class="fas fa-coins text-2xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <form method="get" class="flex items-center space-x-3">
+                <div class="relative">
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Cari Job Number, Item, atau Product..." class="glass-input w-80 pl-10 pr-4 py-2.5 rounded-lg">
+                    <i class="fas fa-search absolute left-3 top-3.5 text-slate-500"></i>
+                </div>
+                <button type="submit" class="btn-primary px-5 py-2.5 text-white rounded-lg transition-colors font-medium">
+                    <i class="fas fa-filter mr-2"></i>Filter
+                </button>
+                {% if search_query %}
+                <a href="{% url 'admin_produksi:inventory_reports' %}" class="px-5 py-2.5 rounded-lg transition-colors font-medium" style="background: rgba(71, 85, 105, 0.2); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <i class="fas fa-times mr-2"></i>Reset (Tampilkan Semua)
+                </a>
+                {% endif %}
+            </form>
+        </div>
+
+        <a href="{% url 'admin_produksi:export_inventory_excel' %}{% if search_query %}?search={{ search_query }}{% endif %}" class="btn-export inline-flex items-center px-6 py-2.5 text-white rounded-lg transition-all font-medium">
+            <i class="fas fa-file-excel mr-2"></i>
+            Export to Excel
+        </a>
+    </div>
+
+    <!-- Filter Info -->
+    {% if search_query %}
+    <div class="rounded-lg p-4" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
+        <p class="text-sm" style="color: #60a5fa;">
+            <i class="fas fa-filter mr-2"></i>
+            Menampilkan hasil filter: <strong>"{{ search_query }}"</strong>
+            <span class="ml-2">({{ total_items }} item ditemukan)</span>
+        </p>
+    </div>
+    {% else %}
+    <div class="rounded-lg p-4" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+        <p class="text-sm" style="color: #34d399;">
+            <i class="fas fa-check-circle mr-2"></i>
+            Menampilkan <strong>SEMUA</strong> item inventory dengan stok > 0
+            <span class="ml-2">(Total: {{ total_items }} items)</span>
+        </p>
+    </div>
+    {% endif %}
+
+    <!-- Report Table with Movements -->
+    {% for data in items_with_movements %}
+    <div class="glass-card rounded-xl overflow-hidden">
+        
+        <!-- Item Header -->
+        <div class="item-header px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background: rgba(14, 165, 164, 0.2); color: #0ea5a4;">
+                        <i class="fas fa-box text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100">
+                            <span class="font-mono" style="color: #0ea5a4;">{{ data.item.job.job_number }}</span>
+                            <span class="text-slate-600 mx-2">•</span>
+                            <span class="text-slate-200">{{ data.item.item_name }}</span>
+                        </h3>
+                        <p class="text-sm text-slate-400 mt-1">
+                            Product: <span class="font-medium text-slate-300">{{ data.item.product_name|default:"-" }}</span>
+                            {% if data.item.storage_location %}
+                                <span class="text-slate-600 mx-2">•</span>
+                                Location: <span class="font-medium text-slate-300">{{ data.item.storage_location }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                <button onclick="toggleMovement('movement-{{ forloop.counter }}')" class="btn-toggle px-4 py-2 text-white rounded-lg text-sm font-medium">
+                    <i class="fas fa-eye mr-2"></i>
+                    Lihat Movements
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Row -->
+        <div class="summary-row px-6 py-4">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: rgba(148, 163, 184, 0.7);">Initial Qty</p>
+                    <p class="text-lg font-bold text-slate-100">{{ data.item.initial_quantity|intcomma }}</p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: #34d399;">Total In</p>
+                    <p class="text-lg font-bold" style="color: #34d399;">{{ data.total_in|intcomma }}</p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: #f87171;">Total Out</p>
+                    <p class="text-lg font-bold" style="color: #f87171;">{{ data.total_out|intcomma }}</p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: #60a5fa;">Current Stock</p>
+                    <p class="text-lg font-bold" style="color: #60a5fa;">{{ data.item.current_stock|intcomma }}</p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: #a78bfa;">Unit Price</p>
+                    <p class="text-base font-bold" style="color: #a78bfa;">
+                        {% if data.item.unit_price %}
+                            Rp {{ data.item.unit_price|intcomma }}
+                        {% else %}
+                            <span class="text-xs" style="color: #fbbf24;">No HPP</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <p class="text-xs uppercase font-medium mb-1" style="color: #fbbf24;">Total Value</p>
+                    <p class="text-base font-bold" style="color: #fbbf24;">Rp {{ data.item.total_value|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Movement Details (Hidden by default) -->
+        <div id="movement-{{ forloop.counter }}" class="movement-section" style="display: none;">
+            <div class="px-6 py-3" style="background: rgba(30, 41, 59, 0.4); border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                <h4 class="text-sm font-bold text-slate-200 uppercase tracking-wide">
+                    <i class="fas fa-exchange-alt mr-2" style="color: #60a5fa;"></i>
+                    Stock Card - Movement History (Format SUNPLUS)
+                </h4>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="data-table w-full">
+                    <thead>
+                        <tr class="text-xs font-bold uppercase">
+                            <th class="px-6 py-3 text-left" style="color: rgba(148, 163, 184, 0.9);">Tanggal</th>
+                            <th class="px-6 py-3 text-left" style="color: rgba(148, 163, 184, 0.9);">Keterangan</th>
+                            <th class="px-6 py-3 text-left" style="color: rgba(148, 163, 184, 0.9);">Ref. Number</th>
+                            <th class="px-6 py-3 text-right" style="color: #34d399;">Masuk (+)</th>
+                            <th class="px-6 py-3 text-right" style="color: #f87171;">Keluar (-)</th>
+                            <th class="px-6 py-3 text-right" style="color: #60a5fa;">Stock</th>
+                            <th class="px-6 py-3 text-right" style="color: #fbbf24;">Saldo (Rp)</th>
+                            <th class="px-6 py-3 text-left" style="color: rgba(148, 163, 184, 0.9);">User</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        {% for mv_data in data.movements %}
+                        <tr>
+                            <td class="px-6 py-3">
+                                <span class="text-sm text-slate-300">{{ mv_data.movement.movement_date|date:"d/m/Y H:i" }}</span>
+                            </td>
+                            <td class="px-6 py-3">
+                                <div class="flex items-center space-x-2">
+                                    {% if mv_data.movement.movement_type == 'IN' %}
+                                        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                            <i class="fas fa-arrow-down mr-1"></i>IN
+                                        </span>
+                                    {% elif mv_data.movement.movement_type == 'OUT' %}
+                                        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                                            <i class="fas fa-arrow-up mr-1"></i>OUT
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                                            <i class="fas fa-cog mr-1"></i>ADJ
+                                        </span>
+                                    {% endif %}
+                                    <span class="text-sm text-slate-400">{{ mv_data.movement.notes|default:"Stock movement" }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-3">
+                                {% if mv_data.movement.reference_number %}
+                                    <span class="font-mono text-xs" style="color: #60a5fa;">{{ mv_data.movement.reference_number }}</span>
+                                {% else %}
+                                    <span class="text-xs text-slate-600">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-3 text-right">
+                                {% if mv_data.movement.movement_type == 'IN' %}
+                                    <span class="text-sm font-bold" style="color: #34d399;">{{ mv_data.movement.quantity|intcomma }}</span>
+                                {% else %}
+                                    <span class="text-sm" style="color: rgba(148, 163, 184, 0.3);">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-3 text-right">
+                                {% if mv_data.movement.movement_type == 'OUT' %}
+                                    <span class="text-sm font-bold" style="color: #f87171;">{{ mv_data.movement.quantity|intcomma }}</span>
+                                {% else %}
+                                    <span class="text-sm" style="color: rgba(148, 163, 184, 0.3);">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-3 text-right">
+                                <span class="text-sm font-bold" style="color: #60a5fa;">{{ mv_data.movement.stock_after|intcomma }}</span>
+                            </td>
+                            <td class="px-6 py-3 text-right">
+                                <span class="text-sm font-bold" style="color: #fbbf24;">{{ mv_data.saldo|intcomma }}</span>
+                            </td>
+                            <td class="px-6 py-3">
+                                {% if mv_data.movement.performed_by %}
+                                    <span class="text-sm text-slate-400">{{ mv_data.movement.performed_by.full_name }}</span>
+                                {% else %}
+                                    <span class="text-xs text-slate-600 italic">System</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="px-6 py-8 text-center text-slate-500">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                Belum ada movement
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+    {% empty %}
+    <div class="glass-card rounded-xl p-12 text-center">
+        <i class="fas fa-inbox text-6xl mb-4" style="color: rgba(71, 85, 105, 0.4);"></i>
+        <p class="text-slate-400 font-medium">Tidak ada data inventory</p>
+        {% if search_query %}
+        <p class="text-sm text-slate-500 mt-1">Tidak ada item yang cocok dengan filter "{{ search_query }}"</p>
+        <a href="{% url 'admin_produksi:inventory_reports' %}" class="btn-primary mt-4 inline-flex items-center px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium">
+            <i class="fas fa-list mr-2"></i>Tampilkan Semua
+        </a>
+        {% else %}
+        <p class="text-sm text-slate-500 mt-1">Semua item sudah habis atau belum ada yang masuk inventory</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <!-- Notes Section -->
+    <div class="rounded-xl p-6" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
+        <h4 class="text-sm font-bold mb-3 flex items-center" style="color: #fbbf24;">
+            <i class="fas fa-info-circle mr-2"></i>
+            Catatan Penting
+        </h4>
+        <ul class="space-y-2 text-sm text-slate-300">
+            <li class="flex items-start">
+                <i class="fas fa-check mr-2 mt-0.5" style="color: #34d399;"></i>
+                <span>Laporan menampilkan <strong class="text-slate-200">Stock Card</strong> lengkap dengan detail movement IN/OUT untuk setiap item</span>
+            </li>
+            <li class="flex items-start">
+                <i class="fas fa-check mr-2 mt-0.5" style="color: #34d399;"></i>
+                <span>Kolom <strong class="text-slate-200">STOCK</strong> menunjukkan jumlah barang (quantity), kolom <strong class="text-slate-200">SALDO</strong> menunjukkan nilai uang (Running Total)</span>
+            </li>
+            <li class="flex items-start">
+                <i class="fas fa-check mr-2 mt-0.5" style="color: #34d399;"></i>
+                <span>Format laporan mengikuti standar <strong class="text-slate-200">SUNPLUS</strong> untuk kemudahan analisa keuangan</span>
+            </li>
+            <li class="flex items-start">
+                <i class="fas fa-check mr-2 mt-0.5" style="color: #34d399;"></i>
+                <span>Klik tombol <strong class="text-slate-200">"Lihat Movements"</strong> untuk melihat detail pergerakan barang per item</span>
+            </li>
+            <li class="flex items-start">
+                <i class="fas fa-check mr-2 mt-0.5" style="color: #34d399;"></i>
+                <span>Gunakan filter untuk melihat <strong class="text-slate-200">1 job number spesifik</strong> atau kosongkan untuk melihat <strong class="text-slate-200">semua item</strong></span>
+            </li>
+        </ul>
+    </div>
+
+</div>
+
+<script>
+function toggleMovement(id) {
+    const element = document.getElementById(id);
+    const button = event.currentTarget;
+    
+    if (element.style.display === 'none') {
+        element.style.display = 'block';
+        button.innerHTML = '<i class="fas fa-eye-slash mr-2"></i>Sembunyikan Movements';
+        button.classList.add('active');
+    } else {
+        element.style.display = 'none';
+        button.innerHTML = '<i class="fas fa-eye mr-2"></i>Lihat Movements';
+        button.classList.remove('active');
+    }
+}
+</script>
+{% endblock %}

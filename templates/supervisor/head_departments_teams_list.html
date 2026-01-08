@@ -1,0 +1,189 @@
+<!-- templates/supervisor/head_departments_teams_list.html -->
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Head Departments" %} - ManuTrack{% endblock %}
+{% block page_title %}{% trans "Head Departments" %}{% endblock %}
+{% block breadcrumb %}{% trans "Department Heads" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-white mb-1">{% trans "Head of Departments" %}</h2>
+            <p class="text-sm text-gray-400">{% trans "View and manage department heads profiles" %}</p>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <!-- Search -->
+            <div class="relative">
+                <input type="text" 
+                       id="searchInput"
+                       placeholder="{% trans 'Search for name or role...' %}" 
+                       class="w-full sm:w-80 px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 transition-all">
+                <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"></i>
+            </div>
+            
+            <!-- View Toggle -->
+            <div class="flex items-center gap-1 bg-dark-800 border border-white/10 rounded-lg p-1">
+                <button id="gridView" class="px-3 py-1.5 rounded bg-orange-500/20 text-orange-400 transition-all">
+                    <i class="fas fa-th"></i>
+                </button>
+                <button id="listView" class="px-3 py-1.5 rounded text-gray-400 hover:text-white transition-all">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Team Grid -->
+    <div id="teamGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+        
+        {% for item in team_data %}
+        <div class="team-card bg-dark-900 border border-white/10 rounded-2xl overflow-hidden hover:border-indigo-500/30 transition-all duration-300 group" 
+             data-name="{{ item.user.full_name|lower }}" 
+             data-role="{{ item.user.get_role_display|lower }}">
+            
+            <!-- Cover Image -->
+            <div class="relative h-32 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 overflow-hidden">
+                {% if item.user.cover_image %}
+                    <img src="{{ item.user.cover_image.url }}" 
+                         alt="Cover" 
+                         class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
+                         loading="lazy">
+                {% else %}
+                    <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/10"></div>
+                {% endif %}
+                
+                <!-- Role Badge -->
+                <div class="absolute top-3 left-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 
+                        {% if item.user.role == 'supervisor' %}bg-yellow-500/20 border-yellow-500/30 text-yellow-400
+                        {% elif item.user.role == 'keuangan' %}bg-emerald-500/20 border-emerald-500/30 text-emerald-400
+                        {% elif item.user.role == 'admin' %}bg-cyan-500/20 border-cyan-500/30 text-cyan-400
+                        {% elif item.user.role == 'warehouse_admin' %}bg-blue-500/20 border-blue-500/30 text-blue-400
+                        {% elif item.user.role == 'head_maintenance' %}bg-amber-500/20 border-amber-500/30 text-amber-400
+                        {% else %}bg-gray-500/20 border-gray-500/30 text-gray-400{% endif %}
+                        border rounded-lg text-xs font-bold backdrop-blur-sm">
+                        {% if item.user.role == 'supervisor' %}<i class="fas fa-user-tie text-xs"></i>
+                        {% elif item.user.role == 'keuangan' %}<i class="fas fa-coins text-xs"></i>
+                        {% elif item.user.role == 'admin' %}<i class="fas fa-cogs text-xs"></i>
+                        {% elif item.user.role == 'warehouse_admin' %}<i class="fas fa-warehouse text-xs"></i>
+                        {% elif item.user.role == 'head_maintenance' %}<i class="fas fa-hard-hat text-xs"></i>
+                        {% endif %}
+                        {{ item.user.get_role_display }}
+                    </span>
+                </div>
+                
+                <!-- Action buttons -->
+                <div class="absolute top-3 right-3 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button class="w-8 h-8 bg-dark-900/80 backdrop-blur-sm border border-white/10 rounded-lg flex items-center justify-center text-gray-400 hover:text-yellow-400 transition-colors"
+                            title="Favorite">
+                        <i class="fas fa-star text-sm"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Profile Info -->
+            <div class="p-6 text-center">
+                <!-- Avatar -->
+                <div class="relative -mt-16 mb-4 inline-block">
+                    {% if item.user.avatar %}
+                        <img src="{{ item.user.avatar.url }}" 
+                             alt="{{ item.user.full_name }}" 
+                             class="w-24 h-24 rounded-2xl object-cover border-4 border-dark-900 shadow-xl"
+                             loading="lazy">
+                    {% else %}
+                        <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold border-4 border-dark-900 shadow-xl">
+                            {{ item.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Online indicator -->
+                    <span class="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-dark-900 rounded-full"></span>
+                </div>
+                
+                <!-- Name & Role -->
+                <h3 class="text-lg font-bold text-white mb-1">{{ item.user.full_name }}</h3>
+                <p class="text-sm text-gray-400 mb-6">{{ item.user.get_role_display }}</p>
+                
+                <!-- View Profile Button -->
+                <a href="{% url 'supervisor:head_department_member_profile' item.user.id %}" 
+                   class="block w-full py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 hover:border-indigo-500/50 rounded-lg text-indigo-400 hover:text-indigo-300 font-semibold text-sm transition-all">
+                    {% trans "View Profile" %}
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full text-center py-16">
+            <i class="fas fa-user-tie text-6xl text-gray-700 mb-4"></i>
+            <p class="text-gray-400">{% trans "No department heads found" %}</p>
+        </div>
+        {% endfor %}
+        
+    </div>
+    
+    <!-- No Results -->
+    <div id="noResults" class="hidden text-center py-16">
+        <i class="fas fa-search text-6xl text-gray-700 mb-4"></i>
+        <p class="text-gray-400 text-lg mb-2">{% trans "No results found" %}</p>
+        <p class="text-gray-500 text-sm">{% trans "Try adjusting your search" %}</p>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    const teamCards = document.querySelectorAll('.team-card');
+    const noResults = document.getElementById('noResults');
+    const teamGrid = document.getElementById('teamGrid');
+    
+    searchInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        let visibleCount = 0;
+        
+        teamCards.forEach(card => {
+            const name = card.dataset.name;
+            const role = card.dataset.role;
+            
+            if (name.includes(searchTerm) || role.includes(searchTerm)) {
+                card.style.display = '';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        if (visibleCount === 0) {
+            teamGrid.style.display = 'none';
+            noResults.classList.remove('hidden');
+        } else {
+            teamGrid.style.display = '';
+            noResults.classList.add('hidden');
+        }
+    });
+    
+    // View toggle
+    document.getElementById('gridView').addEventListener('click', function() {
+        this.classList.add('bg-orange-500/20', 'text-orange-400');
+        this.classList.remove('text-gray-400');
+        document.getElementById('listView').classList.remove('bg-orange-500/20', 'text-orange-400');
+        document.getElementById('listView').classList.add('text-gray-400');
+        teamGrid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6';
+    });
+    
+    document.getElementById('listView').addEventListener('click', function() {
+        this.classList.add('bg-orange-500/20', 'text-orange-400');
+        this.classList.remove('text-gray-400');
+        document.getElementById('gridView').classList.remove('bg-orange-500/20', 'text-orange-400');
+        document.getElementById('gridView').classList.add('text-gray-400');
+        teamGrid.className = 'grid grid-cols-1 gap-4';
+    });
+</script>
+{% endblock %}

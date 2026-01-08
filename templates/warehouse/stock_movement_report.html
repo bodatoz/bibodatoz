@@ -1,0 +1,257 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Stock Movement Report - Warehouse{% endblock %}
+{% block page_title %}Stock Movement Report{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header with Export -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1">Stock Movement Report</h2>
+            <p class="text-slate-500 text-sm">Semua transaksi stock (GRN, GI, Production Return, Indirect, Adjustment)</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'warehouse:export_stock_movement_pdf' %}?{{ request.GET.urlencode }}" 
+               class="inline-flex items-center px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition shadow-lg hover:shadow-xl">
+                <i class="fas fa-file-pdf mr-2"></i>
+                Export PDF
+            </a>
+            <button onclick="exportToExcel()" 
+                    class="inline-flex items-center px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition shadow-lg hover:shadow-xl">
+                <i class="fas fa-file-excel mr-2"></i>
+                Export Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-slate-600 font-medium">Total Transactions</span>
+                <i class="fas fa-exchange-alt text-purple-500"></i>
+            </div>
+            <p class="text-3xl font-bold text-slate-800">{{ movements|length }}</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-green-700 font-medium">Total IN</span>
+                <i class="fas fa-arrow-down text-green-600"></i>
+            </div>
+            <p class="text-2xl font-bold text-green-700">{{ total_in|floatformat:2 }}</p>
+            <p class="text-xs text-green-600 mt-1">Rp {{ total_value_in|floatformat:0 }}</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-6 border border-red-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-red-700 font-medium">Total OUT</span>
+                <i class="fas fa-arrow-up text-red-600"></i>
+            </div>
+            <p class="text-2xl font-bold text-red-700">{{ total_out|floatformat:2 }}</p>
+            <p class="text-xs text-red-600 mt-1">Rp {{ total_value_out|floatformat:0 }}</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-purple-700 font-medium">Net Movement</span>
+                <i class="fas fa-balance-scale text-purple-600"></i>
+            </div>
+            {% with net=total_in|add:"-"|add:total_out %}
+            <p class="text-2xl font-bold text-purple-700">{{ net|floatformat:2 }}</p>
+            {% endwith %}
+        </div>
+    </div>
+
+    <!-- Sunplus Info -->
+    <div class="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
+        <div class="flex items-start gap-3">
+            <div class="flex-shrink-0 mt-0.5">
+                <i class="fas fa-info-circle text-blue-600 text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-blue-900 mb-1">Sunplus Compatible Report</h4>
+                <p class="text-xs text-blue-700">
+                    Laporan ini mencakup semua jenis transaksi stock termasuk Stock Adjustments (approved). 
+                    Format compatible dengan sistem finance Sunplus untuk audit trail lengkap.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Date From</label>
+                <input type="date" name="date_from" value="{{ date_from }}"
+                       class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Date To</label>
+                <input type="date" name="date_to" value="{{ date_to }}"
+                       class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Transaction Type</label>
+                <select name="type" class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+                    <option value="">All Types</option>
+                    <option value="GRN" {% if transaction_type == 'GRN' %}selected{% endif %}>GRN (Receipt)</option>
+                    <option value="GI" {% if transaction_type == 'GI' %}selected{% endif %}>GI (Issue)</option>
+                    <option value="RETURN" {% if transaction_type == 'RETURN' %}selected{% endif %}>Production Return</option>
+                    <option value="INDIRECT" {% if transaction_type == 'INDIRECT' %}selected{% endif %}>Indirect Material</option>
+                    <option value="ADJUSTMENT" {% if transaction_type == 'ADJUSTMENT' %}selected{% endif %}>Stock Adjustment</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Item (SKU/Name)</label>
+                <input type="text" name="item" value="{{ item_filter }}" placeholder="Search item..."
+                       class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition">
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition font-semibold">
+                    <i class="fas fa-filter mr-2"></i>Filter
+                </button>
+                <a href="{% url 'warehouse:stock_movement_report' %}" class="px-4 py-3 bg-slate-200 text-slate-700 rounded-xl hover:bg-slate-300 transition">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Movement Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {% if movements %}
+        <div class="overflow-x-auto">
+            <table class="w-full" id="movementTable">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Date</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Type</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Reference</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Item</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Location</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Qty IN</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Qty OUT</th>
+                        <th class="text-right py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Value</th>
+                        <th class="text-left py-4 px-6 text-xs font-semibold text-slate-600 uppercase tracking-wider">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for movement in movements %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-4 px-6">
+                            <span class="text-sm text-slate-700">{{ movement.date|date:"d M Y" }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            {% if movement.type == 'GRN' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                                <i class="fas fa-arrow-down mr-1"></i> GRN
+                            </span>
+                            {% elif movement.type == 'GI' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+                                <i class="fas fa-arrow-up mr-1"></i> GI
+                            </span>
+                            {% elif movement.type == 'INDIRECT' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
+                                <i class="fas fa-dolly mr-1"></i> Indirect
+                            </span>
+                            {% elif movement.type == 'ADJUSTMENT' %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
+                                <i class="fas fa-sliders mr-1"></i> Adjustment
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                                <i class="fas fa-undo mr-1"></i> Return
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="font-mono text-sm text-purple-600">{{ movement.reference }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <p class="font-medium text-slate-800 text-sm">{{ movement.item.name|truncatechars:30 }}</p>
+                            <p class="text-xs font-mono text-slate-500">{{ movement.item.sku }}</p>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-xs font-mono text-purple-600">{{ movement.location.code }}</span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            {% if movement.quantity_in > 0 %}
+                            <span class="text-sm font-semibold text-green-600">+{{ movement.quantity_in|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-sm text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            {% if movement.quantity_out > 0 %}
+                            <span class="text-sm font-semibold text-red-600">-{{ movement.quantity_out|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-sm text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="text-sm font-semibold text-slate-700">Rp {{ movement.value|floatformat:0 }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-xs text-slate-500">{{ movement.notes|truncatechars:30 }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-100 border-t-2 border-slate-300">
+                    <tr>
+                        <td colspan="5" class="py-4 px-6 text-right font-bold text-slate-800">Totals:</td>
+                        <td class="py-4 px-6 text-right font-bold text-green-700">+{{ total_in|floatformat:2 }}</td>
+                        <td class="py-4 px-6 text-right font-bold text-red-700">-{{ total_out|floatformat:2 }}</td>
+                        <td class="py-4 px-6 text-right">
+                            <div class="text-xs text-slate-600 mb-1">IN: Rp {{ total_value_in|floatformat:0 }}</div>
+                            <div class="text-xs text-slate-600">OUT: Rp {{ total_value_out|floatformat:0 }}</div>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="p-4 bg-blue-50 border-t border-blue-200">
+            <p class="text-xs text-blue-700 text-center">
+                <i class="fas fa-info-circle mr-1"></i>
+                Showing latest 100 transactions per type. Use filters to narrow down results.
+            </p>
+        </div>
+        {% else %}
+        <div class="text-center py-16">
+            <i class="fas fa-exchange-alt text-slate-300 text-5xl mb-4"></i>
+            <p class="text-xl text-slate-400 font-medium">No movement data available</p>
+            <p class="text-sm text-slate-500 mt-2">Try adjusting your filters</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function exportToExcel() {
+    // Simple client-side Excel export using SheetJS
+    const table = document.getElementById('movementTable');
+    
+    if (!table) {
+        alert('No data to export');
+        return;
+    }
+    
+    // Create workbook
+    const wb = XLSX.utils.table_to_book(table, {sheet: "Stock Movement"});
+    
+    // Generate filename
+    const filename = `Stock_Movement_${new Date().toISOString().slice(0,10)}.xlsx`;
+    
+    // Download
+    XLSX.writeFile(wb, filename);
+}
+</script>
+
+<!-- Include SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+{% endblock %}

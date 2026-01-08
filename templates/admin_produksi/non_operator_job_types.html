@@ -1,0 +1,339 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Job Types - Admin Produksi{% endblock %}
+{% block page_title %}Non-Operator Job Types{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .form-section {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(14, 165, 164, 0.1));
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(167, 139, 250, 0.5);
+        box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-add {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-add:hover {
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-search {
+        background: rgba(30, 41, 59, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .btn-search:hover {
+        background: rgba(30, 41, 59, 0.8);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-reset {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-reset:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    .modal-backdrop {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(8px);
+    }
+
+    .modal-content {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.95), rgba(15, 23, 32, 0.95));
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <div class="header-gradient rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="p-2 rounded-lg" style="background: rgba(167, 139, 250, 0.15); border: 1px solid rgba(167, 139, 250, 0.3);">
+                        <i class="fas fa-briefcase" style="color: #a78bfa;"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-100">Non-Operator Job Types</h2>
+                </div>
+                <p class="text-slate-400 text-sm ml-1">Total: <span class="font-bold text-slate-200">{{ total_job_types }}</span> types registered</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="form-section px-6 py-4">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-plus-circle" style="color: #34d399;"></i>
+                Add New Job Type
+            </h3>
+        </div>
+        
+        <div class="p-6">
+            <form method="POST" action="{% url 'admin_produksi:non_operator_job_types' %}" class="grid grid-cols-1 md:grid-cols-6 gap-6 items-end">
+                {% csrf_token %}
+                
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Job Type Name <span style="color: #f87171;">*</span></label>
+                    <input type="text" name="job_type_name" required
+                           class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                           placeholder="e.g., QC, Packing, Finishing">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Description <span class="text-slate-500 font-normal">(Optional)</span></label>
+                    <input type="text" name="description"
+                           class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                           placeholder="Brief description of the job type">
+                </div>
+                
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">Avg Speed / Hour <span style="color: #f87171;">*</span></label>
+                    <input type="number" name="average_speed_rate" required step="0.01" min="0"
+                           class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                           placeholder="e.g., 500">
+                </div>
+                
+                <div class="md:col-span-1">
+                    <button type="submit" class="btn-add w-full px-6 py-2.5 text-white rounded-xl font-bold transition flex items-center justify-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        <span>Add</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5">
+        <form method="GET" class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1 relative">
+                <input type="text" name="search" value="{{ search_query }}" 
+                       placeholder="Search job type name or description..."
+                       class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition">
+                <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-500"></i>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" 
+                        class="btn-search px-6 py-2.5 rounded-xl font-bold transition flex items-center gap-2">
+                    <i class="fas fa-search"></i>
+                    <span>Search</span>
+                </button>
+                <a href="{% url 'admin_produksi:non_operator_job_types' %}" 
+                   class="btn-reset px-4 py-2.5 rounded-xl font-bold transition flex items-center gap-2" title="Reset">
+                    <i class="fas fa-redo-alt"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="data-table rounded-2xl overflow-hidden">
+        {% if job_types %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-4">Job Type Name</th>
+                        <th class="px-6 py-4">Description</th>
+                        <th class="px-6 py-4 text-right">Avg Speed (per hour)</th>
+                        <th class="px-6 py-4">Created Date</th>
+                        <th class="px-6 py-4 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for job_type in job_types %}
+                    <tr class="group">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3);">
+                                    <i class="fas fa-briefcase"></i>
+                                </div>
+                                <span class="font-bold text-slate-100">{{ job_type.job_type_name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-slate-400">{{ job_type.description|default:"-" }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <span class="font-mono font-bold px-2 py-1 rounded" style="color: #60a5fa; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">
+                                {{ job_type.average_speed_rate|floatformat:0 }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-slate-400">
+                            {{ job_type.created_at|date:"d M Y" }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <a href="{% url 'admin_produksi:edit_non_operator_job_type' job_type.id %}" 
+                                   class="p-2 rounded-lg transition" 
+                                   style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                
+                                <button type="button" 
+                                        onclick="openDeleteModal('{% url 'admin_produksi:delete_non_operator_job_type' job_type.id %}', '{{ job_type.job_type_name|escapejs }}')"
+                                        class="p-2 rounded-lg transition"
+                                        style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);"
+                                        title="Delete">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-16" style="background: rgba(15, 23, 42, 0.3);">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style="background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255, 255, 255, 0.05);">
+                <i class="fas fa-briefcase text-4xl" style="color: rgba(71, 85, 105, 0.5);"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-200 mb-2">No Job Types Found</h3>
+            <p class="text-slate-400 text-sm mb-6">
+                {% if search_query %}Try adjusting your search keywords.{% else %}Start by adding your first manual job type (e.g., QC, Packing).{% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="info-box rounded-xl p-5 flex items-start gap-4">
+        <div class="flex-shrink-0 mt-1">
+            <i class="fas fa-info-circle text-xl" style="color: #60a5fa;"></i>
+        </div>
+        <div>
+            <h4 class="text-sm font-bold uppercase tracking-wider mb-2" style="color: #60a5fa;">Tentang Job Types</h4>
+            <ul class="text-sm space-y-1 list-disc list-inside" style="color: rgba(96, 165, 250, 0.9);">
+                <li>Digunakan untuk mendefinisikan pekerjaan <strong>Manual / Non-Mesin</strong>.</li>
+                <li>Contoh: <strong>Quality Control (QC), Packing, Finishing Manual, Sortir</strong>.</li>
+                <li>Operator akan memilih tipe pekerjaan ini saat melakukan aktivitas non-mesin.</li>
+                <li><strong>Avg Speed</strong> digunakan untuk estimasi waktu penyelesaian job (Standard Time Calculation).</li>
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<div id="deleteModal" class="modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="modal-content rounded-2xl w-full max-w-sm overflow-hidden transform scale-100 transition-all">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">
+                <i class="fas fa-trash-alt text-2xl"></i>
+            </div>
+            
+            <h3 class="text-xl font-bold text-slate-100 mb-2">Hapus Job Type?</h3>
+            <p class="text-sm text-slate-400 mb-6">
+                Apakah Anda yakin ingin menghapus <br>
+                <span id="deleteItemName" class="font-bold text-slate-200">"Nama Job Type"</span>?
+                <br><span class="text-xs mt-1 block font-medium" style="color: #f87171;">Tindakan ini tidak dapat dibatalkan.</span>
+            </p>
+            
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeDeleteModal()" 
+                        class="px-5 py-2.5 font-bold rounded-xl transition w-full" style="background: rgba(71, 85, 105, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-secondary);">
+                    Batal
+                </button>
+                
+                <form id="deleteForm" method="POST" class="w-full">
+                    {% csrf_token %}
+                    <button type="submit" 
+                       class="w-full px-5 py-2.5 text-white font-bold rounded-xl transition flex items-center justify-center" style="background: linear-gradient(135deg, #ef4444, #dc2626); border: 1px solid rgba(239, 68, 68, 0.3); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);">
+                        Ya, Hapus
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openDeleteModal(actionUrl, name) {
+        // Set action URL for the form
+        document.getElementById('deleteForm').action = actionUrl;
+        // Set item name text
+        document.getElementById('deleteItemName').textContent = `"${name}"`;
+        
+        // Show modal
+        const modal = document.getElementById('deleteModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+        const modal = document.getElementById('deleteModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeDeleteModal();
+        }
+    });
+</script>
+{% endblock %}

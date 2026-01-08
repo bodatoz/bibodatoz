@@ -1,0 +1,859 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% trans "Production Admin Panel" %}{% endblock %}</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            950: '#020617',
+                            900: '#0f172a', 
+                            850: '#1e293b',
+                            800: '#334155',
+                            700: '#475569'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        :root {
+            --primary: #18c5c5ff;
+            --primary-soft: rgba(14, 165, 164, 0.18);
+            --primary-glow: rgba(14, 165, 164, 0.18);
+            --bg-primary: #09090b;
+            --bg-secondary: #0f1720;
+            --bg-tertiary: #111216;
+            --text-primary: #e6f7f5;
+            --text-secondary: #cbd5e1;
+            --text-muted: rgba(203, 213, 225, 0.45);
+            --border-color: rgba(255, 255, 255, 0.03);
+            --border-hover: rgba(255, 255, 255, 0.08);
+            --activity-panel-width: 21rem;
+        }
+
+        html.dark, body { 
+            background-color: var(--bg-primary); 
+            color: var(--text-secondary); 
+        }
+
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(14,165,164,0.03) 0px, transparent 25%),
+                radial-gradient(circle at 90% 90%, rgba(6,95,70,0.02) 0px, transparent 30%);
+        }
+
+        /* ========== SIDEBAR ========== */
+        #sidebar {
+            background: linear-gradient(180deg, rgba(30, 49, 77, 0.8), rgba(10,12,15,0.82));
+            backdrop-filter: blur(4px);
+            border-right: 1px solid rgba(255,255,255,0.03);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .nav-link {
+            position: relative;
+            transition: all 0.2s ease;
+            color: rgba(203,213,225,0.8);
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: linear-gradient(90deg, rgba(14,165,164,0.04), transparent 60%);
+            color: #e6ffff;
+            transform: translateX(6px);
+            border-left-color: rgba(14,165,164,0.3);
+        }
+
+        .nav-link i {
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover i {
+            transform: scale(1.08);
+            filter: brightness(1.2);
+        }
+
+        .active-nav {
+            background: linear-gradient(90deg, rgba(14,165,164,0.08), rgba(14,165,164,0.02)) !important;
+            color: #bff7f3 !important;
+            border-left: 3px solid rgba(14,165,164,0.9);
+            font-weight: 600;
+        }
+
+        .active-nav i {
+            color: var(--primary) !important;
+            text-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        .nav-section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(203,213,225,0.3);
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            padding-left: 1.25rem;
+            opacity: 0.6;
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+
+        @media (min-width: 1024px) {
+            body.sidebar-hidden #sidebar { transform: translateX(-100%); }
+            body.sidebar-hidden .main-content { margin-left: 0 !important; }
+            body:not(.sidebar-hidden) .main-content { margin-left: 17rem; }
+        }
+
+        @media (max-width: 1023px) {
+            #sidebar { transform: translateX(-100%); width: 17rem; }
+            #sidebar.sidebar-open { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+
+        header.page-header {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            background: linear-gradient(180deg, rgba(8,10,12,0.45), rgba(10,12,15,0.36));
+            backdrop-filter: blur(4px);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .header-left { display: flex; gap: 12px; align-items: center; }
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+
+        /* ========== ACTIVITY CENTER PANEL ========== */
+        #activityCenterPanel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: var(--activity-panel-width);
+            height: 100vh;
+            background: linear-gradient(180deg, rgba(1, 1, 2, 0.8), rgba(10,12,15,0.82));
+            backdrop-filter: blur(4px);
+            border-left: 1px solid rgba(255,255,255,0.03);
+            box-shadow: -4px 0 24px rgba(0,0,0,0.4);
+            z-index: 70;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+
+        #activityCenterPanel.open {
+            transform: translateX(0);
+        }
+
+        /* Activity Panel Styling */
+        .activity-panel-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(4, 18, 26, 0.95);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .activity-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(203,213,225,0.3);
+            margin-top: 24px;
+            margin-bottom: 12px;
+            padding-left: 16px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            margin: 0 8px 8px 8px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(255,255,255,0.04);
+            transition: all 0.2s ease;
+        }
+
+        .activity-item:hover {
+            background: rgba(30, 41, 59, 0.5);
+            border-color: rgba(14,165,164,0.2);
+            transform: translateX(-4px);
+        }
+
+        .activity-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 16px;
+        }
+
+        .activity-icon.blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .activity-icon.green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .activity-icon.orange { background: rgba(251, 146, 60, 0.15); color: #fb923c; }
+        .activity-icon.purple { background: rgba(168, 85, 247, 0.15); color: #a78bfa; }
+
+        .active-operator-card {
+            padding: 12px;
+            margin: 0 8px 8px 8px;
+            border-radius: 10px;
+            background: rgba(14, 165, 164, 0.08);
+            border: 1px solid rgba(14, 165, 164, 0.15);
+            transition: all 0.2s ease;
+        }
+
+        .active-operator-card:hover {
+            background: rgba(14, 165, 164, 0.12);
+            border-color: rgba(14, 165, 164, 0.25);
+            transform: translateX(-4px);
+        }
+
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Backdrop for Activity Center */
+        #activityCenterBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 65;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #activityCenterBackdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            #activityCenterPanel {
+                width: 100%;
+            }
+        }
+
+        /* Scrollbars */
+        .custom-scroll { 
+            scrollbar-width: thin; 
+            scrollbar-color: rgba(255,255,255,0.06) transparent; 
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { 
+            background: rgba(255,255,255,0.06); 
+            border-radius: 999px; 
+        }
+
+        /* Dropdown Animation */
+        .dropdown-menu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .dropdown-menu.open {
+            max-height: 500px;
+            opacity: 1;
+        }
+
+        .dropdown-toggle i.fa-chevron-down {
+            transition: transform 0.3s ease;
+        }
+
+        .dropdown-toggle.open i.fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        /* Toasts */
+        .toast {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+            background: linear-gradient(180deg, rgba(12,14,17,0.9), rgba(8,10,12,0.9));
+            border: 1px solid rgba(255,255,255,0.04);
+            color: #e6f7f5;
+            transform: translateY(24px);
+            opacity: 0;
+            animation: toast-in .45s forwards ease;
+        }
+
+        .toast + .toast { margin-top: 10px; }
+
+        @keyframes toast-in {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Mobile overlay */
+        #mobile-overlay {
+            transition: opacity .18s ease;
+            background: rgba(2,6,23,0.6);
+        }
+
+        @media (max-width: 1023px) {
+            aside#sidebar {
+                transform: translateX(-100%);
+            }
+            aside#sidebar.sidebar-open {
+                transform: translateX(0);
+            }
+            .main-content {
+                transform: translateX(0) !important;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+
+        /* Selection */
+        ::selection {
+            background: rgba(14, 165, 164, 0.3);
+            color: #e6f7f5;
+        }
+
+        /* Focus states */
+        *:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="antialiased">
+
+    <!-- TOASTS / MESSAGES -->
+    <div id="toasts-container" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[120] pointer-events-none">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="toast pointer-events-auto">
+                <div style="display:flex; gap:12px; align-items:center;">
+                    <div style="width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; background: rgba(14,165,164,0.06);">
+                        {% if message.tags == 'success' %}
+                            <i class="fas fa-check text-teal-400 text-lg"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fas fa-times text-rose-400 text-lg"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fas fa-exclamation text-amber-400 text-lg"></i>
+                        {% else %}
+                            <i class="fas fa-info text-sky-400 text-lg"></i>
+                        {% endif %}
+                    </div>
+                    <div style="flex:1;">
+                        <div style="font-weight:700; color:#e6f7f5; margin-bottom:4px;">
+                            {% if message.tags == 'success' %}{% trans "Success" %}{% elif message.tags == 'error' %}{% trans "Failed" %}{% elif message.tags == 'warning' %}{% trans "Warning" %}{% else %}{% trans "Info" %}{% endif %}
+                        </div>
+                        <div style="color:rgba(227,244,242,0.85); font-size:0.92rem;">{{ message }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-[17rem] flex flex-col" aria-label="Sidebar" role="navigation">
+        <!-- Brand Header -->
+        <div class="h-16 flex items-center px-6 border-b border-white/5 flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white" style="background: linear-gradient(135deg, rgba(14,165,164,0.18), rgba(6,95,70,0.12)); box-shadow: 0 6px 18px rgba(2,6,23,0.6);">
+                    <i class="fas fa-industry text-base"></i>
+                </div>
+                <div>
+                    <div class="text-lg font-extrabold text-slate-100 tracking-tight">
+                        ManuTrack <span style="color:#0ea5a4;">PROD</span>
+                    </div>
+                    <div class="text-[11px] font-semibold" style="color:rgba(203,213,225,0.45);">{% trans "Production Control" %}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Profile Section -->
+        <div class="px-4 py-4 border-b border-white/5 flex-shrink-0">
+            <div class="rounded-xl p-3 flex items-center space-x-3 border" style="background: rgba(30, 41, 59, 0.3); backdrop-filter: blur(8px); border-color: rgba(255,255,255,0.05);">
+                <div class="relative">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" class="w-10 h-10 rounded-full object-cover shadow-sm" style="ring: 2px; ring-color: rgba(14,165,164,0.3);">
+                    {% else %}
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-xs text-white font-bold shadow-sm" style="background: linear-gradient(to bottom right, #14b8a6, #0891b2);">
+                            {{ request.user.full_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 rounded-full" style="border-color: #0f1720;"></span>
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-sm font-bold text-slate-100 truncate">{{ request.user.full_name }}</p>
+                    <p class="text-xs truncate font-medium" style="color: rgba(203,213,225,0.45);">{% trans "Production Admin" %}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="sidebar-scroll-area" class="flex-1 overflow-y-auto custom-scroll py-3 px-3 space-y-1" aria-label="Main navigation">
+            {% with url_name=request.resolver_match.url_name %}
+
+            {# ========== SIDEBAR FOR SIRKULASI (Inventory Only) ========== #}
+            {% if request.user.role == 'sirkulasi' %}
+                <div class="nav-section-title">{% trans "Inventory" %}</div>
+                
+                <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'inventory_dashboard' %}active-nav{% endif %}">
+                    <i class="fas fa-warehouse w-6 text-center mr-2.5" style="color: #60a5fa;"></i>
+                    {% trans "Inventory Dashboard" %}
+                </a>
+
+                <a href="{% url 'admin_produksi:stock_out_form' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'stock_out_form' %}active-nav{% endif %}">
+                    <i class="fas fa-arrow-down w-6 text-center mr-2.5" style="color: #fb7185;"></i>
+                    {% trans "Stock Withdrawal" %}
+                </a>
+
+                <a href="{% url 'admin_produksi:stock_out_history' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'stock_out_history' %}active-nav{% endif %}">
+                    <i class="fas fa-history w-6 text-center mr-2.5" style="color: #94a3b8;"></i>
+                    {% trans "Withdrawal History" %}
+                </a>
+
+            {# ========== NORMAL SIDEBAR FOR ADMIN & SUPERADMIN ========== #}
+            {% else %}
+            <div class="nav-section-title">{% trans "Dashboard" %}</div>
+            <a href="{% url 'admin_produksi:main_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'main_dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-pie w-6 text-center mr-2.5" style="color: #22d3ee;"></i>
+                {% trans "Main Dashboard" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:analytic_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'analytic_dashboard' %}active-nav{% endif %}">
+                <i class="fas fa-chart-line w-6 text-center mr-2.5" style="color: #c084fc;"></i>
+                {% trans "Analytic Dashboard" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:dashboard_live_monitoring' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'dashboard_live_monitoring' %}active-nav{% endif %}">
+                <i class="fas fa-video w-6 text-center mr-2.5" style="color: #fb7185;"></i>
+                {% trans "Production Floors" %}
+            </a>
+
+            <div class="nav-section-title">{% trans "Inventory" %}</div>
+            <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'inventory_dashboard' or url_name == 'inventory_item_detail' or url_name == 'update_inventory_location' %}active-nav{% endif %}">
+                <i class="fas fa-warehouse w-6 text-center mr-2.5" style="color: #818cf8;"></i>
+                {% trans "Production Inventory" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:inventory_reports' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'inventory_reports' %}active-nav{% endif %}">
+                <i class="fas fa-file-invoice w-6 text-center mr-2.5" style="color: #a78bfa;"></i>
+                {% trans "Inventory Reports" %}
+            </a>
+
+            <div class="nav-section-title">{% trans "Planning & Jobs" %}</div>
+            <a href="{% url 'admin_produksi:products' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'products' %}active-nav{% endif %}">
+                <i class="fas fa-box-open w-6 text-center mr-2.5" style="color: #60a5fa;"></i>
+                {% trans "Master Products" %}
+            </a>
+
+            <div>
+                <button onclick="toggleDropdown('jobsDropdown')" 
+                        class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg nav-link text-sm font-medium dropdown-toggle {% if url_name == 'create_jobs' or url_name == 'create_job_form' or url_name == 'job_list' %}active-nav{% endif %}">
+                    <div class="flex items-center">
+                        <i class="fas fa-clipboard-list w-6 text-center mr-2.5" style="color: #2dd4bf;"></i>
+                        <span>{% trans "Job Management" %}</span>
+                    </div>
+                    <div class="flex items-center">
+                        {% if pending_supervisor_jobs_count > 0 %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full mr-2" style="background: rgba(251,113,133,0.2); color: #fb7185; border: 1px solid rgba(251,113,133,0.3);">{{ pending_supervisor_jobs_count }}</span>
+                        {% endif %}
+                        <i class="fas fa-chevron-down text-xs opacity-50"></i>
+                    </div>
+                </button>
+                
+                <div id="jobsDropdown" class="dropdown-menu pl-9 pr-2 space-y-1 mt-1 {% if url_name == 'create_jobs' or url_name == 'create_job_form' or url_name == 'job_list' %}open{% endif %}">
+                    <a href="{% url 'admin_produksi:create_jobs' %}" 
+                       class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium hover:bg-cyan-500/10 transition {% if url_name == 'create_jobs' %}bg-cyan-500/10{% endif %}" style="color: {% if url_name == 'create_jobs' %}#14b8a6{% else %}rgba(203,213,225,0.7){% endif %};">
+                        <span>{% trans "New Job Order" %}</span>
+                        {% if pending_supervisor_jobs_count > 0 %}
+                        <span class="w-2 h-2 bg-rose-400 rounded-full"></span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'admin_produksi:job_list' %}" 
+                       class="flex items-center px-3 py-2 rounded-lg text-xs font-medium hover:bg-cyan-500/10 transition {% if url_name == 'job_list' %}bg-cyan-500/10{% endif %}" style="color: {% if url_name == 'job_list' %}#14b8a6{% else %}rgba(203,213,225,0.7){% endif %};">
+                        {% trans "All Job Lists" %}
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-section-title">{% trans "Settings" %}</div>
+            <a href="{% url 'admin_produksi:machines' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'machines' %}active-nav{% endif %}">
+                <i class="fas fa-cogs w-6 text-center mr-2.5" style="color: #94a3b8;"></i>
+                {% trans "Machines" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:product_workflows' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'product_workflows' %}active-nav{% endif %}">
+                <i class="fas fa-project-diagram w-6 text-center mr-2.5" style="color: #34d399;"></i>
+                {% trans "Workflows" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:non_operator_job_types' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'non_operator_job_types' %}active-nav{% endif %}">
+                <i class="fas fa-briefcase w-6 text-center mr-2.5" style="color: #94a3b8;"></i>
+                {% trans "Job Types" %}
+            </a>
+
+            <div class="nav-section-title">{% trans "Analysis" %}</div>
+            <a href="{% url 'admin_produksi:job_progress_list' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'job_progress_list' %}active-nav{% endif %}">
+                <i class="fas fa-chart-bar w-6 text-center mr-2.5" style="color: #10b981;"></i>
+                {% trans "Job Progress" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:daily_work_reports' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'daily_work_reports' %}active-nav{% endif %}">
+                <i class="fas fa-calendar-check w-6 text-center mr-2.5" style="color: #60a5fa;"></i>
+                {% trans "Daily Reports" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:work_duration_tracking' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'work_duration_tracking' or url_name == 'work_duration_detail' or url_name == 'work_duration_settings' %}active-nav{% endif %}">
+                <i class="fas fa-user-clock w-6 text-center mr-2.5" style="color: #818cf8;"></i>
+                {% trans "Work Duration" %}
+            </a>
+
+            <a href="{% url 'admin_produksi:waste_analysis' %}" class="nav-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium {% if url_name == 'waste_analysis' %}active-nav{% endif %}">
+                <i class="fas fa-recycle w-6 text-center mr-2.5" style="color: #f87171;"></i>
+                {% trans "Waste Analysis" %}
+            </a>
+
+            <div class="h-16"></div>
+            {% endif %}
+            {% endwith %}
+        </nav>
+
+        <!-- Logout Button -->
+        <div class="p-4 border-t border-white/5 flex items-center gap-2" style="background: rgba(15, 23, 42, 0.3);">
+            <a href="{% url 'accounts:logout' %}" class="flex-1 flex items-center justify-center space-x-2 py-2.5 px-4 rounded-lg border text-sm font-bold group transition-all" style="border-color: rgba(255,255,255,0.1); color: rgba(203,213,225,0.8);" onmouseover="this.style.background='rgba(251,113,133,0.1)'; this.style.borderColor='rgba(251,113,133,0.3)'; this.style.color='#fb7185';" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.1)'; this.style.color='rgba(203,213,225,0.8)';">
+                <i class="fas fa-power-off group-hover:scale-110 transition-transform"></i>
+                <span>{% trans "Sign Out" %}</span>
+            </a>
+            
+            <button onclick="toggleSidebarDesktop()" class="hidden lg:block p-2 rounded-md hover:bg-white/5 transition" style="color: rgba(203,213,225,0.8);" aria-label="Toggle sidebar">
+                <i class="fas fa-chevron-left text-sm"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Mobile overlay -->
+    <div id="overlay" class="fixed inset-0 z-40 lg:hidden opacity-0 pointer-events-none transition-opacity duration-300" style="background: rgba(2,6,23,0.6); backdrop-filter: blur(2px);" onclick="toggleSidebar()"></div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content flex flex-col min-h-screen">
+        <header class="page-header">
+            <div class="header-left">
+                <div class="relative tooltip-trigger">
+                    <button onclick="toggleSidebarDesktop()" class="hidden lg:flex items-center justify-center w-9 h-9 rounded-lg border text-slate-400 hover:text-cyan-400 transition-all shadow-sm" style="background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(8px); border-color: rgba(255,255,255,0.1);">
+                        <i class="fas fa-outdent"></i>
+                    </button>
+                    <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-cyan-400 p-2 transition">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="pl-1">
+                    <h1 class="text-lg font-bold text-slate-100 leading-tight">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h1>
+                    <p class="text-xs hidden sm:block font-medium" style="color: rgba(203,213,225,0.45);">{% now "l, d F Y" %}</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <!-- Language Selector -->
+                {% include 'components/language_selector.html' with container_class='inline-flex items-center gap-2 rounded-lg px-3 py-1.5' style='background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1);' select_class='bg-transparent text-sm font-semibold text-slate-200 focus:outline-none focus:ring-0 px-1 cursor-pointer' label_class='text-xs font-semibold uppercase tracking-wide text-slate-400' icon_class='text-slate-400' %}
+                
+                <div class="h-6 w-px" style="background: rgba(255,255,255,0.1);"></div>
+                
+                <!-- Activity Center Toggle Button -->
+                <button 
+                    onclick="toggleActivityCenter()"
+                    class="relative p-2 text-slate-400 hover:text-cyan-400 transition-colors group"
+                    title="{% trans 'Activity Center' %}">
+                    <i class="fas fa-chart-line text-lg group-hover:scale-110 transition-transform"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full pulse-dot"></span>
+                </button>
+
+                <div class="h-6 w-px" style="background: rgba(255,255,255,0.1);"></div>
+
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none group">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden group-hover:border-cyan-400 transition-colors shadow-lg" style="background: linear-gradient(to bottom right, #14b8a6, #0891b2); border: 1px solid rgba(14,165,164,0.3);">
+                            {% if request.user.avatar %}
+                            <img src="{{ request.user.avatar.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <span class="text-xs font-bold text-white">{{ request.user.full_name|slice:":1"|upper }}</span>
+                            {% endif %}
+                        </div>
+                        <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-cyan-400 transition-colors"></i>
+                    </button>
+
+                    <div x-show="open" @click.away="open = false" 
+                        class="absolute right-0 mt-3 w-56 rounded-xl shadow-2xl py-2 z-50" 
+                        style="background: linear-gradient(180deg, rgba(12,14,17,0.95), rgba(8,10,12,0.95)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); display: none;">
+                        <div class="px-4 py-3 border-b mb-1" style="border-color: rgba(255,255,255,0.05); background: rgba(30, 41, 59, 0.3);">
+                            <p class="text-sm font-bold text-slate-100">{{ request.user.full_name }}</p>
+                            <p class="text-xs" style="color: rgba(203,213,225,0.45);">{{ request.user.username }}</p>
+                        </div>
+                        <a href="{% url 'admin_produksi:profile_view' %}" class="block px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-cyan-400 transition-colors">
+                            <i class="fas fa-user-cog w-5 opacity-70"></i> {% trans "Profile" %}
+                        </a>
+                        <div class="border-t mt-1 pt-1" style="border-color: rgba(255,255,255,0.05);">
+                            <a href="{% url 'accounts:logout' %}" class="block px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"><i class="fas fa-sign-out-alt w-5 opacity-70"></i> {% trans "Logout" %}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-6 lg:p-10">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="p-6 text-center text-xs" style="color:rgba(203,213,225,0.35); border-top: 1px solid rgba(255,255,255,0.03);">
+            &copy; {% now "Y" %} ManuTrack Production. {% trans "All rights reserved." %}
+        </footer>
+    </div>
+
+    <!-- ========== ACTIVITY CENTER PANEL (GLOBAL) ========== -->
+    <!-- Backdrop (Click Outside to Close) -->
+    <div id="activityCenterBackdrop" onclick="closeActivityCenter()"></div>
+
+    <!-- Activity Panel -->
+    <aside id="activityCenterPanel" class="custom-scroll">
+        <!-- Header - NO QUICK STATS -->
+        <div class="activity-panel-header p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-extrabold text-white">{% trans "Activity Center" %}</h3>
+                    <p class="text-[10px] text-gray-500 font-medium">{% trans "Real-time Updates" %}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content will be loaded dynamically -->
+        <div id="activityCenterContent" class="pb-6">
+            <div class="flex items-center justify-center h-40">
+                <i class="fas fa-spinner fa-spin text-teal-400 text-2xl"></i>
+            </div>
+        </div>
+    </aside>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // --- 1. Sidebar Memory Scroll ---
+            const sidebarNav = document.getElementById('sidebar-scroll-area');
+            const STORAGE_KEY = 'prod_sidebar_scroll_pos';
+
+            const savedPos = localStorage.getItem(STORAGE_KEY);
+            if (savedPos && sidebarNav) {
+                sidebarNav.scrollTop = savedPos;
+            } else {
+                const activeItem = document.querySelector('.active-nav');
+                if (activeItem) activeItem.scrollIntoView({ block: 'center' });
+            }
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    if(sidebarNav) localStorage.setItem(STORAGE_KEY, sidebarNav.scrollTop);
+                });
+            });
+
+            // --- 2. Toast Animation ---
+            const toasts = document.querySelectorAll('.toast');
+            if (toasts.length) {
+                toasts.forEach((t, i) => {
+                    setTimeout(() => {
+                        t.style.transition = 'transform .4s ease, opacity .3s ease';
+                        t.style.transform = 'translateY(-12px)';
+                        t.style.opacity = '0';
+                        setTimeout(() => t.remove(), 480);
+                    }, 3000 + (i*300));
+                });
+            }
+
+            // --- 3. Load Activity Center if opened ---
+            const activityCenterState = localStorage.getItem('activity_center_open');
+            if (activityCenterState === 'true') {
+                openActivityCenter();
+            }
+        });
+
+        // --- 3. Global Functions ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('sidebar-open');
+            
+            if (sidebar.classList.contains('sidebar-open')) {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function toggleSidebarDesktop() {
+            document.body.classList.toggle('sidebar-hidden');
+            
+            const btn = document.querySelector('button[onclick="toggleSidebarDesktop()"] i');
+            if (btn) {
+                if (document.body.classList.contains('sidebar-hidden')) {
+                    btn.classList.remove('fa-outdent');
+                    btn.classList.add('fa-indent');
+                } else {
+                    btn.classList.remove('fa-indent');
+                    btn.classList.add('fa-outdent');
+                }
+            }
+        }
+
+        // Dropdown Logic
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            const button = dropdown.previousElementSibling;
+            
+            if (dropdown) dropdown.classList.toggle('open');
+            if (button) button.classList.toggle('open');
+        }
+
+        // --- 4. Activity Center Functions ---
+        function toggleActivityCenter() {
+            const panel = document.getElementById('activityCenterPanel');
+            const backdrop = document.getElementById('activityCenterBackdrop');
+            
+            if (panel.classList.contains('open')) {
+                closeActivityCenter();
+            } else {
+                openActivityCenter();
+            }
+        }
+
+        function openActivityCenter() {
+            const panel = document.getElementById('activityCenterPanel');
+            const backdrop = document.getElementById('activityCenterBackdrop');
+            
+            panel.classList.add('open');
+            backdrop.classList.add('show');
+            localStorage.setItem('activity_center_open', 'true');
+            
+            // Load content
+            loadActivityCenterContent();
+        }
+
+        function closeActivityCenter() {
+            const panel = document.getElementById('activityCenterPanel');
+            const backdrop = document.getElementById('activityCenterBackdrop');
+            
+            panel.classList.remove('open');
+            backdrop.classList.remove('show');
+            localStorage.setItem('activity_center_open', 'false');
+        }
+
+        function loadActivityCenterContent() {
+            fetch('/admin-produksi/api/activity-center/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update content
+                        document.getElementById('activityCenterContent').innerHTML = data.html;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading activity center:', error);
+                    document.getElementById('activityCenterContent').innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fas fa-exclamation-triangle text-rose-400 text-2xl mb-2"></i>
+                            <p class="text-sm text-gray-400">Failed to load</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(function() {
+            const panel = document.getElementById('activityCenterPanel');
+            if (panel && panel.classList.contains('open')) {
+                loadActivityCenterContent();
+            }
+        }, 30000);
+
+        // Resize Listener
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('overlay');
+                
+                if(sidebar) sidebar.classList.remove('sidebar-open');
+                if(overlay) overlay.classList.add('opacity-0', 'pointer-events-none');
+                document.body.classList.remove('sidebar-hidden');
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+    {% include 'chat/components/chat_button.html' %}
+    {% include 'chat/chat_panel.html' %}
+</body>
+</html>

@@ -1,0 +1,182 @@
+\{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}History Pengambilan Barang{% endblock %}
+{% block page_title %}History Pengambilan Barang{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #0ea5a4, #0d9392);
+        border: 1px solid rgba(14, 165, 164, 0.3);
+        box-shadow: 0 4px 15px rgba(14, 165, 164, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'admin_produksi:inventory_dashboard' %}" class="inline-flex items-center hover:text-cyan-400 font-medium transition" style="color: #0ea5a4;">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Kembali ke Inventory
+        </a>
+    </div>
+
+    <!-- Search -->
+    <div class="glass-card rounded-xl p-6">
+        <form method="get" class="flex items-center space-x-4">
+            <div class="flex-1">
+                <div class="relative">
+                    <input type="text" name="search" value="{{ search_query }}" placeholder="Cari nomor batch atau nama pengambil..." class="glass-input w-full pl-10 pr-4 py-2.5 rounded-lg">
+                    <i class="fas fa-search absolute left-3 top-3.5 text-slate-500"></i>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary px-6 py-2.5 text-white rounded-lg transition-colors font-medium">
+                <i class="fas fa-filter mr-2"></i>Filter
+            </button>
+
+            {% if search_query %}
+            <a href="{% url 'admin_produksi:stock_out_history' %}" class="btn-secondary px-6 py-2.5 rounded-lg transition-colors font-medium">
+                <i class="fas fa-times mr-2"></i>Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Batches Table -->
+    <div class="data-table rounded-xl overflow-hidden">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100">
+                <i class="fas fa-history mr-2" style="color: #60a5fa;"></i>
+                Daftar Batch Pengambilan
+            </h3>
+            <p class="text-sm text-slate-400 mt-1">Total: <span class="font-bold text-slate-200">{{ batches.count }}</span> batch</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-3 text-left">Batch Number</th>
+                        <th class="px-6 py-3 text-left">Tanggal Pengambilan</th>
+                        <th class="px-6 py-3 text-left">Diambil Oleh</th>
+                        <th class="px-6 py-3 text-center">Total Items</th>
+                        <th class="px-6 py-3 text-center">Total Quantity</th>
+                        <th class="px-6 py-3 text-left">Notes</th>
+                        <th class="px-6 py-3 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for batch in batches %}
+                    <tr>
+                        <td class="px-6 py-4">
+                            <span class="font-mono text-sm font-bold" style="color: #0ea5a4;">{{ batch.batch_number }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm text-slate-400">{{ batch.taken_date|date:"d M Y H:i" }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(71, 85, 105, 0.3);">
+                                    <span class="text-xs font-bold text-slate-300">{{ batch.taken_by.full_name|slice:":1"|upper }}</span>
+                                </div>
+                                <span class="text-sm font-medium text-slate-200">{{ batch.taken_by.full_name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                                {{ batch.total_items }} items
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-100">{{ batch.total_quantity|floatformat:0 }} pcs</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if batch.notes %}
+                                <span class="text-sm text-slate-400">{{ batch.notes|truncatewords:10 }}</span>
+                            {% else %}
+                                <span class="text-xs text-slate-600 italic">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'admin_produksi:stock_out_batch_detail' batch.id %}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;" title="Detail">
+                                <i class="fas fa-eye text-sm"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center justify-center">
+                                <i class="fas fa-inbox text-6xl mb-4" style="color: rgba(71, 85, 105, 0.4);"></i>
+                                <p class="text-slate-400 font-medium">Belum ada history pengambilan</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

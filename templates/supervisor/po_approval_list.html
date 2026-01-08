@@ -1,0 +1,303 @@
+{# manutrack/apps/supervisor/templates/supervisor/po_approval_list.html #}
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static humanize %}
+{% load i18n %}
+{% load supervisor_filters %}
+{% block title %}{% trans "PO Approval" %} - Manager{% endblock %}
+{% block page_title %}{% trans "Purchase Order Approval" %} (Manager){% endblock %}
+{% block breadcrumb %}{% trans "PO Approval" %} › {% trans "Manager" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .print-only {
+            display: block !important;
+        }
+        body {
+            background: white;
+        }
+        .bg-dark-900, .bg-dark-800 {
+            background: white !important;
+            border-color: #e5e7eb !important;
+        }
+        .text-white {
+            color: black !important;
+        }
+        .border-white\/10 {
+            border-color: #e5e7eb !important;
+        }
+    }
+    .print-only {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header Stats -->
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl p-6 no-print">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-file-invoice-dollar text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <span>{% trans "Purchase Orders" %}</span>
+                        <span class="ml-2 px-3 py-1 bg-purple-500/20 text-purple-300 rounded-lg text-sm font-bold border border-purple-500/30">
+                            {% trans "Manager Approval" %}
+                        </span>
+                    </div>
+                </h2>
+                <p class="text-sm text-gray-400 mt-1">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    {% trans "Review and approve pending purchase orders (Manager level)" %}
+                </p>
+            </div>
+            <div class="text-right">
+                <div class="text-3xl font-bold text-purple-400">{{ stats.pending }}</div>
+                <div class="text-xs text-gray-500 font-medium">{% trans "Pending Approval" %}</div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="flex items-center space-x-2 mb-6">
+            <a href="?tab=pending{% if search_query %}&search={{ search_query }}{% endif %}{% if supplier_filter %}&supplier={{ supplier_filter }}{% endif %}"
+               class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                      {% if tab == 'pending' %}
+                      bg-purple-500/20 text-purple-300 border border-purple-500/30
+                      {% else %}
+                      bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                      {% endif %}">
+                <i class="fas fa-clock mr-2"></i>
+                {% trans "Pending" %} ({{ stats.pending }})
+            </a>
+            
+            <a href="?tab=approved{% if search_query %}&search={{ search_query }}{% endif %}{% if supplier_filter %}&supplier={{ supplier_filter }}{% endif %}"
+               class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                      {% if tab == 'approved' %}
+                      bg-emerald-500/20 text-emerald-300 border border-emerald-500/30
+                      {% else %}
+                      bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                      {% endif %}">
+                <i class="fas fa-check-circle mr-2"></i>
+                {% trans "Approved" %} ({{ stats.approved }})
+            </a>
+            
+            <a href="?tab=all{% if search_query %}&search={{ search_query }}{% endif %}{% if supplier_filter %}&supplier={{ supplier_filter }}{% endif %}"
+               class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                      {% if tab == 'all' %}
+                      bg-blue-500/20 text-blue-300 border border-blue-500/30
+                      {% else %}
+                      bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                      {% endif %}">
+                <i class="fas fa-list mr-2"></i>
+                {% trans "All" %}
+            </a>
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            
+            <input type="text" name="search" placeholder="{% trans 'Search PO Number, GR, Supplier...' %}" 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg 
+                          focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm text-white placeholder-gray-500">
+            
+            <select name="supplier" 
+                    class="px-4 py-2.5 bg-dark-800 border border-white/10 rounded-lg 
+                           focus:ring-2 focus:ring-purple-500 text-sm text-white">
+                <option value="">{% trans "All Suppliers" %}</option>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.code }}" {% if supplier_filter == supplier.code %}selected{% endif %}>
+                    {{ supplier.name }}
+                </option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit" 
+                    class="px-5 py-2.5 bg-purple-500 text-white rounded-lg hover:bg-purple-600 
+                           transition-colors font-medium text-sm flex items-center space-x-2 shadow-lg">
+                <i class="fas fa-search"></i>
+                <span>{% trans "Filter" %}</span>
+            </button>
+            
+            {% if search_query or supplier_filter %}
+            <a href="?tab={{ tab }}" 
+               class="px-5 py-2.5 bg-dark-800 text-gray-400 rounded-lg hover:bg-dark-700 
+                      transition-colors font-medium text-sm border border-white/10">
+                {% trans "Reset" %}
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Print Header (only visible when printing) -->
+    <div class="print-only text-center mb-6">
+        <h1 class="text-2xl font-bold mb-2">{% trans "PURCHASE ORDER REPORT" %}</h1>
+        <p class="text-sm text-gray-600">{% trans "Manager" %}: {{ request.user.full_name }}</p>
+        <p class="text-sm text-gray-600">{% trans "Status" %}: {{ tab|title }} | {% trans "Printed" %}: {% now "d M Y H:i" %}</p>
+    </div>
+
+    <!-- PO List -->
+    <div class="bg-dark-900/50 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden">
+        <!-- Print Button (only for approved/all tabs) -->
+        {% if tab == 'approved' or tab == 'all' %}
+        <div class="p-4 border-b border-white/10 bg-white/[0.02] flex justify-between items-center no-print">
+            <div class="text-sm text-gray-400">
+                <i class="fas fa-info-circle mr-1"></i>
+                Showing {{ pos|length }} PO(s)
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- Export to Excel -->
+                <a href="{% url 'supervisor:po_approval_export_excel' %}?tab={{ tab }}{% if search_query %}&search={{ search_query }}{% endif %}{% if supplier_filter %}&supplier={{ supplier_filter }}{% endif %}"
+                class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 
+                        transition-colors font-medium text-sm flex items-center space-x-2">
+                    <i class="fas fa-file-excel"></i>
+                    <span>{% trans "Export Excel" %}</span>
+                </a>
+                
+                <!-- Print -->
+                <button onclick="window.print()" 
+                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                            transition-colors font-medium text-sm flex items-center space-x-2">
+                    <i class="fas fa-print"></i>
+                    <span>{% trans "Print List" %}</span>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if pos %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-dark-800/50 border-b border-white/10">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "PO Number" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "GR Reference" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Supplier" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Items" %}</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Total Amount" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Created" %}</th>
+                        {% if tab == 'approved' or tab == 'all' %}
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Approved" %}</th>
+                        {% endif %}
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider no-print">{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    {% for item in pos %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-white">{{ item.po.po_number }}</div>
+                            <div class="text-xs text-gray-500">{{ item.po.po_date|date:"d M Y" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm text-blue-400 font-medium">
+                                {{ item.po.gr.gr_number }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm text-white font-medium">{{ item.po.supplier.name }}</div>
+                            <div class="text-xs text-gray-500">{{ item.po.supplier.code }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-bold text-white">{{ item.total_items }}</span>
+                            <span class="text-xs text-gray-500">{% trans "items" %}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="font-bold text-emerald-400">
+                                Rp {{ item.total_amount|currency_format }}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm text-white">{{ item.po.created_by.full_name }}</div>
+                            <div class="text-xs text-gray-500">{{ item.po.created_at|date:"d M Y H:i" }}</div>
+                        </td>
+                        {% if tab == 'approved' or tab == 'all' %}
+                        <td class="px-6 py-4">
+                            {% if item.po.status == 'approved' %}
+                            <div class="text-sm text-emerald-400 font-medium">
+                                <i class="fas fa-check-circle mr-1"></i>
+                                {{ item.po.approved_by.full_name }}
+                            </div>
+                            <div class="text-xs text-gray-500">{{ item.po.approved_at|date:"d M Y H:i" }}</div>
+                            {% elif item.po.status == 'declined' %}
+                            <div class="text-sm text-rose-400 font-medium">
+                                <i class="fas fa-times-circle mr-1"></i>
+                                {% trans "Declined" %}
+                            </div>
+                            <div class="text-xs text-gray-500">{{ item.po.declined_at|date:"d M Y H:i" }}</div>
+                            {% else %}
+                            <span class="px-3 py-1 bg-yellow-500/10 text-yellow-400 rounded-full text-xs font-bold border border-yellow-500/20">
+                                {% trans "Pending" %}
+                            </span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td class="px-6 py-4 text-center no-print">
+                            <a href="{% url 'supervisor:po_approval_detail' item.po.po_number %}" 
+                               class="inline-flex items-center px-4 py-2 bg-purple-500/10 text-purple-400 
+                                      rounded-lg hover:bg-purple-500/20 transition-colors text-sm font-medium 
+                                      border border-purple-500/20">
+                                <i class="fas fa-eye mr-2"></i>
+                                {% if item.po.status == 'pending_approval' %}
+                                {% trans "Review" %}
+                                {% else %}
+                                {% trans "View" %}
+                                {% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-dark-800/50 border-t-2 border-purple-500/30">
+                    <tr>
+                        <td colspan="4" class="px-6 py-4 text-right font-bold text-white">
+                            {% trans "TOTAL:" %}
+                        </td>
+                        <td class="px-6 py-4 text-right font-bold text-emerald-400 text-lg">
+                            {# Menggunakan filter berantai, pastikan settings.py sudah USE_THOUSAND_SEPARATOR = True #}
+                            Rp {{ pos|sum_attr:"total_amount"|currency_format}}
+                        </td>
+                        <td colspan="{% if tab == 'approved' or tab == 'all' %}3{% else %}2{% endif %}"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="px-6 py-16 text-center">
+            <i class="fas fa-inbox text-6xl mb-4 text-gray-700"></i>
+            <p class="text-gray-500 text-sm font-medium">
+                {% if search_query or supplier_filter %}
+                {% trans "No PO matches the filter" %}
+                {% elif tab == 'pending' %}
+                {% trans "No Purchase Orders pending manager approval" %}
+                {% elif tab == 'approved' %}
+                {% trans "You haven't approved any Purchase Orders yet" %}
+                {% else %}
+                {% trans "No Purchase Orders found" %}
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Custom template filter untuk sum attribute
+document.addEventListener('DOMContentLoaded', function() {
+    // Calculate total on client side if needed
+    console.log('PO Approval List loaded - Tab: {{ tab }}');
+});
+</script>
+{% endblock %}

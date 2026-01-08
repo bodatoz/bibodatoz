@@ -1,0 +1,512 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Saved Jobs" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== DARK THEME VARIABLES ===== */
+    .product-book { 
+        --color-primary: #60a5fa;
+        --color-soft: rgba(59, 130, 246, 0.1); 
+        --color-border: rgba(59, 130, 246, 0.3);
+    }
+    .product-brochure { 
+        --color-primary: #34d399;
+        --color-soft: rgba(16, 185, 129, 0.1); 
+        --color-border: rgba(16, 185, 129, 0.3);
+    }
+    .product-banner { 
+        --color-primary: #a78bfa;
+        --color-soft: rgba(139, 92, 246, 0.1); 
+        --color-border: rgba(139, 92, 246, 0.3);
+    }
+    .product-sticker { 
+        --color-primary: #fb923c;
+        --color-soft: rgba(249, 115, 22, 0.1); 
+        --color-border: rgba(249, 115, 22, 0.3);
+    }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes statusPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+    }
+
+    @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* ===== NEW: Variance Ready Badge ===== */
+    .status-variance-ready {
+        background: linear-gradient(90deg, rgb(218 73 73 / 93%) 0%, rgb(248 184 129) 50%, rgb(245 89 9 / 82%) 100%);
+        background-size: 200% 100%;
+        animation: shimmer 3s linear infinite;
+        border: 1px solid rgb(241 186 99 / 40%);
+        color: #000000;
+    }
+
+    /* Badges & Indicators */
+    .status-waiting-hpp {
+        background: linear-gradient(90deg, rgba(147, 51, 234, 0.2) 0%, rgba(168, 85, 247, 0.4) 50%, rgba(147, 51, 234, 0.2) 100%);
+        background-size: 200% 100%;
+        animation: shimmer 3s linear infinite;
+        border: 1px solid rgba(168, 85, 247, 0.4);
+        color: #e9d5ff;
+    }
+
+    .status-in-production {
+        position: relative;
+        overflow: hidden;
+        background: rgba(59, 130, 246, 0.15);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        color: #bfdbfe;
+    }
+
+    .status-in-production::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+        animation: shimmer 2s linear infinite;
+    }
+
+    .status-completed {
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #a7f3d0;
+    }
+
+    .status-sent {
+        background: rgba(234, 179, 8, 0.15);
+        border: 1px solid rgba(234, 179, 8, 0.4);
+        color: #fde047;
+    }
+
+    .icon-rotate { animation: rotate 3s linear infinite; }
+    .icon-pulse { animation: statusPulse 2s ease-in-out infinite; }
+
+    /* Progress Bar */
+    .production-progress {
+        position: relative;
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .production-progress-bar {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.5s ease;
+    }
+
+    .production-progress-bar.animated {
+        background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
+        background-size: 200% 100%;
+        animation: shimmer 2s linear infinite;
+    }
+
+    /* Cards & Interaction */
+    .hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .stat-card {
+        background: #18181b;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .stat-card:hover {
+        border-color: var(--color-border);
+        background: linear-gradient(135deg, var(--color-soft) 0%, #18181b 100%);
+    }
+
+    .product-badge {
+        background-color: var(--color-soft);
+        color: var(--color-primary);
+        border: 1px solid var(--color-border);
+        box-shadow: 0 0 10px var(--color-soft);
+    }
+
+    .category-tab.active::after {
+        background: currentColor;
+        box-shadow: 0 -2px 10px currentColor;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-white/10 pb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-white flex items-center">
+                <i class="fas fa-briefcase text-orange-500 mr-3 drop-shadow-[0_0_10px_rgba(249,115,22,0.5)]"></i>
+                {% trans "Production Jobs" %}
+            </h1>
+            <p class="text-gray-400 mt-1 text-sm">{% trans "Track workflow status from approval to completion." %}</p>
+        </div>
+
+        <form method="POST" action="{% url 'supervisor:batch_sync_production_status' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="btn-refresh px-5 py-2.5 bg-indigo-600/20 text-indigo-300 border border-indigo-500/50 rounded-xl font-bold hover:bg-indigo-600 hover:text-white transition-all shadow-lg hover:shadow-indigo-500/30 inline-flex items-center gap-2 group">
+                <i class="fas fa-sync-alt group-hover:animate-spin"></i>
+                <span>{% trans "Sync All Status" %}</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- ===== UPDATED: Stats Grid dengan Variance Ready ===== -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
+        <div class="stat-card product-book rounded-xl p-4 hover-lift cursor-pointer relative overflow-hidden group" onclick="filterStatus('all')">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Total" %}</p>
+                <i class="fas fa-th-large text-lg" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.all }}</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('approved')"
+             style="--color-primary: #9ca3af; --color-soft: rgba(255,255,255,0.05); --color-border: rgba(255,255,255,0.2)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Approved" %}</p>
+                <i class="fas fa-check text-lg" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.approved }}</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('sent')"
+             style="--color-primary: #facc15; --color-soft: rgba(234, 179, 8, 0.1); --color-border: rgba(234, 179, 8, 0.3)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Sent" %}</p>
+                <i class="fas fa-paper-plane text-lg" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.sent }}</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('in_production')"
+             style="--color-primary: #60a5fa; --color-soft: rgba(59, 130, 246, 0.1); --color-border: rgba(59, 130, 246, 0.3)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Processing" %}</p>
+                <i class="fas fa-industry text-lg icon-pulse" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.in_production }}</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('completed')"
+             style="--color-primary: #34d399; --color-soft: rgba(16, 185, 129, 0.1); --color-border: rgba(16, 185, 129, 0.3)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Completed" %}</p>
+                <i class="fas fa-check-circle text-lg" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.completed }}</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('waiting_hpp')"
+             style="--color-primary: #c084fc; --color-soft: rgba(168, 85, 247, 0.1); --color-border: rgba(168, 85, 247, 0.3)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Wait HPP" %}</p>
+                <i class="fas fa-calculator text-lg icon-rotate" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.waiting_hpp }}</p>
+        </div>
+
+        <!-- ===== NEW: Variance Ready Card ===== -->
+        <div class="stat-card rounded-xl p-4 hover-lift cursor-pointer group" 
+             onclick="filterStatus('variance_ready')"
+             style="--color-primary: #818cf8; --color-soft: rgba(99, 102, 241, 0.1); --color-border: rgba(99, 102, 241, 0.3)">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{% trans "Variance" %}</p>
+                <i class="fas fa-chart-line text-lg" style="color: var(--color-primary)"></i>
+            </div>
+            <p class="text-3xl font-black text-white group-hover:scale-110 transition-transform origin-left">{{ status_stats.variance_ready }}</p>
+        </div>
+    </div>
+
+    <div class="bg-dark-900 rounded-2xl border border-white/10 p-6 shadow-lg">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+                <label class="text-xs font-bold text-gray-500 uppercase mb-2 block">
+                    <i class="fas fa-search mr-1"></i> {% trans "Search Job" %}
+                </label>
+                <input type="text" 
+                       name="search" 
+                       value="{{ search_query }}"
+                       placeholder="{% trans 'Search by Job Number or Product Name...' %}"
+                       class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 outline-none text-white placeholder-gray-600 transition-all">
+            </div>
+
+            <div class="flex items-end">
+                <button type="submit" 
+                        class="w-full px-6 py-3 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-orange-500/20">
+                    {% trans "Search" %}
+                </button>
+            </div>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-white/10">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+                <span class="text-xs font-bold text-gray-500 uppercase mr-2">{% trans "Product:" %}</span>
+                
+                <button onclick="filterCategory('all')" 
+                        class="category-tab px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-transparent
+                        {% if not product_category %}active bg-white text-black{% else %}bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border-white/5{% endif %}">
+                    {% trans "All" %} <span class="ml-1 opacity-50">({{ category_stats.all }})</span>
+                </button>
+
+                <button onclick="filterCategory('book')" 
+                        class="category-tab px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-transparent
+                        {% if product_category == 'book' %}active bg-blue-500 text-white shadow-[0_0_10px_blue]{% else %}bg-white/5 text-gray-400 hover:bg-white/10 hover:text-blue-400 border-white/5{% endif %}">
+                    <i class="fas fa-book mr-1"></i> {% trans "Books" %} <span class="ml-1 opacity-50">({{ category_stats.book }})</span>
+                </button>
+
+                <button onclick="filterCategory('brochure')" 
+                        class="category-tab px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-transparent
+                        {% if product_category == 'brochure' %}active bg-emerald-500 text-white shadow-[0_0_10px_green]{% else %}bg-white/5 text-gray-400 hover:bg-white/10 hover:text-emerald-400 border-white/5{% endif %}">
+                    <i class="fas fa-file-alt mr-1"></i> {% trans "Brochures" %} <span class="ml-1 opacity-50">({{ category_stats.brochure }})</span>
+                </button>
+            </div>
+
+            <!-- ===== UPDATED: Status Filter dengan Variance Ready ===== -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-gray-500 uppercase mr-2">{% trans "Status:" %}</span>
+                
+                <button onclick="filterStatus('all')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if not status_filter %}bg-gray-700 text-white shadow-md{% else %}text-gray-500 hover:text-white hover:bg-white/5{% endif %}">
+                    {% trans "All" %}
+                </button>
+
+                <button onclick="filterStatus('approved')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'approved' %}bg-gray-600 text-white shadow-md{% else %}text-gray-500 hover:text-white hover:bg-white/5{% endif %}">
+                    {% trans "Approved" %}
+                </button>
+
+                <button onclick="filterStatus('sent')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'sent' %}bg-yellow-600/80 text-white shadow-md shadow-yellow-500/20{% else %}text-gray-500 hover:text-yellow-400 hover:bg-white/5{% endif %}">
+                    {% trans "Sent" %}
+                </button>
+
+                <button onclick="filterStatus('in_production')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'in_production' %}bg-blue-600/80 text-white shadow-md shadow-blue-500/20{% else %}text-gray-500 hover:text-blue-400 hover:bg-white/5{% endif %}">
+                    {% trans "In Production" %}
+                </button>
+
+                <button onclick="filterStatus('completed')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'completed' %}bg-emerald-600/80 text-white shadow-md shadow-emerald-500/20{% else %}text-gray-500 hover:text-emerald-400 hover:bg-white/5{% endif %}">
+                    {% trans "Completed" %}
+                </button>
+
+                <button onclick="filterStatus('waiting_hpp')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'waiting_hpp' %}bg-purple-600/80 text-white shadow-md shadow-purple-500/20{% else %}text-gray-500 hover:text-purple-400 hover:bg-white/5{% endif %}">
+                    {% trans "Wait HPP" %}
+                </button>
+
+                <!-- ===== NEW: Variance Ready Filter ===== -->
+                <button onclick="filterStatus('variance_ready')" 
+                        class="status-tab px-3 py-1 rounded-md text-xs font-medium transition-all
+                        {% if status_filter == 'variance_ready' %}bg-indigo-600/80 text-white shadow-md shadow-indigo-500/20{% else %}text-gray-500 hover:text-indigo-400 hover:bg-white/5{% endif %}">
+                    {% trans "Variance Ready" %}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-xl">
+        <div class="px-6 py-4 bg-white/[0.02] border-b border-white/5 flex justify-between items-center">
+            <h3 class="font-bold text-white flex items-center">
+                <i class="fas fa-list text-gray-500 mr-2"></i>
+                {% trans "Jobs List" %}
+                <span class="ml-2 text-xs font-normal text-gray-500 bg-white/5 px-2 py-0.5 rounded-full">{{ jobs.count }} {% trans "entries" %}</span>
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            {% if jobs %}
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-white/[0.02] border-b border-white/5 text-xs uppercase text-gray-500 font-bold tracking-wider">
+                        <th class="py-4 px-6">{% trans "Product" %}</th>
+                        <th class="py-4 px-6">{% trans "Job Details" %}</th>
+                        <th class="py-4 px-6">{% trans "Specifications" %}</th>
+                        <th class="py-4 px-6">{% trans "Cost Est." %}</th>
+                        <th class="py-4 px-6 w-56">{% trans "Production Status" %}</th>
+                        <th class="py-4 px-6">{% trans "Created" %}</th>
+                        <th class="py-4 px-6 text-right">{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    {% for job in jobs %}
+                    <tr class="hover:bg-white/[0.02] transition-colors group">
+                        <td class="py-4 px-6">
+                            {% if job.product_category == 'book' %}
+                                <span class="product-badge product-book px-3 py-1 rounded-full text-xs font-bold inline-flex items-center">
+                                    <i class="fas fa-book mr-1.5"></i> {% trans "Book" %}
+                                </span>
+                            {% elif job.product_category == 'brochure' %}
+                                <span class="product-badge product-brochure px-3 py-1 rounded-full text-xs font-bold inline-flex items-center">
+                                    <i class="fas fa-file-alt mr-1.5"></i> {% trans "Brochure" %}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <div class="font-bold text-white mb-1 group-hover:text-orange-400 transition-colors">{{ job.job_number }}</div>
+                            <div class="font-medium text-gray-300 text-sm mb-1 line-clamp-1" title="{{ job.product_name }}">{{ job.product_name }}</div>
+                            <div class="text-xs text-gray-500 flex items-center">
+                                <i class="fas fa-ruler-combined mr-1"></i> {{ job.product_size }}
+                                <span class="mx-1.5 text-gray-700">|</span>
+                                {{ job.product_type }}
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <div class="space-y-1 text-xs text-gray-400">
+                                {% if job.is_book %}
+                                    <div class="flex items-center">
+                                        <i class="fas fa-file w-4 text-blue-400"></i>
+                                        <span>{{ job.total_pages }} {% trans "pages" %}</span>
+                                    </div>
+                                {% elif job.is_brochure and job.plano_capacity %}
+                                    <div class="flex items-center">
+                                        <i class="fas fa-th w-4 text-emerald-400"></i>
+                                        <span>{{ job.plano_capacity }}/plano</span>
+                                    </div>
+                                {% endif %}
+                                <div class="flex items-center">
+                                    <i class="fas fa-boxes w-4 text-orange-400"></i>
+                                    <span class="text-gray-300 font-bold">{{ job.total_order|intcomma }} {% trans "qty" %}</span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <div class="font-bold text-gray-200">Rp {{ job.hpp|floatformat:0|intcomma }}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">@ Rp {{ job.harga_per_unit|floatformat:0|intcomma }}</div>
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <div class="space-y-2">
+                                <!-- ===== UPDATED: Status Badge dengan Variance Ready ===== -->
+                                {% if job.has_variance_data %}
+                                    <span class="status-variance-ready px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-chart-line"></i> {% trans "Variance Ready" %}
+                                    </span>
+                                {% elif job.waiting_hpp_calculation %}
+                                    <span class="status-waiting-hpp px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-calculator icon-rotate"></i> {% trans "Waiting HPP" %}
+                                    </span>
+                                {% elif job.production_completed %}
+                                    <span class="status-completed px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-check-circle"></i> {% trans "Completed" %}
+                                    </span>
+                                {% elif job.in_production %}
+                                    <span class="status-in-production px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-industry icon-pulse"></i> {% trans "In Production" %}
+                                    </span>
+                                {% elif job.sent_to_production %}
+                                    <span class="status-sent px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-paper-plane"></i> {% trans "Sent" %}
+                                    </span>
+                                {% else %}
+                                    <span class="bg-gray-800 text-gray-400 border border-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide inline-flex items-center gap-2">
+                                        <i class="fas fa-file"></i> {% trans "Approved" %}
+                                    </span>
+                                {% endif %}
+
+                                {% if job.sent_to_production %}
+                                <div class="production-progress mt-1">
+                                    {% if job.has_variance_data %}
+                                        <div class="production-progress-bar bg-indigo-500 shadow-[0_0_10px_indigo]" style="width: 100%"></div>
+                                    {% elif job.waiting_hpp_calculation %}
+                                        <div class="production-progress-bar bg-purple-500 shadow-[0_0_10px_purple]" style="width: 90%"></div>
+                                    {% elif job.production_completed %}
+                                        <div class="production-progress-bar bg-emerald-500 shadow-[0_0_10px_green]" style="width: 80%"></div>
+                                    {% elif job.in_production %}
+                                        <div class="production-progress-bar animated" style="width: 60%"></div>
+                                    {% else %}
+                                        <div class="production-progress-bar bg-yellow-500 shadow-[0_0_10px_orange]" style="width: 25%"></div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <div class="text-xs text-gray-400 font-mono">{{ job.created_at|date:"d M Y" }}</div>
+                            <div class="text-[10px] text-gray-600">{{ job.created_at|date:"H:i" }}</div>
+                        </td>
+
+                        <td class="py-4 px-6 text-right">
+                            <a href="{% url 'supervisor:saved_jobs_detail' job_number=job.job_number %}"
+                               class="px-4 py-2 bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-2">
+                                <i class="fas fa-eye"></i> {% trans "View" %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-20">
+                <div class="w-20 h-20 mx-auto bg-white/5 rounded-full flex items-center justify-center mb-4 border border-white/5">
+                    <i class="fas fa-inbox text-gray-600 text-4xl"></i>
+                </div>
+                <p class="text-gray-300 text-lg font-bold">{% trans "No jobs found" %}</p>
+                <p class="text-gray-500 text-sm mt-1">{% trans "Try adjusting your search or filters" %}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function filterCategory(category) {
+    const url = new URL(window.location.href);
+    if (category === 'all') {
+        url.searchParams.delete('category');
+    } else {
+        url.searchParams.set('category', category);
+    }
+    window.location.href = url.toString();
+}
+
+function filterStatus(status) {
+    const url = new URL(window.location.href);
+    if (status === 'all') {
+        url.searchParams.delete('status');
+    } else {
+        url.searchParams.set('status', status);
+    }
+    window.location.href = url.toString();
+}
+</script>
+{% endblock %}

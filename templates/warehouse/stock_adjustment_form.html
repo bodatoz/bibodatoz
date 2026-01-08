@@ -1,0 +1,683 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Create Stock Adjustment{% endblock %}
+{% block page_title %}Create Stock Adjustment{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <div class="mb-6">
+        <a href="{% url 'warehouse:stock_adjustment_list' %}" class="inline-flex items-center text-slate-500 hover:text-rose-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to List
+        </a>
+    </div>
+
+    <form method="POST" id="adjustmentForm" class="space-y-8">
+        {% csrf_token %}
+        
+        <!-- Header Information -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Adjustment Information</h3>
+                    <p class="text-sm text-slate-500">Detail stock adjustment - SUPERADMIN ONLY</p>
+                </div>
+                <div class="w-10 h-10 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-rose-600 shadow-sm">
+                    <i class="fas fa-balance-scale"></i>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Adjustment Number <span class="text-rose-500">*</span></label>
+                        <input type="text" name="adjustment_number" value="{{ suggested_number }}" required
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 bg-slate-50 font-mono font-bold focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition uppercase">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Adjustment Date <span class="text-rose-500">*</span></label>
+                        <input type="date" name="adjustment_date" value="{% now 'Y-m-d' %}" required
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Adjustment Type <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <select name="adjustment_type" required
+                                    class="w-full pl-4 pr-10 py-2.5 border border-slate-300 rounded-xl text-slate-800 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition appearance-none cursor-pointer bg-white">
+                                <option value="">-- Select Type --</option>
+                                {% for value, label in type_choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <i class="fas fa-chevron-down absolute right-4 top-3.5 text-slate-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Reference Number</label>
+                    <input type="text" name="reference_number" placeholder="Contoh: BA Stock Opname 2025-01..."
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition bg-white">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Reason <span class="text-rose-500">*</span></label>
+                    <textarea name="reason" rows="3" required placeholder="WAJIB diisi detail lengkap (min 20 karakter)..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition bg-white resize-none"></textarea>
+                    <p class="text-xs text-slate-500 mt-1"><i class="fas fa-info-circle mr-1"></i>Jelaskan secara detail mengapa perlu adjustment</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Investigation Notes</label>
+                    <textarea name="investigation_notes" rows="2" placeholder="Catatan hasil investigasi untuk management review..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition bg-white resize-none"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Section -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Adjustment Items</h3>
+                    <p class="text-sm text-slate-500 mt-1">Items yang akan di-adjust</p>
+                </div>
+                <button type="button" id="addItemBtn"
+                        class="px-4 py-2 bg-rose-600 text-white text-sm font-bold rounded-lg hover:bg-rose-700 transition shadow-sm">
+                    <i class="fas fa-plus mr-2"></i>Add Item
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="itemsTable">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200">
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-1/5">Item</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-1/6">Location</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-24 text-center">System Qty</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-24 text-center">Physical Qty</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-24 text-right">Unit Cost</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-1/5">Notes</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase w-16 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody">
+                            <!-- Items will be added here dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="noItemsMessage" class="text-center py-16">
+                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-slate-100">
+                        <i class="fas fa-boxes text-3xl text-slate-300"></i>
+                    </div>
+                    <p class="text-slate-500 text-sm">No items added yet</p>
+                    <p class="text-slate-400 text-xs mt-1">Click "Add Item" to start</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden input for items data -->
+        <input type="hidden" name="items_data" id="itemsDataInput">
+
+        <!-- Action Buttons -->
+        <div class="flex justify-end gap-4 pt-4 border-t border-slate-200">
+            <a href="{% url 'warehouse:stock_adjustment_list' %}" 
+               class="px-6 py-3 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 hover:text-slate-900 transition shadow-sm">
+                Cancel
+            </a>
+            <button type="submit" id="submitBtn" disabled
+                    class="px-8 py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 hover:shadow-lg hover:-translate-y-0.5 transition shadow-rose-200 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-save"></i>
+                Create Adjustment
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Warning Alert -->
+<div class="max-w-7xl mx-auto mt-6">
+    <div class="bg-rose-50 border border-rose-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-rose-100 rounded-full flex items-center justify-center flex-shrink-0 text-rose-600">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-rose-900 mb-2">Critical Notes - Stock Adjustment</h4>
+                <ul class="text-sm text-rose-800 space-y-1 list-disc list-inside">
+                    <li><strong>Unit Cost MANUAL:</strong> Harga harus diisi manual (tidak auto-calculate) untuk transparency audit</li>
+                    <li><strong>System Qty:</strong> Akan di-load otomatis dari stock saat ini (klik "Load Current Stock")</li>
+                    <li><strong>Physical Qty:</strong> Input hasil physical count atau quantity setelah koreksi</li>
+                    <li><strong>4-Eyes Required:</strong> Setelah create, perlu approval dari SUPERADMIN lain (bukan creator)</li>
+                    <li><strong>Transaction Logged:</strong> Semua adjustment akan tercatat di Stock Transaction Ledger</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden data for JavaScript (rendered by Django) -->
+<script id="itemsDataScript" type="application/json">
+[
+    {% for item in items %}
+    {
+        "sku": "{{ item.sku|escapejs }}",
+        "name": "{{ item.name|escapejs }}",
+        "uom": "{{ item.uom_stock|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<script id="locationsDataScript" type="application/json">
+[
+    {% for loc in locations %}
+    {
+        "code": "{{ loc.code|escapejs }}",
+        "name": "{{ loc.name|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<script>
+// ============================================================
+// DATA STRUCTURES & STATE MANAGEMENT
+// ============================================================
+
+// Parse data from JSON scripts
+const itemsData = JSON.parse(document.getElementById('itemsDataScript').textContent);
+const locationsData = JSON.parse(document.getElementById('locationsDataScript').textContent);
+
+// Global state
+const AdjustmentForm = {
+    itemCounter: 0,
+    items: new Map(), // Store item data by counter ID
+    itemsData: itemsData,
+    locationsData: locationsData
+};
+
+// Log initialization
+console.log('=== INITIALIZATION ===');
+console.log('Items loaded:', AdjustmentForm.itemsData.length);
+console.log('Locations loaded:', AdjustmentForm.locationsData.length);
+
+// ============================================================
+// EVENT LISTENERS - Initialize on DOM ready
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM Ready - Initializing event listeners');
+    initializeEventListeners();
+});
+
+function initializeEventListeners() {
+    // Add item button
+    const addItemBtn = document.getElementById('addItemBtn');
+    if (addItemBtn) {
+        addItemBtn.addEventListener('click', addItemRow);
+        console.log('Add item button listener attached');
+    }
+    
+    // Form submission
+    const form = document.getElementById('adjustmentForm');
+    if (form) {
+        form.addEventListener('submit', handleFormSubmit);
+        console.log('Form submit listener attached');
+    }
+}
+
+// ============================================================
+// BUILD SELECT OPTIONS HTML
+// ============================================================
+
+function buildItemsOptionsHTML() {
+    let html = '<option value="">-- Select Item --</option>';
+    
+    AdjustmentForm.itemsData.forEach(item => {
+        html += `<option value="${item.sku}" data-name="${item.name}" data-uom="${item.uom}">${item.sku} - ${item.name}</option>`;
+    });
+    
+    return html;
+}
+
+function buildLocationsOptionsHTML() {
+    let html = '<option value="">-- Select Location --</option>';
+    
+    AdjustmentForm.locationsData.forEach(loc => {
+        html += `<option value="${loc.code}">${loc.code} - ${loc.name}</option>`;
+    });
+    
+    return html;
+}
+
+// ============================================================
+// ADD ITEM ROW
+// ============================================================
+
+function addItemRow() {
+    AdjustmentForm.itemCounter++;
+    const counter = AdjustmentForm.itemCounter;
+    
+    console.log('Adding item row:', counter);
+    
+    const tbody = document.getElementById('itemsTableBody');
+    const noItemsMessage = document.getElementById('noItemsMessage');
+    
+    if (!tbody) {
+        console.error('Table body not found!');
+        return;
+    }
+    
+    // Create row
+    const row = document.createElement('tr');
+    row.id = `row_${counter}`;
+    row.className = 'hover:bg-slate-50 border-b border-slate-100';
+    row.dataset.counter = counter;
+    
+    // Build row HTML
+    row.innerHTML = `
+        <td class="py-3 px-4">
+            <select id="itemSelect_${counter}" name="itemSelect_${counter}" data-counter="${counter}"
+                    class="item-select w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" required>
+                ${buildItemsOptionsHTML()}
+            </select>
+        </td>
+        <td class="py-3 px-4">
+            <select id="locationSelect_${counter}" name="locationSelect_${counter}" data-counter="${counter}"
+                    class="location-select w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none" required>
+                ${buildLocationsOptionsHTML()}
+            </select>
+            <button type="button" onclick="loadCurrentStock(${counter})" 
+                    class="mt-1 text-xs text-blue-600 hover:text-blue-700 font-medium inline-flex items-center gap-1">
+                <i class="fas fa-sync-alt"></i>
+                <span>Load Current Stock</span>
+            </button>
+        </td>
+        <td class="py-3 px-4">
+            <input type="number" id="qtySystem_${counter}" name="qtySystem_${counter}" step="0.01" readonly
+                   class="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-600 text-sm text-center bg-slate-50 font-semibold"
+                   placeholder="0.00">
+            <span id="uom_${counter}" class="text-xs text-slate-500 block mt-1 text-center"></span>
+        </td>
+        <td class="py-3 px-4">
+            <input type="number" id="qtyPhysical_${counter}" name="qtyPhysical_${counter}" step="0.01" min="0" 
+                   placeholder="0.00" required
+                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-800 text-sm text-center focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none font-semibold">
+        </td>
+        <td class="py-3 px-4">
+            <div class="flex items-center gap-1">
+                <span class="text-xs text-slate-500">Rp</span>
+                <input type="number" id="unitCost_${counter}" name="unitCost_${counter}" step="0.01" min="0.01" 
+                       placeholder="0.00" required
+                       class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-slate-800 text-sm text-right focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none font-semibold">
+            </div>
+        </td>
+        <td class="py-3 px-4">
+            <input type="text" id="notes_${counter}" name="notes_${counter}" placeholder="Optional..."
+                   class="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-700 text-sm focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none">
+        </td>
+        <td class="py-3 px-4 text-center">
+            <button type="button" onclick="removeItemRow(${counter})" 
+                    class="text-rose-600 hover:text-rose-700 p-2 hover:bg-rose-50 rounded transition">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    `;
+    
+    tbody.appendChild(row);
+    
+    // Hide no items message
+    if (noItemsMessage) {
+        noItemsMessage.style.display = 'none';
+    }
+    
+    // Initialize item data in Map
+    AdjustmentForm.items.set(counter, {
+        itemSku: '',
+        location: '',
+        qtySystem: 0,
+        qtyPhysical: 0,
+        unitCost: 0,
+        notes: '',
+        uom: ''
+    });
+    
+    updateSubmitButton();
+}
+
+// ============================================================
+// REMOVE ITEM ROW
+// ============================================================
+
+function removeItemRow(counter) {
+    console.log('Removing item row:', counter);
+    
+    const row = document.getElementById(`row_${counter}`);
+    if (row) {
+        row.remove();
+    }
+    
+    // Remove from Map
+    AdjustmentForm.items.delete(counter);
+    
+    // Check if table is empty
+    const tbody = document.getElementById('itemsTableBody');
+    const noItemsMessage = document.getElementById('noItemsMessage');
+    
+    if (tbody && tbody.children.length === 0 && noItemsMessage) {
+        noItemsMessage.style.display = 'block';
+    }
+    
+    updateSubmitButton();
+}
+
+// ============================================================
+// LOAD CURRENT STOCK (AJAX)
+// ============================================================
+
+function loadCurrentStock(counter) {
+    console.log('=== LOAD CURRENT STOCK ===');
+    console.log('Counter:', counter);
+    
+    // Get elements with proper IDs
+    const itemSelect = document.getElementById(`itemSelect_${counter}`);
+    const locationSelect = document.getElementById(`locationSelect_${counter}`);
+    const qtySystemInput = document.getElementById(`qtySystem_${counter}`);
+    const qtyPhysicalInput = document.getElementById(`qtyPhysical_${counter}`);
+    const unitCostInput = document.getElementById(`unitCost_${counter}`);
+    const uomSpan = document.getElementById(`uom_${counter}`);
+    
+    // Validate elements exist
+    if (!itemSelect || !locationSelect || !qtySystemInput || !unitCostInput) {
+        console.error('ERROR: Required elements not found!');
+        console.error('itemSelect:', itemSelect);
+        console.error('locationSelect:', locationSelect);
+        console.error('qtySystemInput:', qtySystemInput);
+        console.error('unitCostInput:', unitCostInput);
+        alert('Error: Form elements not found. Please refresh the page.');
+        return;
+    }
+    
+    const itemSku = itemSelect.value;
+    const locationCode = locationSelect.value;
+    
+    console.log('Item SKU:', itemSku);
+    console.log('Location Code:', locationCode);
+    
+    // Validate selection
+    if (!itemSku || !locationCode) {
+        alert('Please select both Item and Location first!');
+        return;
+    }
+    
+    // Show loading state
+    qtySystemInput.value = 'Loading...';
+    qtySystemInput.disabled = true;
+    
+    // Build URL
+    const url = `/warehouse/api/stock/current/?item_sku=${encodeURIComponent(itemSku)}&location=${encodeURIComponent(locationCode)}&batch_id=`;
+    console.log('Fetching from:', url);
+    
+    // Fetch stock data
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin'
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+            return response.text().then(text => {
+                console.error('Error response:', text);
+                throw new Error(`HTTP ${response.status}: ${text.substring(0, 200)}`);
+            });
+        }
+        
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        
+        qtySystemInput.disabled = false;
+        
+        if (data.success && data.stock) {
+            // Update system quantity
+            const qtyOnHand = parseFloat(data.stock.quantity_on_hand) || 0;
+            qtySystemInput.value = qtyOnHand.toFixed(2);
+            
+            // Update UOM
+            if (uomSpan) {
+                uomSpan.textContent = data.stock.item_uom || '';
+            }
+            
+            // Pre-fill unit cost (user can still edit - MANUAL INPUT)
+            const unitCost = parseFloat(data.stock.unit_cost) || 0;
+            if (unitCost > 0) {
+                unitCostInput.value = unitCost.toFixed(2);
+            }
+            
+            // Visual feedback - success
+            qtySystemInput.classList.add('border-green-500', 'bg-green-50');
+            setTimeout(() => {
+                qtySystemInput.classList.remove('border-green-500', 'bg-green-50');
+            }, 1500);
+            
+            // Show message if no stock exists
+            if (!data.stock.exists) {
+                showNotification('No stock record found. Showing zero values. Please enter unit cost manually.', 'warning');
+            }
+            
+            // Update state
+            const itemData = AdjustmentForm.items.get(counter);
+            if (itemData) {
+                itemData.qtySystem = qtyOnHand;
+                itemData.uom = data.stock.item_uom;
+            }
+            
+        } else {
+            throw new Error(data.error || 'Unknown error from server');
+        }
+    })
+    .catch(error => {
+        console.error('Fetch error:', error);
+        
+        qtySystemInput.disabled = false;
+        qtySystemInput.value = '0.00';
+        
+        if (uomSpan) {
+            uomSpan.textContent = '';
+        }
+        
+        showNotification(`Error loading stock: ${error.message}`, 'error');
+    });
+}
+
+// ============================================================
+// FORM SUBMISSION
+// ============================================================
+
+function handleFormSubmit(e) {
+    e.preventDefault();
+    
+    console.log('=== FORM SUBMISSION ===');
+    
+    // Collect all items data
+    const itemsArray = [];
+    const tbody = document.getElementById('itemsTableBody');
+    
+    if (!tbody || tbody.children.length === 0) {
+        alert('Please add at least one item!');
+        return;
+    }
+    
+    // Iterate through all rows
+    for (let row of tbody.children) {
+        const counter = row.dataset.counter;
+        
+        if (!counter) {
+            console.error('Row missing counter attribute:', row);
+            continue;
+        }
+        
+        console.log('Processing row counter:', counter);
+        
+        // Get all inputs for this row
+        const itemSelect = document.getElementById(`itemSelect_${counter}`);
+        const locationSelect = document.getElementById(`locationSelect_${counter}`);
+        const qtySystemInput = document.getElementById(`qtySystem_${counter}`);
+        const qtyPhysicalInput = document.getElementById(`qtyPhysical_${counter}`);
+        const unitCostInput = document.getElementById(`unitCost_${counter}`);
+        const notesInput = document.getElementById(`notes_${counter}`);
+        
+        // Validate elements exist
+        if (!itemSelect || !locationSelect || !qtySystemInput || !qtyPhysicalInput || !unitCostInput) {
+            alert('Error: Form elements missing for one or more items!');
+            return;
+        }
+        
+        // Get values
+        const itemSku = itemSelect.value.trim();
+        const location = locationSelect.value.trim();
+        const qtySystem = parseFloat(qtySystemInput.value) || 0;
+        const qtyPhysical = parseFloat(qtyPhysicalInput.value) || 0;
+        const unitCost = parseFloat(unitCostInput.value) || 0;
+        const notes = notesInput ? notesInput.value.trim() : '';
+        
+        console.log('Item data:', {itemSku, location, qtySystem, qtyPhysical, unitCost});
+        
+        // Validate required fields
+        if (!itemSku || !location) {
+            alert('Please fill Item and Location for all items!');
+            return;
+        }
+        
+        // Validate unit cost (MUST BE MANUAL INPUT > 0)
+        if (unitCost <= 0) {
+            alert('Unit cost must be greater than 0! Please enter manually.');
+            return;
+        }
+        
+        // Validate physical quantity
+        if (isNaN(qtyPhysical) || qtyPhysical < 0) {
+            alert('Please enter valid Physical Quantity!');
+            return;
+        }
+        
+        // Add to array
+        itemsArray.push({
+            sku: itemSku,
+            location: location,
+            batch_id: null,  // Batch is optional
+            quantity_system: qtySystem,
+            quantity_physical: qtyPhysical,
+            unit_cost: unitCost,
+            notes: notes
+        });
+    }
+    
+    if (itemsArray.length === 0) {
+        alert('No items to submit!');
+        return;
+    }
+    
+    console.log('Submitting items:', itemsArray);
+    
+    // Set JSON data to hidden input
+    const itemsDataInput = document.getElementById('itemsDataInput');
+    if (itemsDataInput) {
+        itemsDataInput.value = JSON.stringify(itemsArray);
+    } else {
+        alert('Error: Hidden input not found!');
+        return;
+    }
+    
+    // Disable submit button to prevent double submission
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Submitting...';
+    }
+    
+    // Submit the form
+    e.target.submit();
+}
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+
+function updateSubmitButton() {
+    const tbody = document.getElementById('itemsTableBody');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    if (submitBtn) {
+        submitBtn.disabled = !tbody || tbody.children.length === 0;
+    }
+}
+
+function showNotification(message, type = 'info') {
+    const colors = {
+        success: { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-800' },
+        warning: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800' },
+        error: { bg: 'bg-rose-50', border: 'border-rose-200', text: 'text-rose-800' },
+        info: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-800' }
+    };
+    
+    const icons = {
+        success: 'fa-check-circle',
+        warning: 'fa-exclamation-triangle',
+        error: 'fa-exclamation-circle',
+        info: 'fa-info-circle'
+    };
+    
+    const style = colors[type] || colors.info;
+    const icon = icons[type] || icons.info;
+    
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 max-w-md ${style.bg} border ${style.border} ${style.text} px-4 py-3 rounded-lg shadow-lg z-50 animate-fade-in`;
+    notification.innerHTML = `
+        <div class="flex items-start gap-3">
+            <i class="fas ${icon} mt-0.5"></i>
+            <p class="text-sm">${message}</p>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+
+// Log initialization complete
+console.log('Stock Adjustment Form JavaScript loaded successfully');
+</script>
+
+<style>
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+}
+</style>
+{% endblock %}

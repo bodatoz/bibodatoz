@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Material Movement - {{ job.job_number }}</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 15mm;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            font-size: 10pt;
+            line-height: 1.3;
+            color: #000;
+        }
+        
+        .header {
+            border: 2px solid #000;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 14pt;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        .info-item label {
+            font-weight: bold;
+            display: block;
+        }
+        
+        .summary {
+            border: 2px solid #000;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: #f5f5f5;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            font-size: 9pt;
+        }
+        
+        table, th, td {
+            border: 1px solid #000;
+        }
+        
+        th {
+            background: #e0e0e0;
+            font-weight: bold;
+            padding: 5px;
+            text-align: left;
+        }
+        
+        td {
+            padding: 4px;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .font-bold {
+            font-weight: bold;
+        }
+        
+        .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #000;
+            font-size: 8pt;
+        }
+        
+        @media print {
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Button -->
+    <div class="no-print" style="text-align: center; margin-bottom: 20px;">
+        <button onclick="window.print()" style="padding: 10px 20px; font-size: 12pt; cursor: pointer;">
+            🖨️ Print Report
+        </button>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>MATERIAL MOVEMENT REPORT</h1>
+        <div class="info-grid">
+            <div class="info-item">
+                <label>Job Number:</label>
+                <div>{{ job.job_number }}</div>
+            </div>
+            <div class="info-item">
+                <label>Item Name:</label>
+                <div>{{ job.item_name }}</div>
+            </div>
+            <div class="info-item">
+                <label>Oplagh:</label>
+                <div>{{ job.oplagh|default:"-" }}</div>
+            </div>
+            <div class="info-item">
+                <label>Status:</label>
+                <div>{{ job.status }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary">
+        <table style="border: none;">
+            <tr style="border: none;">
+                <td style="border: none;"><strong>Total Material Out:</strong></td>
+                <td style="border: none;" class="text-right">Rp {{ total_out|floatformat:0 }}</td>
+                <td style="border: none;"><strong>Total Material Return:</strong></td>
+                <td style="border: none;" class="text-right">Rp {{ total_return|floatformat:0 }}</td>
+                <td style="border: none;"><strong>Net Material Cost:</strong></td>
+                <td style="border: none;" class="text-right font-bold">Rp {{ net_material_cost|floatformat:0 }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Transaction Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Ref. Number</th>
+                <th>Item SKU</th>
+                <th>Item Name</th>
+                <th>Loc</th>
+                <th class="text-right">Qty</th>
+                <th>UOM</th>
+                <th class="text-right">Unit Cost</th>
+                <th class="text-right">Total IDR</th>
+                <th class="text-right">Running</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for trans in transactions %}
+            <tr>
+                <td>{{ trans.date|date:"d/m/Y" }}</td>
+                <td class="text-center">{{ trans.type }}</td>
+                <td>{{ trans.reference_number }}</td>
+                <td>{{ trans.item_sku }}</td>
+                <td>{{ trans.item_name }}</td>
+                <td class="text-center">{{ trans.location }}</td>
+                <td class="text-right">
+                    {% if trans.type == 'OUT' %}+{% else %}-{% endif %}{{ trans.quantity|floatformat:2 }}
+                </td>
+                <td class="text-center">{{ trans.uom }}</td>
+                <td class="text-right">{{ trans.unit_cost|floatformat:2 }}</td>
+                <td class="text-right">{{ trans.total_cost|floatformat:0 }}</td>
+                <td class="text-right font-bold">{{ trans.running_value|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="9" class="text-right font-bold">TOTAL:</td>
+                <td class="text-right font-bold">Rp {{ net_material_cost|floatformat:0 }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Per-Item Summary -->
+    <h3 style="margin-top: 20px; border-bottom: 2px solid #000; padding-bottom: 5px;">SUMMARY PER ITEM</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Item SKU</th>
+                <th>Item Name</th>
+                <th>UOM</th>
+                <th class="text-right">Qty Out</th>
+                <th class="text-right">Qty Return</th>
+                <th class="text-right">Qty Net</th>
+                <th class="text-right">Cost Out</th>
+                <th class="text-right">Cost Return</th>
+                <th class="text-right">Cost Net</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in item_summary %}
+            <tr>
+                <td>{{ item.item_sku }}</td>
+                <td>{{ item.item_name }}</td>
+                <td class="text-center">{{ item.uom }}</td>
+                <td class="text-right">{{ item.qty_out|floatformat:2 }}</td>
+                <td class="text-right">{{ item.qty_return|floatformat:2 }}</td>
+                <td class="text-right font-bold">{{ item.qty_net|floatformat:2 }}</td>
+                <td class="text-right">{{ item.cost_out|floatformat:0 }}</td>
+                <td class="text-right">{{ item.cost_return|floatformat:0 }}</td>
+                <td class="text-right font-bold">{{ item.cost_net|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr;">
+            <div>
+                <strong>Printed By:</strong> {{ printed_by.get_full_name|default:printed_by.username }}
+            </div>
+            <div class="text-center">
+                <strong>Printed At:</strong> {{ printed_at|date:"d/m/Y H:i" }}
+            </div>
+            <div class="text-right">
+                <strong>Page:</strong> 1
+            </div>
+        </div>
+    </div>
+</body>
+</html>

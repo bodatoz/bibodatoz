@@ -1,0 +1,295 @@
+{% extends 'maintenance/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Complete Maintenance{% endblock %}
+
+{% block page_title %}Complete Maintenance{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_history' %}">Maintenance History</a></li>
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_detail' log.id %}">Maintenance Detail</a></li>
+<li class="breadcrumb-item active">Complete</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:maintenance_detail' log.id %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back to Detail
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Info Alert -->
+        <div class="alert alert-primary border-0 mb-4" style="background: linear-gradient(135deg, rgba(64, 81, 137, 0.1) 0%, rgba(64, 81, 137, 0.05) 100%); border-left: 4px solid var(--vz-primary) !important;">
+            <div class="d-flex align-items-start">
+                <div class="avatar-sm me-3 flex-shrink-0">
+                    <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                        <i class="fas fa-info-circle fa-lg"></i>
+                    </span>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-2 fw-semibold">Complete Maintenance Activity</h5>
+                    <p class="mb-0 font-size-13">
+                        Please provide detailed information about the maintenance completion, including downtime duration, actions taken, and any additional notes. This will help track machine performance and maintenance effectiveness.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Maintenance Info Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-info-circle text-primary me-2"></i>
+                    Maintenance Information
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Machine</label>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-xs me-2">
+                                <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                    <i class="fas fa-cog"></i>
+                                </span>
+                            </div>
+                            <span class="fw-semibold">{{ log.machine.machine_name }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Maintenance Type</label>
+                        <div>
+                            <span class="badge bg-{% if log.maintenance_type.category == 'preventive' %}info{% elif log.maintenance_type.category == 'breakdown' %}danger{% else %}warning{% endif %} px-3 py-2">
+                                <i class="fas fa-tag me-1"></i>
+                                {{ log.maintenance_type.name }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Started At</label>
+                        <div class="font-size-14">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>
+                            {{ log.started_at|date:"d F Y, H:i" }}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Priority</label>
+                        <div>
+                            <span class="badge bg-{% if log.priority == 'critical' %}danger{% elif log.priority == 'high' %}warning{% else %}primary{% endif %} px-3 py-2">
+                                {% if log.priority == 'critical' %}
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                {% elif log.priority == 'high' %}
+                                    <i class="fas fa-exclamation-circle me-1"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle me-1"></i>
+                                {% endif %}
+                                {{ log.get_priority_display }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="col-12">
+                        <label class="text-muted fw-medium mb-2 font-size-13">Problem Description</label>
+                        <div class="p-3 rounded" style="background-color: var(--vz-light); border: 1px solid var(--vz-border-color);">
+                            {{ log.problem_description }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completion Form -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    Completion Details
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:
+                    </h5>
+                    <ul class="mb-0">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+                
+                <form method="POST" enctype="multipart/form-data" id="completionForm">
+                    {% csrf_token %}
+                    
+                    <div class="row g-4">
+                        <!-- Downtime -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">
+                                Downtime Duration (minutes) <span class="text-danger">*</span>
+                                <i class="fas fa-question-circle text-muted ms-1" 
+                                   data-bs-toggle="tooltip" 
+                                   title="Total time the machine was not operational"></i>
+                            </label>
+                            {% render_field form.downtime_minutes class="form-control" placeholder="e.g., 120" %}
+                            <small class="form-text text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Total downtime from start to completion
+                            </small>
+                        </div>
+                        
+                        <!-- Current Time Display -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Completion Time</label>
+                            <div class="p-3 rounded" style="background: linear-gradient(135deg, rgba(64, 81, 137, 0.1) 0%, rgba(64, 81, 137, 0.05) 100%); border: 1px solid rgba(64, 81, 137, 0.2);">
+                                <i class="fas fa-clock text-primary me-2"></i>
+                                <span id="currentTime" class="fw-semibold"></span>
+                            </div>
+                            <small class="form-text text-muted mt-2 d-block">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Maintenance will be marked as completed now
+                            </small>
+                        </div>
+                        
+                        <!-- Action Taken -->
+                        <div class="col-12">
+                            <label class="form-label fw-medium">
+                                Actions Taken <span class="text-danger">*</span>
+                                <i class="fas fa-question-circle text-muted ms-1" 
+                                   data-bs-toggle="tooltip" 
+                                   title="Describe all actions performed to complete the maintenance"></i>
+                            </label>
+                            {% render_field form.action_taken class="form-control" rows="4" placeholder="Describe in detail all actions taken to resolve the issue..." %}
+                            <small class="form-text text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Provide comprehensive details about what was done
+                            </small>
+                        </div>
+                        
+                        <!-- Technician Notes -->
+                        <div class="col-12">
+                            <label class="form-label fw-medium">
+                                <i class="fas fa-sticky-note text-info me-1"></i>
+                                Technician Notes (Optional)
+                            </label>
+                            {% render_field form.technician_notes class="form-control" rows="3" placeholder="Any additional observations, recommendations, or important notes..." %}
+                            <small class="form-text text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Additional observations or recommendations for future reference
+                            </small>
+                        </div>
+                        
+                        <!-- After Photo -->
+                        <div class="col-12">
+                            <label class="form-label fw-medium">
+                                <i class="fas fa-camera text-success me-1"></i>
+                                After Photo (Optional)
+                            </label>
+                            <div class="input-group">
+                                {% render_field form.after_photo class="form-control" %}
+                            </div>
+                            <small class="form-text text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Photo of machine condition after maintenance (Recommended)
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Actions -->
+                    <div class="mt-4 pt-4 border-top">
+                        <div class="d-flex gap-2 align-items-center">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Complete Maintenance
+                            </button>
+                            <a href="{% url 'maintenance:maintenance_detail' log.id %}" class="btn btn-light">
+                                <i class="fas fa-times me-2"></i>
+                                Cancel
+                            </a>
+                        </div>
+                        <div class="alert alert-info mt-3 mb-0" style="background-color: rgba(41, 156, 219, 0.1); border-color: rgba(41, 156, 219, 0.3);">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <small>Machine status will be automatically set back to <strong>ACTIVE</strong> after completion</small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Tips Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                    Completion Tips
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li class="mb-2">
+                        <strong>Accurate Downtime:</strong> Record the exact duration the machine was non-operational
+                    </li>
+                    <li class="mb-2">
+                        <strong>Detailed Actions:</strong> Document all work performed, parts replaced, and adjustments made
+                    </li>
+                    <li class="mb-2">
+                        <strong>Photo Evidence:</strong> Take an after photo to document the completed work
+                    </li>
+                    <li>
+                        <strong>Notes for Future:</strong> Include any observations that might help with future maintenance
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Display current time
+function updateTime() {
+    const now = new Date();
+    const options = { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    };
+    document.getElementById('currentTime').textContent = now.toLocaleDateString('en-US', options);
+}
+
+updateTime();
+setInterval(updateTime, 1000);
+
+// Form validation
+document.getElementById('completionForm').addEventListener('submit', function(e) {
+    const downtime = document.querySelector('input[name="downtime_minutes"]').value;
+    const actionTaken = document.querySelector('textarea[name="action_taken"]').value;
+    
+    if (!downtime || downtime <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid downtime duration');
+        return false;
+    }
+    
+    if (!actionTaken || actionTaken.trim().length < 10) {
+        e.preventDefault();
+        alert('Please provide detailed description of actions taken (minimum 10 characters)');
+        return false;
+    }
+});
+</script>
+{% endblock %}

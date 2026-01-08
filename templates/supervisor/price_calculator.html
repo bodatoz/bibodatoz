@@ -1,0 +1,1043 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Book Price Calculator" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="priceCalculator()" x-init="init()">
+    
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0 border-b border-white/10 pb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-white mb-2 flex items-center">
+                <span class="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center mr-3 border border-blue-500/30 shadow-[0_0_15px_rgba(37,99,235,0.3)]">
+                    <i class="fas fa-calculator"></i>
+                </span>
+                {% trans "Dynamic Price Calculator" %}
+            </h1>
+            <p class="text-gray-400 ml-14 -mt-2 text-sm">
+                {% trans "Calculate production costs with flexible and accurate material selection." %}
+            </p>
+        </div>
+    </div>
+
+    <div class="mb-6">
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
+            {% trans "Product Category" %}
+        </label>
+        <div class="grid grid-cols-2 gap-4">
+            <a href="?category=book" 
+               class="p-4 border rounded-xl transition-all group flex items-center gap-4 relative overflow-hidden
+               {% if product_category == 'book' %}bg-blue-600/10 border-blue-500/50 shadow-[0_0_20px_rgba(37,99,235,0.2)]{% else %}bg-dark-900 border-white/10 hover:border-blue-500/30 hover:bg-white/5{% endif %}">
+                <div class="w-12 h-12 rounded-lg flex items-center justify-center text-2xl {% if product_category == 'book' %}bg-blue-500 text-white{% else %}bg-dark-800 text-blue-500/50 group-hover:text-blue-400{% endif %} transition-colors">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-lg">{% trans "Book Calculator" %}</h3>
+                    <p class="text-xs text-gray-400">{% trans "Signature-based calculation" %}</p>
+                </div>
+                {% if product_category == 'book' %}
+                <div class="absolute top-0 right-0 p-2">
+                    <i class="fas fa-check-circle text-blue-500"></i>
+                </div>
+                {% endif %}
+            </a>
+            
+            <a href="?category=brochure"
+               class="p-4 border rounded-xl transition-all group flex items-center gap-4 relative overflow-hidden
+               {% if product_category == 'brochure' %}bg-emerald-600/10 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.2)]{% else %}bg-dark-900 border-white/10 hover:border-emerald-500/30 hover:bg-white/5{% endif %}">
+                <div class="w-12 h-12 rounded-lg flex items-center justify-center text-2xl {% if product_category == 'brochure' %}bg-emerald-500 text-white{% else %}bg-dark-800 text-emerald-500/50 group-hover:text-emerald-400{% endif %} transition-colors">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-white text-lg">{% trans "Brochure Calculator" %}</h3>
+                    <p class="text-xs text-gray-400">{% trans "Sheet-based calculation" %}</p>
+                </div>
+                {% if product_category == 'brochure' %}
+                <div class="absolute top-0 right-0 p-2">
+                    <i class="fas fa-check-circle text-emerald-500"></i>
+                </div>
+                {% endif %}
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+                <div class="px-6 py-4 bg-gradient-to-r from-blue-900/80 to-cyan-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <span class="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-xs mr-3 shadow-lg">1</span>
+                        {% trans "Product Information" %}
+                    </h3>
+                </div>
+
+                <div class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-1 md:col-span-2">
+                            <label for="product_name" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                <span x-text="product_category === 'book' ? 'Book Title' : 'Product Name'"></span> <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" 
+                                id="product_name" 
+                                x-model="bookInfo.title"
+                                class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white placeholder-gray-600 transition-all"
+                                :placeholder="product_category === 'book' ? 'Enter book title...' : 'Enter product name...'">
+                        </div>
+
+                        <div>
+                            <label for="product_size" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                {% trans "Product Size" %} <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="product_size" 
+                                        x-model="bookInfo.sizeId"
+                                        @change="onProductSizeChange()"
+                                        class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white appearance-none transition-all">
+                                    <option value="" class="bg-dark-900">{% trans "Select size..." %}</option>
+                                    <template x-for="size in product_sizes" :key="size.id">
+                                        <option :value="size.id" 
+                                                :data-code="size.code"
+                                                :data-sig-divisor="size.sig_divisor"
+                                                :data-cover-divisor="size.cover_divisor"
+                                                :data-endsheet-divisor="size.endsheet_divisor"
+                                                :data-plano-width="size.plano_width"
+                                                :data-plano-height="size.plano_height"
+                                                x-text="size.display" class="bg-dark-900"></option>
+                                    </template>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-500">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="oplagh" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                <span x-text="product_category === 'book' ? 'Oplagh (Print Run)' : 'Quantity'"></span> <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="number" 
+                                id="oplagh" 
+                                x-model.number="bookInfo.oplagh"
+                                min="1"
+                                class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white placeholder-gray-600 transition-all"
+                                placeholder="0">
+                        </div>
+
+                        <div>
+                            <label for="total_order" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                {% trans "Total Order" %} <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="number" 
+                                id="total_order" 
+                                x-model.number="bookInfo.totalOrder"
+                                min="1"
+                                class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white placeholder-gray-600 transition-all"
+                                placeholder="0">
+                        </div>
+
+                        <div>
+                            <label for="color_option" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                {% trans "Color Printing" %} <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="color_option" 
+                                        x-model="bookInfo.color"
+                                        class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white appearance-none transition-all">
+                                    <option value="" class="bg-dark-900">{% trans "Select option..." %}</option>
+                                    <option value="yes" class="bg-dark-900">{% trans "Yes (Color)" %}</option>
+                                    <option value="no" class="bg-dark-900">{% trans "No (Black & White)" %}</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-500">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div x-show="product_category === 'book'">
+                            <label for="total_pages" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                {% trans "Total Pages" %} <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="number" 
+                                id="total_pages" 
+                                x-model.number="bookInfo.totalPages"
+                                @input="updateEditorialCost()"
+                                min="1"
+                                class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white placeholder-gray-600 transition-all"
+                                placeholder="0">
+                        </div>
+
+                        <div>
+                            <label for="product_type" class="block text-xs font-bold text-gray-400 uppercase mb-2">
+                                <span x-text="product_category === 'book' ? 'Book Type' : 'Product Type'"></span> <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <select id="product_type" 
+                                        x-model="bookInfo.typeId"
+                                        @change="loadRequiredMaterials()"
+                                        class="w-full px-4 py-3 bg-black/50 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none text-white appearance-none transition-all">
+                                    <option value="" class="bg-dark-900">{% trans "Select type..." %}</option>
+                                    <template x-for="type in product_types" :key="type.id">
+                                        <option :value="type.id" 
+                                                :data-labor="type.labor_percent"
+                                                :data-aplaid="type.aplaid_percent"
+                                                :data-code="type.code"
+                                                x-text="type.display" class="bg-dark-900"></option>
+                                    </template>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-500">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="requiredMaterials.length > 0" 
+                x-transition
+                style="display: none;"
+                class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+                
+                <div class="px-6 py-4 bg-gradient-to-r from-emerald-900/80 to-teal-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <span class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-xs mr-3 shadow-lg">2</span>
+                        {% trans "Material Selection" %}
+                        <span class="ml-3 text-xs font-normal text-emerald-200/70 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                            <span x-text="requiredMaterials.length"></span> items
+                        </span>
+                    </h3>
+                </div>
+
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <template x-for="(material, index) in requiredMaterials" :key="material.code">
+                            <div class="bg-white/5 rounded-xl p-4 border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.07] transition-all">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-gray-200 flex items-center space-x-2 text-sm">
+                                            <i class="fas fa-box text-emerald-500"></i>
+                                            <span x-text="material.name"></span>
+                                            <span x-show="material.mandatory" class="text-rose-500 ml-1" title="Mandatory">*</span>
+                                        </h4>
+                                        <p class="text-xs text-gray-500 font-mono mt-0.5" x-text="material.code"></p>
+                                    </div>
+                                    
+                                    <label class="flex items-center space-x-2 cursor-pointer group">
+                                        <input type="checkbox" 
+                                            x-model="material.skipped"
+                                            class="w-4 h-4 text-rose-600 bg-dark-800 border-gray-600 rounded focus:ring-rose-500 focus:ring-offset-dark-900">
+                                        <span class="text-xs text-gray-500 group-hover:text-rose-400 transition-colors">{% trans "Skip" %}</span>
+                                    </label>
+                                </div>
+
+                                <div x-show="!material.skipped" x-transition>
+                                    <div class="relative mb-2">
+                                        <select x-model="material.selectedLinkId"
+                                                @change="onMaterialChange(material)"
+                                                class="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 outline-none text-white appearance-none transition-all text-sm">
+                                            <option value="" class="bg-dark-900">{% trans "Select material..." %}</option>
+                                            <template x-for="link in material.links" :key="link.id">
+                                                <option :value="link.id" x-text="link.display" class="bg-dark-900"></option>
+                                            </template>
+                                        </select>
+                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-gray-500">
+                                            <i class="fas fa-chevron-down text-[10px]"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- **TAMBAHAN: Info Stok Terkini** -->
+                                    <div x-show="material.selectedLinkId && material.selectedLink" 
+                                        class="mt-2 flex items-center justify-between text-xs bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                                        <div class="flex items-center space-x-1.5 text-gray-400">
+                                            <i class="fas fa-warehouse text-[10px]"></i>
+                                            <span>{% trans "Current Stock:" %}</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold font-mono"
+                                                :class="material.selectedLink && material.selectedLink.current_stock > 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                                x-text="material.selectedLink ? material.selectedLink.current_stock.toFixed(2) : '0.00'">
+                                            </span>
+                                            <span class="text-gray-500" x-text="material.selectedLink ? material.selectedLink.unit : ''"></span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div x-show="material.links.length === 0" class="mt-2 text-xs text-rose-400 flex items-start space-x-1">
+                                        <i class="fas fa-exclamation-triangle mt-0.5"></i>
+                                        <span>{% trans "No items linked." %} <a href="{% url 'supervisor:material_links_list' %}" class="underline hover:text-rose-300">{% trans "Link items" %}</a></span>
+                                    </div>
+                                </div>
+
+                                <div x-show="material.skipped" x-transition class="text-center py-2 border border-dashed border-white/10 rounded-lg">
+                                    <p class="text-xs text-gray-600 italic">{% trans "Material skipped" %}</p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="requiredMaterials.length > 0" 
+                 x-transition
+                 style="display: none;"
+                 class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden shadow-lg">
+                
+                <div class="px-6 py-4 bg-gradient-to-r from-violet-900/80 to-purple-900/80 border-b border-white/5 backdrop-blur-sm">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <span class="w-6 h-6 rounded-full bg-violet-500 flex items-center justify-center text-xs mr-3 shadow-lg">3</span>
+                        {% trans "Cost Configuration" %}
+                    </h3>
+                </div>
+
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div class="bg-white/5 rounded-xl p-4 border border-white/5">
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-gray-300 flex items-center">
+                                    <i class="fas fa-users text-blue-400 mr-2"></i> {% trans "Labor Cost %" %}
+                                </label>
+                                <span class="text-lg font-extrabold text-blue-400" x-text="costConfig.laborPercent.toFixed(1) + '%'"></span>
+                            </div>
+                            <input type="range" 
+                                   x-model.number="costConfig.laborPercent"
+                                   @input="recalculate()"
+                                   min="0" max="100" step="1"
+                                   class="w-full h-2 bg-dark-800 rounded-lg appearance-none cursor-pointer accent-blue-500 mt-3">
+                            <div class="mt-2 flex items-center justify-between text-xs">
+                                <span class="text-gray-500">{% trans "Value:" %}</span>
+                                <span class="font-bold text-gray-200" x-text="formatRupiah(calculation.laborCost)"></span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/5 rounded-xl p-4 border border-white/5">
+                            <div class="flex items-center justify-between">
+                                <label class="text-sm font-bold text-gray-300 flex items-center">
+                                    <i class="fas fa-chart-line text-emerald-400 mr-2"></i> {% trans "Overhead (Applied) %" %}
+                                </label>
+                                <span class="text-lg font-extrabold text-emerald-400" x-text="costConfig.aplaidPercent.toFixed(1) + '%'"></span>
+                            </div>
+                            <input type="range" 
+                                   x-model.number="costConfig.aplaidPercent"
+                                   @input="recalculate()"
+                                   min="0" max="100" step="1"
+                                   class="w-full h-2 bg-dark-800 rounded-lg appearance-none cursor-pointer accent-emerald-500 mt-3">
+                            <div class="mt-2 flex items-center justify-between text-xs">
+                                <span class="text-gray-500">Value:</span>
+                                <span class="font-bold text-gray-200" x-text="formatRupiah(calculation.aplaidCost)"></span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white/5 rounded-xl p-4 border border-white/5">
+                                <label class="text-sm font-bold text-gray-300 mb-2 flex items-center">
+                                    <i class="fas fa-edit text-orange-400 mr-2"></i> {% trans "Editorial Cost" %}
+                                </label>
+                                <div class="flex items-center space-x-2 bg-black/40 px-3 py-2 rounded-lg border border-white/10">
+                                    <span class="text-xs text-gray-500">Rp</span>
+                                    <input type="number" 
+                                           x-model.number="costConfig.editorialCost"
+                                           @input="recalculate()"
+                                           min="0" step="1000"
+                                           class="flex-1 bg-transparent border-none focus:ring-0 text-white text-sm outline-none font-mono">
+                                </div>
+                            </div>
+
+                            <div class="bg-white/5 rounded-xl p-4 border border-white/5">
+                                <label class="text-sm font-bold text-gray-300 mb-3 flex items-center">
+                                    <i class="fas fa-divide text-violet-400 mr-2"></i> {% trans "Divide By" %}
+                                </label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="flex items-center p-2 border rounded-lg cursor-pointer transition-all"
+                                           :class="costConfig.finalDivider === 'oplagh' ? 'border-violet-500 bg-violet-500/10' : 'border-white/10 hover:bg-white/5'">
+                                        <input type="radio" value="oplagh" x-model="costConfig.finalDivider" class="w-4 h-4 text-violet-500 bg-dark-900 border-gray-600 focus:ring-violet-500">
+                                        <span class="ml-2 font-medium text-gray-300 text-xs">{% trans "Oplagh" %}</span>
+                                    </label>
+                                    <label class="flex items-center p-2 border rounded-lg cursor-pointer transition-all"
+                                           :class="costConfig.finalDivider === 'orders' ? 'border-violet-500 bg-violet-500/10' : 'border-white/10 hover:bg-white/5'">
+                                        <input type="radio" value="orders" x-model="costConfig.finalDivider" class="w-4 h-4 text-violet-500 bg-dark-900 border-gray-600 focus:ring-violet-500">
+                                        <span class="ml-2 font-medium text-gray-300 text-xs">{% trans "Orders" %}</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <button type="button"
+                                @click="performCalculation()"
+                                :disabled="!canCalculate()"
+                                :class="canCalculate() ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white hover:shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:scale-[1.02] border-blue-500/50' : 'bg-gray-700 text-gray-500 cursor-not-allowed border-transparent'"
+                                class="w-full px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center space-x-3 border shadow-lg">
+                            <i class="fas fa-calculator text-xl"></i>
+                            <span>{% trans "Calculate Price" %}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <div class="bg-dark-900 rounded-2xl border border-white/10 overflow-hidden sticky top-24 shadow-2xl">
+                <div class="px-6 py-4 bg-gradient-to-r from-indigo-900/90 to-purple-900/90 border-b border-white/5 backdrop-blur-md">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-chart-bar mr-2 text-indigo-400"></i>
+                        {% trans "Live Calculation" %}
+                    </h3>
+                    <p class="text-xs text-gray-400 mt-1" x-show="!isCalculated">{% trans "Click Calculate to see results" %}</p>
+                    <p class="text-xs text-indigo-300 mt-1" x-show="isCalculated">{% trans "Results generated" %}</p>
+                </div>
+
+                <div x-show="!isCalculated" class="p-12 text-center">
+                    <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/5">
+                        <i class="fas fa-calculator text-gray-600 text-4xl"></i>
+                    </div>
+                    <p class="text-gray-500 text-sm mb-1">{% trans "Complete all steps" %}</p>
+                    <p class="text-gray-400 text-xs">{% trans "to see the cost breakdown" %}</p>
+                </div>
+
+                <div x-show="isCalculated" x-transition class="p-5 space-y-5">
+                    
+                    <div class="bg-black/30 rounded-xl p-4 border border-white/5">
+                        <h4 class="text-xs font-bold text-gray-400 mb-3 flex items-center uppercase tracking-wider">
+                            <i class="fas fa-boxes text-cyan-500 mr-2"></i> {% trans "Material Quantities" %}
+                        </h4>
+                        <div class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1">
+                            <template x-for="material in requiredMaterials.filter(m => !m.skipped && m.selectedLinkId)" :key="material.code">
+                                <div class="bg-white/5 rounded-lg p-2.5 text-xs border border-white/5 hover:bg-white/10 transition-colors">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1 mr-2">
+                                            <p class="font-bold text-gray-300" x-text="material.name"></p>
+                                            <p class="text-gray-600 font-mono text-[10px]" x-text="material.code"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="font-bold text-cyan-400" x-text="material.quantity.toFixed(4) + ' ' + (material.selectedLink ? material.selectedLink.unit : '')"></p>
+                                            <p class="text-gray-500" x-text="formatRupiah(material.subtotal)"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <div x-show="product_category === 'book'" class="bg-indigo-500/10 border border-indigo-500/20 rounded-lg p-2 flex-1 text-center">
+                            <span class="text-[10px] text-indigo-300 block">{% trans "Signatures" %}</span>
+                            <span class="font-bold text-white text-sm" x-text="calculation.signature.toFixed(2)"></span>
+                        </div>
+                        <div x-show="product_category === 'brochure'" class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 flex-1 text-center">
+                            <span class="text-[10px] text-emerald-300 block">{% trans "Plano Cap" %}</span>
+                            <span class="font-bold text-white text-sm" x-text="calculation.planoCapacity + ' pcs'"></span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 pt-2 border-t border-white/10">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-500">{% trans "Material Cost:" %}</span>
+                            <span class="font-bold text-gray-300" x-text="formatRupiah(calculation.totalMaterialCost)"></span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-500">{% trans "+ Labor:" %}</span>
+                            <span class="font-bold text-gray-300" x-text="formatRupiah(calculation.totalAfterLabor)"></span>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl p-4 border border-white/10 shadow-lg relative overflow-hidden group">
+                            <div class="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="relative z-10">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-bold text-indigo-100 tracking-wider">{% trans "GRAND TOTAL" %}</span>
+                                </div>
+                                <span class="text-2xl font-black text-white block mt-1" x-text="formatRupiah(calculation.grandTotal)"></span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between px-2">
+                            <span class="text-sm text-gray-400">
+                                {% trans "HPP / Unit" %} <span class="text-xs text-gray-600" x-text="'(÷ ' + (costConfig.finalDivider === 'oplagh' ? bookInfo.oplagh : bookInfo.totalOrder) + ')'"></span>
+                            </span>
+                            <span class="text-lg font-bold text-white" x-text="formatRupiah(calculation.pricePerUnit)"></span>
+                        </div>
+
+                        <div class="flex items-center justify-between px-2 pb-2">
+                            <span class="text-xs text-gray-500">{% trans "Invoice Estimate:" %}</span>
+                            <span class="text-sm font-bold text-emerald-400" x-text="formatRupiah(calculation.invoiceEstimate)"></span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="button" @click="saveDraft()" class="px-4 py-2 bg-blue-600/20 text-blue-400 border border-blue-500/30 rounded-lg text-sm font-bold hover:bg-blue-600/30 transition-all">
+                            <i class="fas fa-save mr-1"></i> {% trans "Save" %}
+                        </button>
+                        <button type="button" @click="reset()" class="px-4 py-2 bg-white/5 text-gray-400 border border-white/10 rounded-lg text-sm font-bold hover:bg-white/10 transition-all">
+                            <i class="fas fa-redo mr-1"></i> {% trans "Reset" %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <template x-teleport="body">
+        <div x-show="showConfirmModal" 
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center h-screen w-screen overflow-hidden" 
+            style="display: none;"
+            x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+
+            <!-- Modal Content -->
+            <div class="bg-dark-900 border border-white/10 rounded-2xl shadow-2xl w-full max-w-md m-4 transform transition-all relative"
+                @click.outside="showConfirmModal = false"
+                x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95">
+                
+                <div class="px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-exclamation-triangle text-amber-500 mr-3"></i>
+                        <span x-text="modalTitle"></span>
+                    </h3>
+                </div>
+
+                <div class="p-6">
+                    <p class="text-gray-300" x-text="modalMessage"></p>
+                </div>
+
+                <div class="px-6 py-4 bg-black/20 rounded-b-2xl flex justify-end space-x-3 border-t border-white/5">
+                    <button type="button" @click="showConfirmModal = false" class="px-4 py-2 rounded-lg border border-white/10 text-gray-400 hover:text-white hover:bg-white/5 transition-colors font-medium">{% trans "Cancel" %}</button>
+                    <button type="button" @click="handleModalConfirm()" 
+                            :class="modalAction === 'reset' ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-500/20' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/20'"
+                            class="px-4 py-2 text-white rounded-lg font-bold shadow-lg transition-all">
+                        {% trans "Confirm" %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    <form id="draftForm" method="POST" action="{% url 'supervisor:save_as_draft' %}" style="display:none;">
+        {% csrf_token %}
+    
+        <input type="hidden" name="product_category" :value="product_category">
+        
+        <input type="hidden" name="product_name" :value="bookInfo.title">
+        <input type="hidden" name="product_size" :value="bookInfo.sizeId">
+        <input type="hidden" name="product_type" :value="bookInfo.typeId">
+        <input type="hidden" name="color_option" :value="bookInfo.color">
+        <input type="hidden" name="total_order" :value="bookInfo.totalOrder">
+        <input type="hidden" name="oplagh" :value="bookInfo.oplagh">
+        
+        <input type="hidden" name="total_pages" :value="product_category === 'book' ? bookInfo.totalPages : 0">
+        
+        <input type="hidden" name="labor_percent" :value="costConfig.laborPercent">
+        <input type="hidden" name="aplaid_percent" :value="costConfig.aplaidPercent">
+        <input type="hidden" name="editorial_cost" :value="costConfig.editorialCost">
+        <input type="hidden" name="final_divider" :value="costConfig.finalDivider">
+        
+        <template x-for="material in requiredMaterials" :key="material.code">
+            <div>
+                <input type="hidden" :name="'skip_' + material.code" :value="material.skipped ? 'on' : ''">
+                <input type="hidden" :name="'material_' + material.code" :value="material.selectedLinkId">
+            </div>
+        </template>
+    </form>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function priceCalculator() {
+    return {
+        product_category: '{{ product_category }}',
+        product_sizes: {{ product_sizes_json|safe }},
+        product_types: {{ product_types_json|safe }},
+        
+        bookInfo: {
+            title: '',
+            sizeId: '',
+            sizeCode: '',
+            sigDivisor: 16,
+            coverDivisor: 8,
+            endsheetDivisor: 8,
+            planoWidth: 0,
+            planoHeight: 0,
+            typeId: '',
+            typeCode: '',
+            totalPages: 0,
+            color: '',
+            totalOrder: 0,
+            oplagh: 0
+        },
+
+        requiredMaterials: [],
+
+        costConfig: {
+            laborPercent: 40,
+            suggestedLabor: 40,
+            aplaidPercent: 50,
+            suggestedAplaid: 50,
+            editorialCost: 0,
+            finalDivider: 'oplagh'
+        },
+
+        calculation: {
+            signature: 0,
+            totalMaterialCost: 0,
+            laborCost: 0,
+            totalAfterLabor: 0,
+            aplaidCost: 0,
+            totalAfterAplaid: 0,
+            grandTotal: 0,
+            pricePerUnit: 0,
+            invoiceEstimate: 0,
+            planoCapacity: 0,
+            totalPlanos: 0,
+            paperReams: 0
+        },
+
+        isCalculated: false,
+        showConfirmModal: false,
+        modalAction: '',
+        modalTitle: '',
+        modalMessage: '',
+        materialCategories: {{ material_categories_json|safe }},
+
+        init() {
+            console.log('Price Calculator initialized for:', this.product_category);
+        },
+
+        onProductSizeChange() {
+            const select = document.getElementById('product_size');
+            const selectedOption = select.options[select.selectedIndex];
+            
+            if (selectedOption && selectedOption.value) {
+                this.bookInfo.sizeCode = selectedOption.dataset.code;
+                
+                if (this.product_category === 'book') {
+                    this.bookInfo.sigDivisor = parseFloat(selectedOption.dataset.sigDivisor) || 16;
+                    this.bookInfo.coverDivisor = parseFloat(selectedOption.dataset.coverDivisor) || 8;
+                    this.bookInfo.endsheetDivisor = parseFloat(selectedOption.dataset.endsheetDivisor) || 8;
+                } else if (this.product_category === 'brochure') {
+                    this.bookInfo.planoWidth = parseFloat(selectedOption.dataset.planoWidth) || 0;
+                    this.bookInfo.planoHeight = parseFloat(selectedOption.dataset.planoHeight) || 0;
+                }
+            }
+        },
+
+        async loadRequiredMaterials() {
+            if (!this.bookInfo.typeId) {
+                this.requiredMaterials = [];
+                this.isCalculated = false;
+                return;
+            }
+
+            const select = document.getElementById('product_type');
+            const selectedOption = select.options[select.selectedIndex];
+            
+            if (selectedOption) {
+                this.bookInfo.typeCode = selectedOption.dataset.code;
+                this.costConfig.laborPercent = parseFloat(selectedOption.dataset.labor) || 40;
+                this.costConfig.suggestedLabor = this.costConfig.laborPercent;
+                this.costConfig.aplaidPercent = parseFloat(selectedOption.dataset.aplaid) || 50;
+                this.costConfig.suggestedAplaid = this.costConfig.aplaidPercent;
+            }
+
+            this.isCalculated = false;
+
+            try {
+                const response = await fetch(`/supervisor/api/book-type-materials/?book_type_id=${this.bookInfo.typeId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.requiredMaterials = data.materials.map(mat => {
+                        const category = this.findMaterialCategory(mat.material_category__category_code);
+                        const defaultLink = category && category.default_link ? category.default_link : (category && category.links.length > 0 ? category.links[0].id : '');
+                        
+                        return {
+                            code: mat.material_category__category_code,
+                            name: mat.material_category__display_name,
+                            mandatory: mat.is_mandatory,
+                            links: category ? category.links : [],
+                            selectedLinkId: defaultLink,
+                            selectedLink: null,
+                            skipped: false,
+                            quantity: 0,
+                            price: 0,
+                            subtotal: 0
+                        };
+                    });
+                    
+                    this.requiredMaterials.forEach(mat => {
+                        if (mat.selectedLinkId) {
+                            mat.selectedLink = mat.links.find(l => l.id == mat.selectedLinkId);
+                            if (mat.selectedLink) {
+                                mat.price = mat.selectedLink.price;
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading materials:', error);
+            }
+        },
+
+        findMaterialCategory(code) {
+            return this.materialCategories.find(cat => cat.code === code);
+        },
+
+        onMaterialChange(material) {
+            if (material.selectedLinkId) {
+                material.selectedLink = material.links.find(l => l.id == material.selectedLinkId);
+                if (material.selectedLink) {
+                    material.price = material.selectedLink.price;
+                    // Stock info sudah tersedia di material.selectedLink.current_stock
+                }
+            }
+        },
+
+        updateEditorialCost() {
+            if (this.product_category === 'book' && this.bookInfo.totalPages > 0) {
+                this.costConfig.editorialCost = this.bookInfo.totalPages * 100000;
+            }
+        },
+
+        canCalculate() {
+            if (!this.bookInfo.title || !this.bookInfo.sizeId || !this.bookInfo.typeId || 
+                !this.bookInfo.color || !this.bookInfo.totalOrder || !this.bookInfo.oplagh) {
+                return false;
+            }
+
+            if (this.product_category === 'book' && !this.bookInfo.totalPages) {
+                return false;
+            }
+
+            if (this.requiredMaterials.length === 0) return false;
+            
+            const activeMaterials = this.requiredMaterials.filter(m => !m.skipped);
+            if (activeMaterials.length === 0) return false;
+
+            return activeMaterials.every(m => m.selectedLinkId !== '');
+        },
+
+        performCalculation() {
+            if (!this.canCalculate()) {
+                alert('Please complete all required fields and select materials');
+                return;
+            }
+
+            let totalMaterialCost = 0;
+
+            if (this.product_category === 'book') {
+                const signature = this.bookInfo.totalPages / this.bookInfo.sigDivisor;
+                this.calculation.signature = signature;
+
+                this.requiredMaterials.forEach(material => {
+                    if (!material.skipped && material.selectedLinkId) {
+                        material.quantity = this.calculateBookMaterialQuantity(material.code, signature);
+                        material.subtotal = material.quantity * material.price;
+                        totalMaterialCost += material.subtotal;
+                    }
+                });
+
+            } else if (this.product_category === 'brochure') {
+                const planoCapacity = this.calculatePlanoCapacity();
+                this.calculation.planoCapacity = planoCapacity;
+
+                this.requiredMaterials.forEach(material => {
+                    if (!material.skipped && material.selectedLinkId) {
+                        material.quantity = this.calculateBrochureMaterialQuantity(material.code, planoCapacity);
+                        material.subtotal = material.quantity * material.price;
+                        totalMaterialCost += material.subtotal;
+                    }
+                });
+            }
+
+            this.calculation.totalMaterialCost = totalMaterialCost;
+            this.isCalculated = true;
+            this.recalculate();
+        },
+
+        calculatePlanoCapacity() {
+            if (this.bookInfo.planoWidth <= 0 || this.bookInfo.planoHeight <= 0) return 1;
+            
+            const brochuresPerRow = Math.floor(this.bookInfo.planoWidth / this.bookInfo.width);
+            const brochuresPerCol = Math.floor(this.bookInfo.planoHeight / this.bookInfo.height);
+            const capacity = brochuresPerRow * brochuresPerCol;
+            
+            return capacity > 0 ? capacity : 1;
+        },
+
+        calculateBookMaterialQuantity(materialType, signature) {
+            const { oplagh, totalPages, color, typeCode } = this.bookInfo;
+            let quantity = 0;
+
+            if (materialType === 'content_paper') {
+                quantity = (oplagh / 1000) * signature;
+            }
+            else if (materialType === 'cover') {
+                quantity = (oplagh / this.bookInfo.coverDivisor) / 500;
+            }
+            else if (materialType === 'end_sheet') {
+                if (typeCode === 'hardcover' || typeCode === 'imitasi') {
+                    quantity = ((oplagh * 2) / this.bookInfo.endsheetDivisor) / 500;
+                }
+            }
+            else if (materialType.startsWith('tinta_')) {
+                const qtyBase = (oplagh * signature) / 10000;
+                const colorType = materialType.replace('tinta_', '');
+                if (color === 'yes' || colorType === 'black') quantity = qtyBase;
+                else quantity = 1;
+            }
+            else if (materialType === 'plat') {
+                if (color === 'yes') quantity = signature * 8 + 4;
+                else quantity = signature * 2 + 4;
+            }
+            else if (materialType === 'lem_panas') {
+                quantity = 0.005 * (oplagh / 25);
+            }
+            else if (materialType === 'lem_dingin') {
+                quantity = (oplagh * 0.29) / 1000;
+            }
+            else if (materialType === 'laminating') {
+                quantity = (oplagh * 0.44) / 9091;
+            }
+            else if (materialType === 'benang') {
+                if (totalPages >= 300) quantity = (oplagh * 3.5) / 2742;
+                else quantity = (oplagh * 1.5) / 2742;
+            }
+            else if (materialType === 'pita') {
+                if (totalPages >= 300) quantity = (oplagh * 5) / 12500;
+                else quantity = (oplagh * 2) / 12500;
+            }
+            else if (materialType === 'karton') {
+                quantity = ((oplagh * 2) / 12) / 30;
+            }
+            else if (materialType === 'kelambu') {
+                quantity = (oplagh * 2.1) / 1741;
+            }
+            else if (materialType === 'kawat') {
+                quantity = (oplagh * 2) / 32500;
+            }
+            else {
+                quantity = 1;
+            }
+
+            return quantity;
+        },
+
+        calculateBrochureMaterialQuantity(materialType, planoCapacity) {
+            const { oplagh, color, typeCode } = this.bookInfo;
+            let quantity = 0;
+
+            if (materialType === 'brochure_paper') {
+                const sides = typeCode === 'duplex' ? 2 : 1;
+                const totalPlanos = (oplagh * sides) / planoCapacity;
+                quantity = totalPlanos / 500;
+                
+                this.calculation.totalPlanos = totalPlanos;
+                this.calculation.paperReams = quantity;
+            }
+            else if (materialType === 'plat') {
+                if (typeCode === 'simplex') {
+                    quantity = color === 'yes' ? 4 : 1;
+                } else {
+                    quantity = color === 'yes' ? 8 : 2;
+                }
+            }
+            else if (materialType.startsWith('tinta_')) {
+                const sides = typeCode === 'duplex' ? 2 : 1;
+                const qtyBase = (oplagh * sides) / 10000;
+                const colorType = materialType.replace('tinta_', '');
+                
+                if (color === 'yes') {
+                    quantity = qtyBase;
+                } else {
+                    if (colorType === 'black') quantity = qtyBase;
+                    else quantity = 0;
+                }
+            }
+            else if (materialType === 'laminating') {
+                const sides = typeCode === 'duplex' ? 2 : 1;
+                const coveragePerBrochure = 0.06;
+                const rollCoverage = 100;
+                quantity = (oplagh * sides * coveragePerBrochure) / rollCoverage;
+            }
+            else if (materialType === 'cutting') {
+                quantity = oplagh / 1000;
+            }
+            else if (materialType === 'folding') {
+                if (typeCode === 'duplex') {
+                    quantity = oplagh / 1000;
+                } else {
+                    quantity = 0;
+                }
+            }
+            else {
+                quantity = 1;
+            }
+
+            return quantity;
+        },
+
+        recalculate() {
+            if (!this.isCalculated) return;
+
+            this.calculation.laborCost = this.calculation.totalMaterialCost * (this.costConfig.laborPercent / 100);
+            this.calculation.totalAfterLabor = this.calculation.totalMaterialCost + this.calculation.laborCost;
+
+            this.calculation.aplaidCost = this.calculation.totalAfterLabor * (this.costConfig.aplaidPercent / 100);
+            this.calculation.totalAfterAplaid = this.calculation.totalAfterLabor + this.calculation.aplaidCost;
+
+            this.calculation.grandTotal = this.calculation.totalAfterAplaid + this.costConfig.editorialCost;
+
+            const divider = this.costConfig.finalDivider === 'oplagh' ? this.bookInfo.oplagh : this.bookInfo.totalOrder;
+            this.calculation.pricePerUnit = this.calculation.grandTotal / (divider || 1);
+            this.calculation.invoiceEstimate = (this.calculation.pricePerUnit / 17.8) * 30;
+        },
+
+        formatRupiah(value) {
+            if (!value && value !== 0) return 'Rp 0';
+            return 'Rp ' + Math.round(value).toLocaleString('id-ID');
+        },
+
+        changeDivider(divider) {
+            if (this.costConfig.finalDivider !== divider) {
+                this.costConfig.finalDivider = divider;
+                this.recalculate();
+            }
+        },
+
+        openConfirmModal(action, title, message) {
+            this.modalAction = action;
+            this.modalTitle = title;
+            this.modalMessage = message;
+            this.showConfirmModal = true;
+        },
+
+        handleModalConfirm() {
+            if (this.modalAction === 'reset') {
+                this.executeReset();
+            } else if (this.modalAction === 'save') {
+                this.executeSaveDraft();
+            }
+            this.showConfirmModal = false;
+            this.modalAction = '';
+        },
+
+        saveDraft() {
+            this.openConfirmModal(
+                'save',
+                'Save as Draft?',
+                'This will save the current calculation as a draft. Do you want to continue?'
+            );
+        },
+
+        executeSaveDraft() {
+            if (!this.isCalculated) {
+                alert('Please calculate the price first before saving');
+                return;
+            }
+            if (!this.bookInfo.title) {
+                alert('Product name is required');
+                return;
+            }
+            this.populateHiddenForm();
+            document.getElementById('draftForm').submit();
+        },
+
+        populateHiddenForm() {
+            const form = document.getElementById('draftForm');
+            
+            const resultsFields = [
+                { name: 'signature_count', value: this.calculation.signature || 0 },
+                { name: 'total_material_cost', value: this.calculation.totalMaterialCost },
+                { name: 'labor_cost', value: this.calculation.laborCost },
+                { name: 'total_after_labor', value: this.calculation.totalAfterLabor },
+                { name: 'aplaid_cost', value: this.calculation.aplaidCost },
+                { name: 'total_after_aplaid', value: this.calculation.totalAfterAplaid },
+                { name: 'grand_total', value: this.calculation.grandTotal },
+                { name: 'price_per_unit', value: this.calculation.pricePerUnit },
+                { name: 'invoice_estimate', value: this.calculation.invoiceEstimate }
+            ];
+            
+            resultsFields.forEach(field => {
+                let input = form.querySelector(`input[name="${field.name}"]`);
+                if (!input) {
+                    input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = field.name;
+                    form.appendChild(input);
+                }
+                input.value = field.value;
+            });
+            
+            this.requiredMaterials.forEach((material) => {
+                if (!material.skipped && material.selectedLinkId) {
+                    ['quantity', 'price', 'subtotal'].forEach(type => {
+                        const fieldName = `material_${type}_${material.code}`;
+                        let input = form.querySelector(`input[name="${fieldName}"]`);
+                        if (!input) {
+                            input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = fieldName;
+                            form.appendChild(input);
+                        }
+                        input.value = material[type];
+                    });
+                }
+            });
+        },
+
+        reset() {
+            this.openConfirmModal(
+                'reset',
+                'Reset Calculator?',
+                'Are you sure you want to reset all fields? This action cannot be undone.'
+            );
+        },
+
+        executeReset() {
+            this.bookInfo = {
+                title: '',
+                sizeId: '',
+                sizeCode: '',
+                sigDivisor: 16,
+                coverDivisor: 8,
+                endsheetDivisor: 8,
+                planoWidth: 0,
+                planoHeight: 0,
+                typeId: '',
+                typeCode: '',
+                totalPages: 0,
+                color: '',
+                totalOrder: 0,
+                oplagh: 0
+            };
+            this.requiredMaterials = [];
+            this.costConfig = {
+                laborPercent: 40,
+                suggestedLabor: 40,
+                aplaidPercent: 50,
+                suggestedAplaid: 50,
+                editorialCost: 0,
+                finalDivider: 'oplagh'
+            };
+            this.calculation = {
+                signature: 0,
+                totalMaterialCost: 0,
+                laborCost: 0,
+                totalAfterLabor: 0,
+                aplaidCost: 0,
+                totalAfterAplaid: 0,
+                grandTotal: 0,
+                pricePerUnit: 0,
+                invoiceEstimate: 0,
+                planoCapacity: 0,
+                totalPlanos: 0,
+                paperReams: 0
+            };
+            this.isCalculated = false;
+        }
+    }
+}
+</script>
+{% endblock %}

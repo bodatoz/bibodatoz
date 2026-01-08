@@ -1,0 +1,183 @@
+{% extends 'landing/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Login Portal - ManuTrack System" %}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+
+    <div class="sm:mx-auto sm:w-full sm:max-w-md text-center mb-10">
+        <h2 class="mt-6 text-3xl font-bold tracking-tight text-slate-900">
+            {% trans "ManuTrack Access Portal" %}
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-600">
+            {% blocktrans %}Silakan pilih modul sesuai dengan Role & Tanggung Jawab Anda.{% endblocktrans %}
+        </p>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <!-- ADMIN PRODUKSI -->
+            <a href="{% url 'accounts:login_admin_produksi' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-blue-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                    <div class="h-16 w-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                        <svg class="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    </div>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600">
+                    {% trans "Production Administrator" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Manage Job Orders, Production Workflow, and Scheduling." %}
+                </p>
+            </a>
+
+            <!-- WAREHOUSE ADMIN -->
+            <a href="{% url 'accounts:login_warehouse_admin' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-orange-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-orange-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-orange-500 transition-colors">
+                    <div class="h-16 w-16 bg-orange-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-orange-500 transition-colors">
+                    <svg class="w-8 h-8 text-orange-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                </div>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-orange-600">
+                    {% trans "Warehouse System" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Stock Management, Goods Receiving, and Material Allocation." %}
+                </p>
+            </a>
+
+            <!-- EMPLOYEE / OPERATOR -->
+            <a href="{% url 'accounts:login_operators' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-purple-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-purple-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-purple-500 transition-colors">
+                    <div class="h-16 w-16 bg-purple-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-purple-500 transition-colors">
+                    <svg class="w-8 h-8 text-purple-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </div>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-purple-600">
+                    {% trans "Production Employee" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Submit Production Reports and Update Machine Status." %}
+                </p>
+            </a>
+
+            <!-- SUPERVISOR -->
+            <a href="{% url 'accounts:login_supervisor' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-emerald-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-emerald-500 transition-colors">
+                    <div class="h-16 w-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-emerald-500 transition-colors">
+                    <svg class="w-8 h-8 text-emerald-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                </div>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-600">
+                    {% trans "Supervisor" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Dashboard Monitoring, Report Validation, and Performance Review." %}
+                </p>
+            </a>
+
+            <!-- FINANCE -->
+            <a href="{% url 'accounts:login_keuangan' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-teal-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-teal-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-teal-500 transition-colors">
+                    <div class="h-16 w-16 bg-teal-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-teal-500 transition-colors">
+                    <svg class="w-8 h-8 text-teal-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-teal-600">
+                    {% trans "Finance" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "HPP Analysis, Production Finance Reports, and Cost Control." %}
+                </p>
+            </a>
+
+            <!-- MAINTENANCE -->
+            <a href="{% url 'accounts:login_maintenance' %}?next={{ next_url }}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-amber-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-amber-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-amber-600 transition-colors">
+                    <svg class="w-8 h-8 text-amber-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-600">
+                    {% trans "Maintenance" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Machine Care, Maintenance Scheduling, and Health Analytics." %}
+                </p>
+            </a>
+
+            <a href="{% url 'accounts:login_editorial' %}?next={{ next_url }}"
+                class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-rose-500 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-rose-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-rose-600 transition-colors">
+                    <svg class="w-8 h-8 text-rose-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-rose-600">
+                    {% trans "Editorial" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Manage Content, Proofreading, and Publication Workflow." %}
+                </p>
+            </a>
+
+            <!-- SUPER ADMIN -->
+            <a href="{% url 'admin:index' %}"
+               class="group relative bg-white p-6 rounded-2xl shadow-sm hover:shadow-xl border border-slate-200 hover:border-slate-800 transition-all duration-300 flex flex-col items-center text-center">
+
+                <div class="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-slate-800 transition-colors">
+                    <svg class="w-8 h-8 text-slate-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900 group-hover:text-slate-800">
+                    {% trans "Super Admin" %}
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-2">
+                    {% trans "Global System Configuration, User Management, and Database Settings." %}
+                </p>
+            </a>
+
+        </div>
+
+        <div class="mt-12 text-center">
+            <a href="{% url 'landing:home' %}"
+               class="text-sm font-semibold text-brand-600 hover:text-brand-500">
+                <span aria-hidden="true">&larr;</span>
+                {% trans "Back to Home Page" %}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

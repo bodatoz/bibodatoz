@@ -1,0 +1,406 @@
+{% extends 'operators/base.html' %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Report Preview - Operator" %}{% endblock %}
+{% block page_title %}{% trans "Report Confirmation" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative overflow-hidden">
+        <div class="absolute -right-4 -top-4 text-slate-50 opacity-50 pointer-events-none">
+            <i class="fas fa-check-circle text-9xl text-emerald-100"></i>
+        </div>
+
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">{% trans "Review Report" %}</h2>
+                    <p class="text-sm text-slate-500">{% trans "Make sure the data is correct before sending." %}</p>
+                </div>
+                <span class="px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center shadow-sm">
+                    <i class="fas fa-check-circle mr-2"></i>{% trans "COMPLETED" %}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 border-t border-slate-100">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{% trans "Job Number" %}</p>
+                    <p class="text-lg font-bold text-slate-800">{{ session.job.job_number }}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{% trans "Product" %}</p>
+                    <p class="text-sm font-semibold text-emerald-600">{{ session.job.get_product_name }}</p>
+                </div>
+                <div class="col-span-2 md:col-span-2">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        {% if session.is_operator_job %}{% trans "Machine" %}{% else %}{% trans "Job Type" %}{% endif %}
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <i class="fas {% if session.is_operator_job %}fa-cogs{% else %}fa-hands{% endif %} text-slate-400 text-xs"></i>
+                        <p class="text-sm font-semibold text-slate-700">
+                            {% if session.is_operator_job %}
+                                {{ session.machine.machine_name }}
+                            {% else %}
+                                {{ session.non_operator_job_type.job_type_name }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mt-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                <div>
+                    <p class="text-xs text-slate-400">{% trans "Start" %}</p>
+                    <p class="text-sm font-semibold text-slate-700">{{ session.start_time|date:"d M Y, H:i" }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-slate-400">{% trans "Finish" %}</p>
+                    <p class="text-sm font-semibold text-slate-700">{{ session.end_time|date:"d M Y, H:i" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-6 shadow-lg shadow-emerald-200 text-center text-white relative overflow-hidden">
+        <div class="relative z-10">
+            <p class="text-emerald-100 text-xs font-bold uppercase tracking-widest mb-1">{% trans "Total Work Duration" %}</p>
+            <p class="text-4xl md:text-5xl font-black tracking-tight">{{ session.get_duration_display }}</p>
+            <p class="text-emerald-100 text-sm mt-1 font-medium">({{ session.duration_minutes }} {% trans "minutes" %})</p>
+        </div>
+        <div class="absolute top-0 left-0 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl -translate-x-1/2 -translate-y-1/2"></div>
+        <div class="absolute bottom-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl translate-x-1/2 translate-y-1/2"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <h3 class="text-slate-800 font-bold text-lg mb-4 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+                <i class="fas fa-clipboard-list"></i>
+            </span>
+            {% trans "Work Result" %}
+        </h3>
+        
+        {% if session.result %}
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <div class="flex justify-between items-center mb-4 border-b border-slate-200 pb-3">
+                    <span class="text-slate-500 text-sm">{% trans "Input Type:" %}</span>
+                    <span class="text-slate-800 font-bold capitalize bg-white px-3 py-1 rounded border border-slate-200 text-sm">
+                        {{ session.result.get_result_type_display }}
+                    </span>
+                </div>
+                
+                {% if session.result.result_type == 'pel' %}
+                    <div class="space-y-3">
+                        <p class="text-slate-500 text-xs font-bold uppercase">{% trans "Per-Pel Details:" %}</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {% for pel_item in session.result.pel_items.all %}
+                            <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-sm">
+                                <p class="text-slate-400 text-[10px] font-bold uppercase">{% trans "Pel" %} {{ pel_item.pel_number }}</p>
+                                <p class="text-slate-800 font-bold text-lg">{{ pel_item.value|intcomma }}</p>
+                                <p class="text-slate-400 text-[10px]">{% trans "sheets" %}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center">
+                            <p class="text-slate-600 font-bold text-sm">{% trans "Grand Total:" %}</p>
+                            <p class="text-emerald-600 font-black text-2xl">
+                                {{ session.result.get_total_numeric_value|floatformat:0|intcomma }} <span class="text-sm font-medium text-slate-500">{% trans "pcs" %}</span>
+                            </p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="flex justify-between items-center py-2">
+                        <span class="text-slate-600 font-medium">{% trans "Recorded Amount:" %}</span>
+                        <span class="text-slate-800 font-black text-2xl">
+                            {{ session.result.get_display_value }}
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                <p class="text-slate-500 text-sm">{% trans "No result data saved." %}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% if session.assistants.all %}
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <h3 class="text-slate-800 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                <i class="fas fa-users text-violet-500"></i> {% trans "Work Team" %}
+            </h3>
+            <div class="space-y-3">
+                {% for asst in session.assistants.all %}
+                <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-100">
+                    <div class="w-10 h-10 bg-white border border-slate-200 rounded-full flex items-center justify-center text-violet-600 font-bold text-sm shadow-sm">
+                        {{ asst.assistant.full_name|slice:":1"|upper }}
+                    </div>
+                    <div>
+                        <p class="text-slate-800 font-bold text-sm">{{ asst.assistant.full_name }}</p>
+                        <p class="text-slate-400 text-xs">{{ asst.duration_minutes }} {% trans "minutes" %}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if session.keterangan %}
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full">
+            <h3 class="text-slate-800 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                <i class="fas fa-sticky-note text-amber-500"></i> {% trans "Notes" %}
+            </h3>
+            <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 text-slate-700 text-sm italic min-h-[80px]">
+                "{{ session.keterangan }}"
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200">
+        <button onclick="openModal('sendModal')" id="send-btn"
+                class="md:col-span-1 order-1 md:order-2 w-full px-6 py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-lg shadow-lg shadow-emerald-200 transition-transform active:scale-95 flex items-center justify-center gap-2">
+            <i class="fas fa-paper-plane"></i>
+            <span>{% trans "Send Report" %}</span>
+        </button>
+
+        <a href="{% url 'operators:edit_report' session.id %}"
+           class="order-2 md:order-1 w-full px-6 py-4 bg-white border-2 border-slate-200 text-slate-600 hover:border-blue-500 hover:text-blue-600 rounded-xl font-bold transition flex items-center justify-center gap-2">
+            <i class="fas fa-edit"></i>
+            <span>{% trans "Edit Data" %}</span>
+        </a>
+
+        <button onclick="openModal('deleteModal')" id="delete-btn"
+                class="order-3 md:order-3 w-full px-6 py-4 bg-white border-2 border-slate-200 text-slate-600 hover:border-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl font-bold transition flex items-center justify-center gap-2">
+            <i class="fas fa-trash-alt"></i>
+            <span>{% trans "Delete" %}</span>
+        </button>
+    </div>
+
+    <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 flex gap-3">
+        <i class="fas fa-info-circle text-blue-500 mt-1"></i>
+        <div class="text-xs text-blue-800">
+            <p class="font-bold mb-1">{% trans "Important:" %}</p>
+            <ul class="list-disc list-inside space-y-1 text-blue-700/80">
+                <li>{% trans "Reports that have been sent cannot be changed." %}</li>
+                <li>{% trans "If there is an error, click the Edit button before sending." %}</li>
+                <li>{% trans "The Delete button will cancel all progress of this session." %}</li>
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<div id="sendModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl animate-fade-in-down">
+        <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-paper-plane text-3xl text-emerald-600"></i>
+        </div>
+        <div class="text-center mb-6">
+            <h3 class="text-xl font-bold text-slate-800 mb-2">{% trans "Send Report Now?" %}</h3>
+            <p class="text-slate-500 text-sm">{% trans "Make sure all data is correct. Sent reports cannot be edited again." %}</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="closeModal('sendModal')" class="flex-1 px-4 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition">
+                {% trans "Cancel" %}
+            </button>
+            <button onclick="executeSendReport()" class="flex-1 px-4 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition shadow-lg shadow-emerald-200">
+                {% trans "Yes, Send" %}
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl animate-fade-in-down border-t-4 border-rose-500">
+        <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-exclamation-triangle text-3xl text-rose-500"></i>
+        </div>
+        <div class="text-center mb-6">
+            <h3 class="text-xl font-bold text-slate-800 mb-2">{% trans "Delete Report?" %}</h3>
+            <p class="text-slate-500 text-sm">{% trans "This action will delete all data for this work session. You will have to start over if you want to work on it again." %}</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="closeModal('deleteModal')" class="flex-1 px-4 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition">
+                {% trans "Cancel" %}
+            </button>
+            <button onclick="executeDeleteReport()" class="flex-1 px-4 py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 transition shadow-lg shadow-rose-200">
+                {% trans "Yes, Delete Permanently" %}
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Modal functions
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+// Send Report
+async function executeSendReport() {
+    closeModal('sendModal');
+    
+    const btn = document.getElementById('send-btn');
+    const originalText = btn.innerHTML;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>{% trans "Sending..." %}';
+    
+    try {
+        const response = await fetch('{% url "operators:send_report" session.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showCustomToast(data.message, 'success');
+            
+            sessionStorage.setItem('reportSent', 'true');
+            
+            setTimeout(() => {
+                window.location.href = data.redirect_url;
+            }, 1500);
+        } else {
+            showCustomToast(data.error || "{% trans 'Failed to send report' %}", 'error');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showCustomToast("{% trans 'An error occurred' %}", 'error');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+// Delete Report
+async function executeDeleteReport() {
+    closeModal('deleteModal');
+    
+    const btn = document.getElementById('delete-btn');
+    const originalText = btn.innerHTML;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>{% trans "Deleting..." %}';
+    
+    try {
+        const response = await fetch('{% url "operators:delete_report" session.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showCustomToast(data.message, 'success');
+            setTimeout(() => {
+                window.location.href = data.redirect_url;
+            }, 1000);
+        } else {
+            showCustomToast(data.error || "{% trans 'Failed to delete report' %}", 'error');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showCustomToast("{% trans 'An error occurred' %}", 'error');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+function showCustomToast(message, type) {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed top-4 right-0 left-0 sm:left-auto sm:right-4 z-[100] flex flex-col items-center sm:items-end gap-2 px-4 pointer-events-none';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    let borderClass = type === 'success' ? 'border-emerald-100 shadow-emerald-100' : 'border-rose-100 shadow-rose-100';
+    let iconClass = type === 'success' ? 'fa-check-circle text-emerald-500' : 'fa-times-circle text-rose-500';
+    let titleText = type === 'success' ? "{% trans 'Success' %}" : "{% trans 'Failed' %}";
+
+    toast.className = `custom-toast pointer-events-auto transform transition-all duration-300 ease-out opacity-0 translate-y-[-1rem] bg-white border shadow-lg rounded-xl p-4 w-full max-w-xs flex items-start gap-3 ${borderClass}`;
+    
+    toast.innerHTML = `
+        <div class="flex-shrink-0 mt-0.5">
+            <i class="fas ${iconClass} text-lg"></i>
+        </div>
+        <div class="flex-1">
+            <p class="text-sm font-semibold text-slate-800">${titleText}</p>
+            <p class="text-xs text-slate-500 mt-0.5 leading-snug">${message}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600">
+            <i class="fas fa-times text-xs"></i>
+        </button>
+    `;
+
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.remove('opacity-0', 'translate-y-[-1rem]'), 100);
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-1rem]');
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
+
+// Close modal on ESC key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal('sendModal');
+        closeModal('deleteModal');
+    }
+});
+
+// Prevent back button after sending
+window.history.pushState(null, "", window.location.href);
+window.onpopstate = function() {
+    window.history.pushState(null, "", window.location.href);
+    
+    if (sessionStorage.getItem('reportSent') === 'true') {
+        window.location.href = '/operators/dashboard/';
+        return;
+    }
+};
+
+// Clear flag on dashboard
+if (window.location.pathname === '/operators/dashboard/') {
+    sessionStorage.removeItem('reportSent');
+}
+</script>
+
+<style>
+    @keyframes fade-in-down {
+        0% { opacity: 0; transform: translateY(-10px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-down {
+        animation: fade-in-down 0.3s ease-out;
+    }
+</style>
+{% endblock %}

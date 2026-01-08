@@ -1,0 +1,177 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %}
+
+{% block title %}Production Return List{% endblock %}
+{% block page_title %}Production Return{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-undo-alt"></i>
+                    </div>
+                    <span>Production Return</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Return material dari produksi kembali ke warehouse</p>
+            </div>
+            
+            {% if can_create %}
+            <a href="{% url 'warehouse:production_return_create' %}" 
+               class="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 hover:shadow-lg transition flex items-center gap-2">
+                <i class="fas fa-plus"></i>
+                Create Return
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="text" name="search" placeholder="Search Return Number, Job Number..." 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                <option value="">All Status</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            
+            <input type="text" name="job" placeholder="Filter by Job..." 
+                   value="{{ job_filter }}"
+                   class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>Filter</span>
+            </button>
+            
+            {% if search_query or status_filter or job_filter %}
+            <a href="{% url 'warehouse:production_return_list' %}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Returns Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Return Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Job Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Created By</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Cost Reduction</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in returns %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800 font-mono">{{ item.return.return_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.return.return_date|date:"d M Y" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-purple-600">{{ item.return.job_number.job_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.return.job_number.item_name|truncatewords:3 }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.return.created_by.get_full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ item.return.created_by.role }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-700">{{ item.total_items }}</span>
+                            <span class="text-xs text-slate-500">item(s)</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <span class="text-sm font-bold text-emerald-600">Rp {{ item.total_cost_reduction|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.return.status == 'completed' %}
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-check-double mr-1"></i>Completed
+                            </span>
+                            {% elif item.return.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-check-circle mr-1"></i>Approved
+                            </span>
+                            {% elif item.return.status == 'pending_approval' %}
+                            <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">
+                                <span class="w-2 h-2 bg-amber-500 rounded-full mr-2 animate-pulse"></span>Pending
+                            </span>
+                            {% elif item.return.status == 'draft' %}
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-edit mr-1"></i>Draft
+                            </span>
+                            {% elif item.return.status == 'rejected' %}
+                            <span class="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-times-circle mr-1"></i>Rejected
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">
+                                {{ item.return.get_status_display }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'warehouse:production_return_detail' item.return.return_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium">
+                                <i class="fas fa-eye mr-1.5"></i>
+                                View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3 border border-slate-100">
+                                    <i class="fas fa-undo-alt text-3xl text-slate-300"></i>
+                                </div>
+                                <p class="text-sm font-medium">No production returns found</p>
+                                {% if can_create %}
+                                <p class="text-xs text-slate-400 mt-1">Click "Create Return" to start</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 text-blue-600">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-blue-900 mb-2">Production Return Workflow</h4>
+                <ul class="text-sm text-blue-800 space-y-1">
+                    <li><strong>Create:</strong> Admin/Staff Produksi membuat return untuk material job tertentu (status: Draft)</li>
+                    <li><strong>Submit:</strong> Return di-submit untuk approval ke Warehouse Admin</li>
+                    <li><strong>Approve/Reject:</strong> Warehouse Admin approve atau reject dengan reason</li>
+                    <li><strong>Complete:</strong> Setelah approved, Warehouse Admin complete untuk update stock dan log transaction</li>
+                    <li><strong>Note:</strong> Hanya material dari Job Requisition (direct material) yang bisa di-return</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

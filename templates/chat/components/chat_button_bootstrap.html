@@ -1,0 +1,90 @@
+<!-- Chat Button for Bootstrap (No Tailwind Dependency) -->
+<div x-data="chatButton" style="position: fixed; bottom: 24px; right: 24px; z-index: 9999;">
+    <button 
+        @click="toggleChat()"
+        style="position: relative; width: 56px; height: 56px; background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%); border: none; border-radius: 50%; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4); cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center;"
+        onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 12px 32px rgba(16, 185, 129, 0.5)';"
+        onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 8px 24px rgba(16, 185, 129, 0.4)';">
+        
+        <!-- Icon -->
+        <i class="fas fa-comments" style="color: white; font-size: 1.5rem; transition: transform 0.3s ease;"></i>
+        
+        <!-- Unread Badge -->
+        <span 
+            x-show="unreadCount > 0"
+            x-text="unreadCount > 99 ? '99+' : unreadCount"
+            style="position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; background: #ef4444; color: white; font-size: 11px; font-weight: 700; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 6px; border: 2px solid white; animation: pulse 2s infinite;">
+        </span>
+        
+        <!-- Pulse Ring (when has unread) -->
+        <span 
+            x-show="unreadCount > 0"
+            style="position: absolute; inset: 0; border-radius: 50%; background: #10b981; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite; opacity: 0.4;">
+        </span>
+    </button>
+</div>
+
+<style>
+/* Pulse Animation */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+/* Ping Animation */
+@keyframes ping {
+    75%, 100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('chatButton', () => ({
+        unreadCount: 0,
+        pollInterval: null,
+        
+        init() {
+            this.loadUnreadCount();
+            this.startPolling();
+        },
+        
+        toggleChat() {
+            const event = new CustomEvent('toggle-chat');
+            window.dispatchEvent(event);
+        },
+        
+        async loadUnreadCount() {
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(`${langPrefix}/chat/unread-count/`);
+                const data = await response.json();
+                if (data.success) {
+                    this.unreadCount = data.total_unread;
+                }
+            } catch (error) {
+                console.error('Error loading unread count:', error);
+            }
+        },
+        
+        startPolling() {
+            // Poll every 5 seconds
+            this.pollInterval = setInterval(() => {
+                this.loadUnreadCount();
+            }, 5000);
+        },
+        
+        destroy() {
+            if (this.pollInterval) {
+                clearInterval(this.pollInterval);
+            }
+        }
+    }));
+});
+</script>

@@ -1,0 +1,500 @@
+<!-- apps/warehouse/templates/warehouse/job_req_detail.html -->
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Requisition {{ req.req_number }}{% endblock %}
+{% block page_title %}Job Requisition Detail{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Signature Pad Styles */
+    #signaturePadModal {
+        z-index: 9999;
+    }
+    
+    .signature-canvas {
+        border: 2px solid #cbd5e0;
+        border-radius: 8px;
+        cursor: crosshair;
+        background-color: white;
+    }
+    
+    .signature-canvas:active {
+        cursor: crosshair;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="{% url 'warehouse:job_requisition_list' %}" 
+               class="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
+                <i class="fas fa-arrow-left text-slate-600"></i>
+            </a>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">{{ req.req_number }}</h2>
+                <p class="text-sm text-slate-500">
+                    {% if req.job_number %}{{ req.job_number.job_number }}{% elif req.manual_job_number %}{{ req.manual_job_number }}{% endif %}
+                </p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <!-- ✅ Submit Button (Draft only) -->
+            {% if req.status == 'draft' and can_submit %}
+            <button onclick="openSignaturePadForSubmit()" 
+                    class="px-5 py-2.5 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-signature"></i>
+                <span>Submit with Signature</span>
+            </button>
+            {% endif %}
+            
+            <!-- ✅ Delete Button (Draft only, creator only) -->
+            {% if can_delete %}
+            <form method="post" action="{% url 'warehouse:job_requisition_delete' req.req_number %}" 
+                  onsubmit="return confirm('⚠️ Delete requisition ini? Tindakan ini tidak dapat dibatalkan!')">
+                {% csrf_token %}
+                <button type="submit" 
+                        class="px-5 py-2.5 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors font-medium flex items-center space-x-2">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Delete</span>
+                </button>
+            </form>
+            {% endif %}
+            
+            <!-- ✅ Process Button (Warehouse, Approved only) -->
+            {% if is_warehouse and req.status == 'approved' %}
+            <a href="{% url 'warehouse:outgoing_goods_process' req.req_number %}" 
+               class="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-box-open"></i>
+                <span>Process Outgoing</span>
+            </a>
+            {% endif %}
+            
+            <!-- ✅ View PDF Button (Non-draft only) -->
+            {% if req.status != 'draft' %}
+            <a href="{% url 'warehouse:job_requisition_pdf' req.req_number %}" 
+               target="_blank"
+               class="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-file-pdf"></i>
+                <span>View PDF</span>
+            </a>
+            {% endif %}
+            
+            <!-- ✅ Print Button -->
+            <button onclick="window.print()" 
+                    class="px-5 py-2.5 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-print"></i>
+                <span>Print</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Status & Info -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Status</div>
+                {% if req.status == 'draft' %}
+                <span class="inline-block px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-bold">Draft</span>
+                {% elif req.status == 'pending_supervisor' %}
+                <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-bold flex items-center gap-1">
+                    <i class="fas fa-user-check"></i> Pending Supervisor
+                </span>
+                {% elif req.status == 'pending_manager' %}
+                <span class="inline-block px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-bold flex items-center gap-1">
+                    <i class="fas fa-user-tie"></i> Pending Manager
+                </span>
+                {% elif req.status == 'approved' %}
+                <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-bold flex items-center gap-1">
+                    <i class="fas fa-check-double"></i> Approved (Final)
+                </span>
+                {% elif req.status == 'rejected_supervisor' %}
+                <span class="inline-block px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-bold">Rejected (Supervisor)</span>
+                {% elif req.status == 'rejected' %}
+                <span class="inline-block px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-bold">Rejected (Manager)</span>
+                {% elif req.status == 'processing' %}
+                <span class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">Processing</span>
+                {% elif req.status == 'completed' %}
+                <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold">Completed</span>
+                {% endif %}
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Job Number</div>
+                {% if req.job_number %}
+                <div class="text-sm font-bold text-purple-600">{{ req.job_number.job_number }}</div>
+                {% elif req.manual_job_number %}
+                <div class="text-sm font-bold text-amber-600">{{ req.manual_job_number }}</div>
+                <div class="text-xs text-amber-500">Manual Entry</div>
+                {% endif %}
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Created By</div>
+                <div class="text-sm font-bold text-slate-800">{{ req.created_by_fullname }}</div>
+                <div class="text-xs text-slate-500">{{ req.created_by_role }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Created At</div>
+                <div class="text-sm font-bold text-slate-800">{{ req.created_at|date:"d M Y H:i" }}</div>
+            </div>
+        </div>
+
+        <!-- Job Details -->
+        {% if req.job_number %}
+        <div class="mt-6 pt-6 border-t border-slate-200">
+            <div class="text-xs text-slate-500 font-medium mb-3 flex items-center">
+                <i class="fas fa-info-circle mr-2 text-purple-500"></i>
+                Job Details
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-purple-50 p-3 rounded-lg">
+                    <div class="text-xs text-purple-600 mb-1">Item Name</div>
+                    <div class="font-bold text-purple-900">{{ req.job_number.item_name }}</div>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-lg">
+                    <div class="text-xs text-purple-600 mb-1">Status</div>
+                    <div class="font-bold text-purple-900">{{ req.job_number.status }}</div>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-lg">
+                    <div class="text-xs text-purple-600 mb-1">Orders</div>
+                    <div class="font-bold text-purple-900">{{ req.job_number.orders }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Timeline -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-stream text-purple-500"></i>
+            <span>Workflow Timeline (2-Level Approval)</span>
+        </h3>
+        
+        <div class="space-y-4">
+            {% for step in timeline %}
+            <div class="flex items-start space-x-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center {% if step.completed %}bg-{{ step.color }}-100 text-{{ step.color }}-600{% else %}bg-slate-100 text-slate-400{% endif %}">
+                    <i class="fas {{ step.icon }}"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-bold text-slate-800">{{ step.label }}</div>
+                    {% if step.timestamp %}
+                    <div class="text-sm text-slate-500">{{ step.timestamp|date:"d M Y H:i" }}</div>
+                    {% endif %}
+                    {% if step.user %}
+                    <div class="text-xs text-slate-500">by {{ step.user.get_full_name }} ({{ step.role|default:"User" }})</div>
+                    {% endif %}
+                    {% if step.notes %}
+                    <div class="mt-2 p-3 bg-emerald-50 border border-emerald-100 rounded-lg text-sm text-slate-700">
+                        <strong class="text-emerald-700">Notes:</strong> {{ step.notes }}
+                    </div>
+                    {% endif %}
+                    {% if step.reason %}
+                    <div class="mt-2 p-3 bg-rose-50 border border-rose-100 rounded-lg text-sm text-slate-700">
+                        <strong class="text-rose-700">Reason:</strong> {{ step.reason }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-boxes text-purple-500"></i>
+            <span>Items ({{ items.count }})</span>
+        </h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">SKU</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Item Name</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Qty Requested</th>
+                        {% if req.status in 'processing,completed' %}
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Qty Issued</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Location</th>
+                        {% endif %}
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Batch</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in items %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono text-sm text-slate-700">{{ item.item.sku }}</td>
+                        <td class="px-4 py-3 text-sm text-slate-800">{{ item.item.name }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold text-slate-800">{{ item.quantity_requested }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ item.item.uom_usage }}</span>
+                        </td>
+                        {% if req.status in 'processing,completed' %}
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold {% if item.quantity_issued >= item.quantity_requested %}text-green-600{% else %}text-blue-600{% endif %}">
+                                {{ item.quantity_issued|default:"0" }}
+                            </span>
+                            {% if item.quantity_issued < item.quantity_requested %}
+                            <div class="text-xs text-amber-600 mt-1">
+                                Remaining: {{ item.get_remaining_quantity }}
+                            </div>
+                            {% else %}
+                            <div class="text-xs text-green-600 mt-1">
+                                <i class="fas fa-check-circle"></i> Complete
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-slate-600">
+                            {% if item.location %}
+                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">{{ item.location.code }}</span>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td class="px-4 py-3 text-sm text-slate-600">
+                            {% if item.batch %}
+                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">{{ item.batch.batch_number }}</span>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-slate-600">{{ item.notes|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ✅ REMOVED: Approval sections (now in supervisor app) -->
+
+</div>
+
+<!-- ✅ Signature Pad Modal -->
+<div id="signaturePadModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4" style="z-index: 9999;">
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full">
+        <div class="p-6 border-b border-slate-200">
+            <h3 class="text-xl font-bold text-slate-800 flex items-center space-x-2">
+                <i class="fas fa-signature text-purple-600"></i>
+                <span>Digital Signature Required</span>
+            </h3>
+            <p class="text-sm text-slate-600 mt-2">
+                Please sign below to submit this requisition for approval
+            </p>
+        </div>
+        
+        <div class="p-6">
+            <div class="bg-slate-50 p-4 rounded-lg mb-4">
+                <canvas id="signatureCanvas" class="signature-canvas w-full" width="700" height="200"></canvas>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <button onclick="clearSignature()" 
+                        class="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium flex items-center space-x-2">
+                    <i class="fas fa-eraser"></i>
+                    <span>Clear</span>
+                </button>
+                
+                <div class="flex space-x-3">
+                    <button onclick="closeSignaturePad()" 
+                            class="px-5 py-2.5 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors font-medium">
+                        Cancel
+                    </button>
+                    <button onclick="submitWithSignature()" 
+                            class="px-5 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium flex items-center space-x-2">
+                        <i class="fas fa-check"></i>
+                        <span>Submit Requisition</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ✅ FIXED: Signature Pad Logic with Accurate Cursor Position
+    let canvas, ctx, isDrawing = false;
+    let lastX = 0, lastY = 0;
+
+    function openSignaturePadForSubmit() {
+        const modal = document.getElementById('signaturePadModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        
+        // Initialize canvas
+        canvas = document.getElementById('signatureCanvas');
+        ctx = canvas.getContext('2d');
+        
+        // ✅ FIX: Set canvas actual size to match display size
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        
+        // Set actual canvas size (accounting for device pixel ratio)
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        
+        // Scale context to account for device pixel ratio
+        ctx.scale(dpr, dpr);
+        
+        // Set canvas style
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        
+        // Mouse events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+        
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        canvas.addEventListener('touchend', stopDrawing);
+    }
+
+    // ✅ FIX: Get accurate mouse position
+    function getMousePos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        
+        return {
+            x: (e.clientX - rect.left) * (canvas.width / (rect.width * (window.devicePixelRatio || 1))),
+            y: (e.clientY - rect.top) * (canvas.height / (rect.height * (window.devicePixelRatio || 1)))
+        };
+    }
+
+    // ✅ FIX: Get accurate touch position
+    function getTouchPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        
+        return {
+            x: (touch.clientX - rect.left) * (canvas.width / (rect.width * (window.devicePixelRatio || 1))),
+            y: (touch.clientY - rect.top) * (canvas.height / (rect.height * (window.devicePixelRatio || 1)))
+        };
+    }
+
+    function startDrawing(e) {
+        isDrawing = true;
+        const pos = getMousePos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        
+        const pos = getMousePos(e);
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    function stopDrawing() {
+        isDrawing = false;
+    }
+
+    function handleTouchStart(e) {
+        e.preventDefault();
+        const pos = getTouchPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+        isDrawing = true;
+    }
+
+    function handleTouchMove(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        
+        const pos = getTouchPos(e);
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    function clearSignature() {
+        if (ctx && canvas) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+
+    function closeSignaturePad() {
+        const modal = document.getElementById('signaturePadModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (canvas && ctx) {
+            clearSignature();
+        }
+    }
+
+    function submitWithSignature() {
+        // Check if canvas is blank
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const pixels = imageData.data;
+        let isBlank = true;
+        
+        for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] !== 0) {
+                isBlank = false;
+                break;
+            }
+        }
+        
+        if (isBlank) {
+            alert('❌ Please provide a signature before submitting!');
+            return;
+        }
+        
+        // Get signature data
+        const signatureData = canvas.toDataURL('image/png');
+        
+        // Create form and submit
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{% url "warehouse:job_requisition_submit" req.req_number %}';
+        
+        // CSRF token
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrfmiddlewaretoken';
+        csrfInput.value = '{{ csrf_token }}';
+        form.appendChild(csrfInput);
+        
+        // Signature data
+        const signatureInput = document.createElement('input');
+        signatureInput.type = 'hidden';
+        signatureInput.name = 'signature_data';
+        signatureInput.value = signatureData;
+        form.appendChild(signatureInput);
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+</script>
+{% endblock %}

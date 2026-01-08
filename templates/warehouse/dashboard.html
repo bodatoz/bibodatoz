@@ -1,0 +1,410 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard - Warehouse Admin{% endblock %}
+{% block page_title %}Inventory Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center group-hover:bg-blue-600 transition-colors duration-300">
+                <i class="fas fa-box text-blue-600 text-xl group-hover:text-white transition-colors"></i>
+            </div>
+            <span class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1 rounded-full">Items</span>
+        </div>
+        <h3 class="text-3xl font-bold text-slate-800 mb-1">{{ total_items|intcomma }}</h3>
+        <p class="text-sm text-slate-500 font-medium">Total Active Items</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.1)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center group-hover:bg-emerald-600 transition-colors duration-300">
+                <i class="fas fa-dollar-sign text-emerald-600 text-xl group-hover:text-white transition-colors"></i>
+            </div>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full">Value</span>
+        </div>
+        <h3 class="text-3xl font-bold text-slate-800 mb-1">Rp {{ total_stock_value|floatformat:0|intcomma }}</h3>
+        <p class="text-sm text-slate-500 font-medium">Total Inventory Value</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_2px_10px_-3px_rgba(245,158,11,0.1)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center group-hover:bg-amber-500 transition-colors duration-300">
+                <i class="fas fa-exclamation-triangle text-amber-500 text-xl group-hover:text-white transition-colors"></i>
+            </div>
+            <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-100 px-3 py-1 rounded-full">Alert</span>
+        </div>
+        <h3 class="text-3xl font-bold text-slate-800 mb-1">{{ low_stock_count }}</h3>
+        <p class="text-sm text-slate-500 font-medium">Low Stock Items</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_2px_10px_-3px_rgba(124,58,237,0.1)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center group-hover:bg-purple-600 transition-colors duration-300">
+                <i class="fas fa-tags text-purple-600 text-xl group-hover:text-white transition-colors"></i>
+            </div>
+            <span class="text-xs font-bold text-purple-700 bg-purple-50 border border-purple-100 px-3 py-1 rounded-full">Master</span>
+        </div>
+        <h3 class="text-3xl font-bold text-slate-800 mb-1">{{ total_categories }}</h3>
+        <p class="text-sm text-slate-500 font-medium">Active Categories</p>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <!-- Stock Value by Category - Pie Chart -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-purple-50 to-white">
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Stock Value by Category</h3>
+                <p class="text-sm text-slate-500">Value distribution overview</p>
+            </div>
+            <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-pie text-purple-600"></i>
+            </div>
+        </div>
+        <div class="p-6">
+            <canvas id="categoryPieChart" height="280"></canvas>
+        </div>
+    </div>
+
+    <!-- Monthly Stock Movement - Line Chart -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-blue-50 to-white">
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Stock Movement (6 Months)</h3>
+                <p class="text-sm text-slate-500">Incoming vs Outgoing trends</p>
+            </div>
+            <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-line text-blue-600"></i>
+            </div>
+        </div>
+        <div class="p-6">
+            <canvas id="movementLineChart" height="280"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Complete Inventory Table with Filters -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Complete Inventory</h3>
+                <p class="text-sm text-slate-500">All items with stock, value, and locations</p>
+            </div>
+            
+            <!-- Filters -->
+            <form method="GET" class="flex flex-wrap gap-2">
+                <!-- Search -->
+                <div class="relative">
+                    <input type="text" 
+                           name="search" 
+                           value="{{ search_query }}" 
+                           placeholder="Search SKU/Name..."
+                           class="pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 w-full lg:w-56">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                </div>
+
+                <!-- Category Filter -->
+                <select name="category" class="px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    <option value="">All Categories</option>
+                    {% for cat in all_categories %}
+                    <option value="{{ cat.code }}" {% if category_filter == cat.code %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- Location Filter -->
+                <select name="location" class="px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    <option value="">All Locations</option>
+                    {% for loc in all_locations %}
+                    <option value="{{ loc.code }}" {% if location_filter == loc.code %}selected{% endif %}>{{ loc.code }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- Status Filter -->
+                <select name="status" class="px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                    <option value="low" {% if status_filter == 'low' %}selected{% endif %}>Low Stock Only</option>
+                    <option value="normal" {% if status_filter == 'normal' %}selected{% endif %}>Normal Stock</option>
+                </select>
+
+                <button type="submit" class="px-6 py-2 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition text-sm">
+                    <i class="fas fa-filter mr-1"></i> Filter
+                </button>
+
+                <a href="{% url 'warehouse:dashboard' %}" class="px-6 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition text-sm">
+                    <i class="fas fa-redo mr-1"></i> Reset
+                </a>
+            </form>
+        </div>
+    </div>
+
+    {% if page_obj %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-50/80 border-b-2 border-slate-200">
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider">SKU</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider">Item Name</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider">Category</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider">Locations</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider text-right">Total Qty</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider text-right">Avg Unit Cost</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider text-right">Total Value</th>
+                    <th class="py-4 px-6 text-xs font-bold text-slate-600 uppercase tracking-wider text-center">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for inv in page_obj %}
+                <tr class="hover:bg-slate-50/80 transition-colors duration-150 {% if inv.is_low %}bg-rose-50/30{% endif %}">
+                    <td class="py-4 px-6">
+                        <span class="font-mono text-sm font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
+                            {{ inv.item.sku }}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6">
+                        <p class="text-sm font-bold text-slate-800">{{ inv.item.name }}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">UoM: {{ inv.item.uom_stock }}</p>
+                    </td>
+                    <td class="py-4 px-6">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-100">
+                            {{ inv.item.category.name }}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6">
+                        <div class="flex flex-wrap gap-1">
+                            {% for loc in inv.locations %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-100" title="{{ loc.name }}: {{ loc.qty|floatformat:0 }}">
+                                {{ loc.code }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <span class="text-sm font-bold text-slate-800">{{ inv.total_qty|floatformat:2|intcomma }}</span>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <span class="text-sm font-semibold text-slate-700">Rp {{ inv.avg_unit_cost|floatformat:0|intcomma }}</span>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <span class="text-sm font-bold text-emerald-700">Rp {{ inv.total_value|floatformat:0|intcomma }}</span>
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        {% if inv.is_low %}
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                            <span class="w-1.5 h-1.5 bg-rose-500 rounded-full mr-1.5 animate-pulse"></span> Low Stock
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5"></span> Normal
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="p-4 border-t border-slate-200 bg-slate-50/50">
+        <div class="flex items-center justify-between">
+            <div class="text-sm text-slate-600">
+                Showing <span class="font-semibold">{{ page_obj.start_index }}</span> to <span class="font-semibold">{{ page_obj.end_index }}</span> of <span class="font-semibold">{{ page_obj.paginator.count }}</span> items
+            </div>
+            <div class="flex items-center space-x-2">
+                {% if page_obj.has_previous %}
+                <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if location_filter %}&location={{ location_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-100 transition">First</a>
+                <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if location_filter %}&location={{ location_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-100 transition">Previous</a>
+                {% endif %}
+
+                <span class="px-3 py-1.5 text-sm font-semibold bg-purple-100 border border-purple-200 rounded-lg text-purple-700">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if location_filter %}&location={{ location_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-100 transition">Next</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if location_filter %}&location={{ location_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-100 transition">Last</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-16 bg-slate-50/50">
+        <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mx-auto mb-4 border border-slate-100">
+            <i class="fas fa-box-open text-3xl text-slate-300"></i>
+        </div>
+        <h3 class="text-slate-800 font-semibold">No Items Found</h3>
+        <p class="text-slate-500 text-sm mt-1">Try adjusting your filters or search criteria.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Chart.js Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Data from Django
+const categoryData = {{ stock_by_category|safe }};
+const movementData = {{ monthly_movements|safe }};
+
+// Color palette
+const colors = [
+    'rgba(124, 58, 237, 0.8)',  // purple
+    'rgba(59, 130, 246, 0.8)',  // blue
+    'rgba(16, 185, 129, 0.8)',  // emerald
+    'rgba(245, 158, 11, 0.8)',  // amber
+    'rgba(239, 68, 68, 0.8)',   // red
+    'rgba(139, 92, 246, 0.8)',  // violet
+    'rgba(6, 182, 212, 0.8)',   // cyan
+    'rgba(236, 72, 153, 0.8)',  // pink
+];
+
+// Pie Chart - Stock Value by Category
+const categoryCtx = document.getElementById('categoryPieChart').getContext('2d');
+new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: categoryData.map(item => item.name),
+        datasets: [{
+            data: categoryData.map(item => item.value),
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#fff',
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    font: { size: 11, weight: '600' },
+                    usePointStyle: true,
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                padding: 12,
+                titleFont: { size: 13, weight: 'bold' },
+                bodyFont: { size: 12 },
+                callbacks: {
+                    label: function(context) {
+                        const value = context.parsed;
+                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                        const percentage = ((value / total) * 100).toFixed(1);
+                        return ` Rp ${value.toLocaleString('id-ID')} (${percentage}%)`;
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Line Chart - Monthly Movement
+const movementCtx = document.getElementById('movementLineChart').getContext('2d');
+new Chart(movementCtx, {
+    type: 'line',
+    data: {
+        labels: movementData.map(item => item.month),
+        datasets: [
+            {
+                label: 'Incoming',
+                data: movementData.map(item => item.incoming),
+                borderColor: 'rgba(16, 185, 129, 1)',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+            },
+            {
+                label: 'Outgoing',
+                data: movementData.map(item => item.outgoing),
+                borderColor: 'rgba(239, 68, 68, 1)',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: 'rgba(239, 68, 68, 1)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: 'index',
+            intersect: false,
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    padding: 15,
+                    font: { size: 12, weight: '600' },
+                    usePointStyle: true,
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                padding: 12,
+                titleFont: { size: 13, weight: 'bold' },
+                bodyFont: { size: 12 },
+                callbacks: {
+                    label: function(context) {
+                        return ` ${context.dataset.label}: Rp ${context.parsed.y.toLocaleString('id-ID')}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: 'rgba(0, 0, 0, 0.05)',
+                },
+                ticks: {
+                    font: { size: 11 },
+                    callback: function(value) {
+                        if (value >= 1000000) {
+                            return 'Rp ' + (value / 1000000).toFixed(1) + 'M';
+                        } else if (value >= 1000) {
+                            return 'Rp ' + (value / 1000).toFixed(0) + 'K';
+                        }
+                        return 'Rp ' + value;
+                    }
+                }
+            },
+            x: {
+                grid: {
+                    display: false,
+                },
+                ticks: {
+                    font: { size: 11 }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

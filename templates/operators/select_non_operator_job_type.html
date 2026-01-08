@@ -1,0 +1,225 @@
+{% extends 'operators/base.html' %}
+{% load humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Select Job Type - Operator" %}{% endblock %}
+{% block page_title %}{% trans "Manual Job Setup" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6 pb-24">
+    <div class="flex items-center justify-between">
+        <a href="{% url 'operators:choose_job_type' job.job_number %}" 
+           class="group inline-flex items-center text-slate-500 hover:text-emerald-600 transition text-sm font-semibold px-3 py-2 rounded-lg hover:bg-emerald-50">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            {% trans "Back" %}
+        </a>
+        <span class="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">
+            {% trans "STEP 2 / 2" %}
+        </span>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded">{% trans "JOB NUMBER" %}</span>
+                <span class="text-violet-600 text-[10px] font-bold px-2 py-0.5 rounded bg-violet-50">{% trans "MANUAL / NON-MACHINE" %}</span>
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-800">{{ job.job_number }}</h2>
+            <p class="text-sm text-slate-500">{{ job.item_name }}</p>
+        </div>
+        <div class="flex gap-4 text-right sm:text-left">
+            <div>
+                <span class="block text-[10px] text-slate-400 font-bold uppercase">{% trans "Product" %}</span>
+                <span class="block text-sm font-semibold text-slate-700">{{ job.get_product_name }}</span>
+            </div>
+            <div>
+                <span class="block text-[10px] text-slate-400 font-bold uppercase">{% trans "Orders" %}</span>
+                <span class="block text-sm font-semibold text-slate-700">{{ job.orders|intcomma }}</span>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" class="space-y-6" id="manualJobForm">
+        {% csrf_token %}
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center font-bold text-sm shrink-0">1</div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">{% trans "Select Job Type" %}</h3>
+                        <p class="text-xs text-slate-500">{% trans "What will you work on?" %}</p>
+                    </div>
+                </div>
+
+                {% if job_types %}
+                <div class="w-full sm:w-64 relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-slate-400 text-sm"></i>
+                    </div>
+                    <input type="text" 
+                           id="jobSearchInput" 
+                           placeholder="{% trans 'Search activity...' %}" 
+                           class="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 sm:text-sm transition duration-150 ease-in-out">
+                </div>
+                {% endif %}
+            </div>
+
+            {% if job_types %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="jobTypeList">
+                    {% for job_type in job_types %}
+                    <label class="relative cursor-pointer group job-type-item" data-name="{{ job_type.job_type_name|lower }}">
+                        <input type="radio" name="job_type_id" value="{{ job_type.id }}" required class="peer sr-only">
+                        
+                        <div class="h-full p-4 rounded-xl border-2 transition-all duration-200 relative overflow-hidden
+                                    border-slate-200 bg-white hover:border-violet-300 hover:shadow-md
+                                    peer-checked:border-violet-600 peer-checked:bg-violet-50 peer-checked:shadow-lg peer-checked:shadow-violet-200/50">
+                            
+                            <div class="flex items-start justify-between mb-3 relative z-10">
+                                <h4 class="font-bold text-slate-700 text-lg peer-checked:text-violet-800 pr-8">
+                                    {{ job_type.job_type_name }}
+                                </h4>
+                                
+                                <div class="w-6 h-6 rounded-full border-2 border-slate-300 bg-white absolute top-0 right-0 peer-checked:hidden"></div>
+                                
+                                <div class="hidden peer-checked:flex w-6 h-6 rounded-full bg-violet-600 border-2 border-violet-600 absolute top-0 right-0 items-center justify-center shadow-sm">
+                                    <i class="fas fa-check text-white text-xs"></i>
+                                </div>
+                            </div>
+
+                            {% if job_type.description %}
+                            <p class="text-xs text-slate-500 mb-4 line-clamp-2 peer-checked:text-slate-600 relative z-10">{{ job_type.description }}</p>
+                            {% else %}
+                            <p class="text-xs text-slate-400 mb-4 italic relative z-10">{% trans "No description." %}</p>
+                            {% endif %}
+
+                            <div class="pt-3 border-t border-slate-100/50 flex items-center justify-between relative z-10">
+                                <div class="flex items-center text-xs text-slate-500 font-medium">
+                                    <i class="fas fa-tachometer-alt mr-1.5 text-slate-400"></i>
+                                    <span class="font-bold">{{ job_type.average_speed_rate|floatformat:0 }}</span>/{% trans "hour" %}
+                                </div>
+
+                                <span class="hidden peer-checked:inline-block text-[10px] font-bold text-violet-700 bg-violet-100 px-2 py-0.5 rounded-full">
+                                    {% trans "SELECTED" %}
+                                </span>
+                            </div>
+
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div id="noJobFound" class="hidden text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                    <p class="text-slate-500 text-sm font-medium">{% trans "Job not found." %}</p>
+                    <p class="text-xs text-slate-400">{% trans "Try another keyword." %}</p>
+                </div>
+
+            {% else %}
+                <div class="bg-amber-50 border border-amber-100 rounded-xl p-6 text-center">
+                    <i class="fas fa-exclamation-triangle text-amber-500 text-xl mb-2"></i>
+                    <h4 class="text-slate-800 font-bold">{% trans "No Data" %}</h4>
+                    <p class="text-slate-500 text-sm">{% trans "Contact admin to setup master data." %}</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-sm">2</div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">{% trans "Select Assistant" %} <span class="text-slate-400 font-normal text-xs">({% trans "Optional" %})</span></h3>
+                    <p class="text-xs text-slate-500">{% trans "Choose co-workers." %}</p>
+                </div>
+            </div>
+
+            {% if available_assistants %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {% for assistant in available_assistants %}
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" name="assistants[]" value="{{ assistant.id }}" class="peer sr-only">
+                        
+                        <div class="flex items-center p-3 bg-white border border-slate-200 rounded-xl transition-all
+                                    hover:border-violet-300 hover:bg-violet-50/20
+                                    peer-checked:border-violet-600 peer-checked:bg-violet-50 peer-checked:shadow-md">
+                            
+                            <div class="relative">
+                                {% if assistant.avatar %}
+                                    <img src="{{ assistant.avatar.url }}" class="w-10 h-10 rounded-full object-cover border border-slate-100">
+                                {% else %}
+                                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold border border-slate-200">
+                                        {{ assistant.full_name|slice:":1"|upper }}
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-violet-600 rounded-full border-2 border-white flex items-center justify-center transform scale-0 peer-checked:scale-100 transition-transform duration-200">
+                                    <i class="fas fa-check text-white text-[10px]"></i>
+                                </div>
+                            </div>
+
+                            <div class="ml-3">
+                                <p class="text-sm font-bold text-slate-700 peer-checked:text-violet-800">{{ assistant.full_name }}</p>
+                                <p class="text-[10px] text-slate-400">{% trans "Assistant" %}</p>
+                            </div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-sm text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-slate-100 border-dashed">
+                    {% trans "No other operators." %}
+                </p>
+            {% endif %}
+        </div>
+
+        {% if job_types %}
+        <div class="pt-4 border-t border-slate-100 sticky bottom-0 bg-white/90 backdrop-blur-md p-4 -mx-4 sm:mx-0 sm:static sm:bg-transparent shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] sm:shadow-none z-50">
+            <button type="submit" 
+                    class="w-full py-4 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white rounded-xl font-bold text-lg shadow-lg shadow-violet-200 transition-transform transform active:scale-[0.98] flex items-center justify-center gap-2">
+                <span>{% trans "Start Job" %}</span>
+                <i class="fas fa-play-circle"></i>
+            </button>
+        </div>
+        {% else %}
+        <div class="pt-4">
+            <a href="{% url 'operators:choose_job_type' job.job_number %}" class="block w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold text-center transition">
+                {% trans "Back" %}
+            </a>
+        </div>
+        {% endif %}
+
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('jobSearchInput');
+    const jobItems = document.querySelectorAll('.job-type-item');
+    const noResultMsg = document.getElementById('noJobFound');
+
+    if(searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            let hasVisible = false;
+
+            jobItems.forEach(function(item) {
+                const jobName = item.getAttribute('data-name');
+                if(jobName.includes(searchTerm)) {
+                    item.style.display = "";
+                    hasVisible = true;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            if(!hasVisible) {
+                noResultMsg.classList.remove('hidden');
+            } else {
+                noResultMsg.classList.add('hidden');
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}

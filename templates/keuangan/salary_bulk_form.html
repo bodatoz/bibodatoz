@@ -1,0 +1,240 @@
+{% extends 'keuangan/base.html' %}
+
+{% block title %}Bulk Create Salary - Admin Keuangan{% endblock %}
+
+{% block page_title %}Bulk Create Salary{% endblock %}
+{% block page_subtitle %}Input gaji semua karyawan sekaligus untuk bulan {{ month }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Work Schedule Info -->
+    <div class="glass-effect rounded-2xl p-6 bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200">
+        <div class="flex items-start gap-4">
+            <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-calendar-alt text-white text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <h2 class="text-xl font-bold text-gray-900 mb-2">{{ work_schedule.get_month_display }}</h2>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div>
+                        <p class="text-xs text-gray-600">Hari Kerja</p>
+                        <p class="text-lg font-bold text-gray-900">{{ work_schedule.total_working_days }} hari</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-600">Jam Per Hari</p>
+                        <p class="text-lg font-bold text-gray-900">{{ work_schedule.hours_per_day }} jam</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-600">Total Jam</p>
+                        <p class="text-lg font-bold text-blue-600">{{ work_schedule.total_working_hours }} jam</p>
+                    </div>
+                    <!-- ✅ Display 2 OT Multipliers -->
+                    <div>
+                        <p class="text-xs text-gray-600">OT Normal</p>
+                        <p class="text-lg font-bold text-amber-600">{{ work_schedule.overtime_multiplier }}×</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-600">OT Holiday</p>
+                        <p class="text-lg font-bold text-red-600">{{ work_schedule.special_overtime_multiplier }}×</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" x-data="bulkSalaryForm()">
+        {% csrf_token %}
+        <input type="hidden" name="month" value="{{ month }}">
+
+        <div class="glass-effect rounded-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-green-50 to-emerald-50">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fas fa-users text-green-600"></i>
+                    Daftar Karyawan ({{ employees.count }})
+                </h3>
+                <p class="text-sm text-gray-600 mt-1">Input gaji pokok untuk setiap karyawan. Tunjangan dan potongan opsional.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase">Karyawan</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase">Role</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase" style="min-width: 200px;">Gaji Pokok</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase" style="min-width: 150px;">Tunjangan</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase" style="min-width: 150px;">Potongan</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase">Total Gaji</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase">Hourly Rate</th>
+                            <!-- ✅ Display 2 OT Rates in column headers -->
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase">OT Normal</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-700 uppercase">OT Holiday</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for employee in employees %}
+                        <tr class="hover:bg-gray-50 transition-colors"
+                            x-data="employeeRow({{ employee.id }}, {{ work_schedule.total_working_hours }}, {{ work_schedule.overtime_multiplier }}, {{ work_schedule.special_overtime_multiplier }})"
+                            {% if employee.id in existing_salaries %}
+                            style="opacity: 0.5; pointer-events: none;"
+                            {% endif %}>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <span class="text-white font-semibold text-sm">{{ employee.full_name|slice:":1"|upper }}</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-900">{{ employee.full_name }}</p>
+                                        <p class="text-xs text-gray-500">@{{ employee.username }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">
+                                    {{ employee.get_role_display }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if employee.id in existing_salaries %}
+                                <span class="text-sm text-green-600 font-semibold">
+                                    <i class="fas fa-check-circle mr-1"></i>Sudah Ada
+                                </span>
+                                {% else %}
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">Rp</span>
+                                    <input type="number" 
+                                           name="base_salary_{{ employee.id }}"
+                                           x-model.number="baseSalary"
+                                           @input="calculate()"
+                                           min="0" step="100000"
+                                           class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 focus:border-green-500 focus:outline-none"
+                                           placeholder="5000000">
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if employee.id not in existing_salaries %}
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">Rp</span>
+                                    <input type="number" 
+                                           name="allowances_{{ employee.id }}"
+                                           x-model.number="allowances"
+                                           @input="calculate()"
+                                           min="0" step="10000"
+                                           class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 focus:border-green-500 focus:outline-none"
+                                           placeholder="0">
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4">
+                                {% if employee.id not in existing_salaries %}
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">Rp</span>
+                                    <input type="number" 
+                                           name="deductions_{{ employee.id }}"
+                                           x-model.number="deductions"
+                                           @input="calculate()"
+                                           min="0" step="10000"
+                                           class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 focus:border-green-500 focus:outline-none"
+                                           placeholder="0">
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                {% if employee.id not in existing_salaries %}
+                                <p class="text-sm font-bold text-green-600">Rp <span x-text="formatNumber(totalSalary)"></span></p>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                {% if employee.id not in existing_salaries %}
+                                <p class="text-sm font-bold text-blue-600">Rp <span x-text="formatNumber(hourlyRate)"></span></p>
+                                <p class="text-xs text-gray-500">/jam</p>
+                                {% endif %}
+                            </td>
+                            <!-- ✅ Display calculated OT rates -->
+                            <td class="px-6 py-4 text-right">
+                                {% if employee.id not in existing_salaries %}
+                                <p class="text-sm font-bold text-amber-600">Rp <span x-text="formatNumber(normalOTRate)"></span></p>
+                                <p class="text-xs text-gray-500">/jam</p>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                {% if employee.id not in existing_salaries %}
+                                <p class="text-sm font-bold text-red-600">Rp <span x-text="formatNumber(specialOTRate)"></span></p>
+                                <p class="text-xs text-gray-500">/jam</p>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Submit Actions -->
+            <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-gray-600">
+                        <i class="fas fa-info-circle text-blue-500 mr-1"></i>
+                        Karyawan yang sudah memiliki salary akan dilewati. Overtime rates auto-calculated dari work schedule.
+                    </p>
+                    <div class="flex gap-3">
+                        <a href="{% url 'keuangan:employee_salaries' %}"
+                           class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all">
+                            <i class="fas fa-times mr-2"></i>Batal
+                        </a>
+                        <button type="submit"
+                                class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+                            <i class="fas fa-save mr-2"></i>Simpan Semua Salary
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function bulkSalaryForm() {
+    return {}
+}
+
+// ✅ UPDATED: Add OT multipliers parameters
+function employeeRow(employeeId, workingHours, normalOTMultiplier, specialOTMultiplier) {
+    return {
+        employeeId: employeeId,
+        workingHours: workingHours,
+        normalOTMultiplier: normalOTMultiplier,
+        specialOTMultiplier: specialOTMultiplier,
+        baseSalary: 0,
+        allowances: 0,
+        deductions: 0,
+        totalSalary: 0,
+        hourlyRate: 0,
+        normalOTRate: 0,
+        specialOTRate: 0,
+        
+        calculate() {
+            this.totalSalary = this.baseSalary + this.allowances - this.deductions;
+            if (this.workingHours > 0) {
+                this.hourlyRate = this.totalSalary / this.workingHours;
+                this.normalOTRate = this.hourlyRate * this.normalOTMultiplier;
+                this.specialOTRate = this.hourlyRate * this.specialOTMultiplier;
+            } else {
+                this.hourlyRate = 0;
+                this.normalOTRate = 0;
+                this.specialOTRate = 0;
+            }
+        },
+        
+        formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(Math.round(num));
+        },
+        
+        init() {
+            this.calculate();
+        }
+    }
+}
+</script>
+{% endblock %}

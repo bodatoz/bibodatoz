@@ -1,0 +1,220 @@
+{% extends "warehouse/base.html" %}
+{% load humanize %}
+
+{% block title %}Stock Adjustment Report - ManuTrack{% endblock %}
+{% block page_title %}Stock Adjustment Report{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1">Stock Adjustment Report</h2>
+            <p class="text-slate-500 text-sm">Laporan penyesuaian stok yang disetujui (Approved) untuk rekonsiliasi keuangan.</p>
+        </div>
+        <button onclick="exportToExcel()" 
+                class="inline-flex items-center px-6 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition shadow-sm shadow-emerald-200 group font-semibold">
+            <i class="fas fa-file-excel mr-2 group-hover:scale-110 transition-transform"></i>
+            Export to Excel
+        </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm bg-gradient-to-br from-slate-50 to-white">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Total Adjustments</p>
+            <div class="flex items-baseline gap-2 mt-2">
+                <p class="text-3xl font-bold text-slate-800">{{ total_adjustments }}</p>
+                <span class="text-xs text-slate-400">transactions</span>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm bg-gradient-to-br from-slate-50 to-white">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Net Value Impact</p>
+            <div class="mt-2">
+                {% if total_value_impact >= 0 %}
+                <p class="text-2xl font-bold text-emerald-600">+Rp {{ total_value_impact|floatformat:0|intcomma }}</p>
+                {% else %}
+                <p class="text-2xl font-bold text-rose-600">Rp {{ total_value_impact|floatformat:0|intcomma }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm bg-gradient-to-br from-slate-50 to-white">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Total Increase (Debit)</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-2">+Rp {{ total_increase_value|floatformat:0|intcomma }}</p>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm bg-gradient-to-br from-slate-50 to-white">
+            <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Total Decrease (Credit)</p>
+            <p class="text-2xl font-bold text-rose-600 mt-2">Rp {{ total_decrease_value|floatformat:0|intcomma }}</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm no-print">
+        <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase">From Date</label>
+                <input type="date" name="date_from" value="{{ date_from }}" 
+                       class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase">To Date</label>
+                <input type="date" name="date_to" value="{{ date_to }}" 
+                       class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1.5 uppercase">Type</label>
+                <div class="relative">
+                    <select name="type" class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition outline-none appearance-none cursor-pointer">
+                        <option value="">All Types</option>
+                        {% for value, label in type_choices %}
+                        <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3.5 top-3.5 text-slate-400 pointer-events-none"></i>
+                </div>
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="w-full px-4 py-2.5 bg-slate-800 text-white rounded-xl hover:bg-slate-900 transition font-medium shadow-sm">
+                    <i class="fas fa-filter mr-2"></i> Filter Report
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if summary_by_type %}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+            <h3 class="font-bold text-slate-800">Summary by Adjustment Type</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                        <th class="px-6 py-3">Type</th>
+                        <th class="px-6 py-3 text-right">Count</th>
+                        <th class="px-6 py-3 text-right">Net Value Impact</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                    {% for item in summary_by_type %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 font-medium">{{ item.type }}</td>
+                        <td class="px-6 py-4 text-right">{{ item.count }}</td>
+                        <td class="px-6 py-4 text-right font-mono">
+                            {% if item.total_value_impact >= 0 %}
+                            <span class="text-emerald-600 font-bold">+Rp {{ item.total_value_impact|floatformat:0|intcomma }}</span>
+                            {% else %}
+                            <span class="text-rose-600 font-bold">Rp {{ item.total_value_impact|floatformat:0|intcomma }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+            <h3 class="font-bold text-slate-800">Detailed Transactions</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table id="adjustmentTable" class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                        <th class="px-4 py-3">Adj #</th>
+                        <th class="px-4 py-3">Date</th>
+                        <th class="px-4 py-3">Type</th>
+                        <th class="px-4 py-3">Item</th>
+                        <th class="px-4 py-3">Location</th>
+                        <th class="px-4 py-3 text-right">System</th>
+                        <th class="px-4 py-3 text-right">Physical</th>
+                        <th class="px-4 py-3 text-right">Diff</th>
+                        <th class="px-4 py-3 text-right">Value Impact</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                    {% for item in adjustment_details %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-4 py-3 font-mono text-xs font-bold text-slate-600">{{ item.adj_number }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ item.adj_date|date:"d/m/Y" }}</td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-slate-50 border-slate-200 text-slate-600">
+                                {{ item.adj_type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-800 text-xs">{{ item.item_sku }}</div>
+                            <div class="text-xs text-slate-500 truncate max-w-[150px]" title="{{ item.item_name }}">{{ item.item_name }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs font-mono text-slate-500">{{ item.location }}</td>
+                        <td class="px-4 py-3 text-right text-slate-500">{{ item.qty_system|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right font-bold">{{ item.qty_physical|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right font-bold">
+                            {% if item.qty_difference > 0 %}
+                            <span class="text-emerald-600">+{{ item.qty_difference|floatformat:2 }}</span>
+                            {% elif item.qty_difference < 0 %}
+                            <span class="text-rose-600">{{ item.qty_difference|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-slate-400">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right font-mono">
+                            {% if item.value_impact > 0 %}
+                            <span class="text-emerald-600 font-bold">+{{ item.value_impact|floatformat:0|intcomma }}</span>
+                            {% elif item.value_impact < 0 %}
+                            <span class="text-rose-600 font-bold">{{ item.value_impact|floatformat:0|intcomma }}</span>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="px-4 py-12 text-center text-slate-400">
+                            <i class="fas fa-search text-3xl mb-2 block text-slate-300"></i>
+                            No approved adjustment data found for this period.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+function exportToExcel() {
+    const table = document.getElementById('adjustmentTable');
+    
+    // Clone table to avoid modifying the display
+    const cloneTable = table.cloneNode(true);
+    
+    // Remove any potential hidden columns or UI elements from clone if needed
+    // ... 
+
+    const wb = XLSX.utils.table_to_book(cloneTable, {sheet: "Stock Adjustments"});
+    
+    // Generate filename with date
+    const today = new Date().toISOString().slice(0,10);
+    const filename = `Stock_Adjustment_Report_${today}.xlsx`;
+    
+    // Download
+    XLSX.writeFile(wb, filename);
+}
+</script>
+
+<style>
+/* Print Optimization */
+@media print {
+    .no-print, .sidebar, header, button { display: none !important; }
+    .main-content { margin-left: 0 !important; padding: 0 !important; }
+    body { background: white !important; color: black !important; }
+    .bg-white, .bg-slate-50 { background: white !important; border: 1px solid #ccc !important; box-shadow: none !important; }
+    .text-emerald-600 { color: black !important; font-weight: bold; } /* Printers might not print colors well */
+    .text-rose-600 { color: black !important; font-weight: bold; text-decoration: underline; } /* Alternative for negative values */
+}
+</style>
+{% endblock %}

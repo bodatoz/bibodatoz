@@ -1,0 +1,566 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block title %}Workflow - ManuTrack MES{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline-step {
+        transition: all 0.3s ease;
+    }
+    
+    .timeline-step:hover {
+        transform: scale(1.02);
+    }
+    
+    .timeline-line {
+        background: linear-gradient(180deg, #3b82f6 0%, #10b981 100%);
+    }
+    
+    .step-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .step-content.active {
+        max-height: 2000px;
+    }
+    
+    @keyframes pulse-ring {
+        0% {
+            transform: scale(1);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+    }
+    
+    .pulse-ring {
+        animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="relative bg-gradient-to-br from-brand-600 via-purple-600 to-brand-700 text-white py-24">
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    </div>
+    
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6 border border-white/20">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path>
+            </svg>
+            <span class="text-sm font-medium">Complete Production Workflow</span>
+        </div>
+        
+        <h1 class="text-5xl md:text-6xl font-extrabold mb-6 leading-tight">
+            From Quote to Delivery<br>
+            <span class="text-brand-200">in 5 Simple Steps</span>
+        </h1>
+        
+        <p class="text-xl text-brand-100 max-w-3xl mx-auto mb-8 leading-relaxed">
+            See exactly how ManuTrack manages your entire production workflow from start to finish
+        </p>
+    </div>
+</section>
+
+<!-- WORKFLOW TIMELINE -->
+<section class="py-24 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center mb-16">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Production Workflow</h2>
+            <p class="text-xl text-slate-600">Click each step to see detailed process</p>
+        </div>
+        
+        <div class="relative" x-data="{ activeStep: 1 }">
+            
+            <!-- Vertical Timeline Line (Hidden on mobile) -->
+            <div class="hidden md:block absolute left-1/2 transform -translate-x-1/2 w-1 timeline-line" style="height: calc(100% - 100px); top: 50px;"></div>
+            
+            <!-- STEP 1: QUOTATION -->
+            <div class="timeline-step relative mb-16">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    
+                    <!-- Step Number -->
+                    <div class="relative flex-shrink-0">
+                        <div class="absolute -inset-4 bg-brand-500/20 rounded-full pulse-ring"></div>
+                        <div class="relative w-20 h-20 bg-gradient-to-br from-brand-500 to-brand-600 rounded-full flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-transform"
+                             @click="activeStep = activeStep === 1 ? 0 : 1">
+                            <span class="text-3xl font-bold text-white">1</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Step Content -->
+                    <div class="flex-1 bg-white rounded-2xl p-8 border-2 border-brand-100 hover:border-brand-500 transition-all cursor-pointer"
+                         @click="activeStep = activeStep === 1 ? 0 : 1">
+                        
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-2">Quotation</h3>
+                                <p class="text-slate-600">Fast and accurate price calculation</p>
+                            </div>
+                            <svg class="w-6 h-6 text-brand-600 transition-transform" 
+                                 :class="{'rotate-180': activeStep === 1}"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        
+                        <!-- Expanded Content -->
+                        <div class="step-content" :class="{'active': activeStep === 1}">
+                            <div class="border-t border-slate-200 pt-6 mt-4">
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">What Happens:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-brand-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Customer provides product specifications</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-brand-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Price calculator uses custom formulas</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-brand-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Material costs pulled from warehouse</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-brand-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Instant quotation document generated</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">Benefits:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">⚡</span>
+                                                <span>5 minutes vs 30 minutes manual calculation</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">✓</span>
+                                                <span>100% accurate pricing every time</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📊</span>
+                                                <span>Real-time material costs</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">💼</span>
+                                                <span>Professional quotation format</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- STEP 2: JOB ORDER -->
+            <div class="timeline-step relative mb-16">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="relative flex-shrink-0">
+                        <div class="absolute -inset-4 bg-purple-500/20 rounded-full pulse-ring" style="animation-delay: 0.5s;"></div>
+                        <div class="relative w-20 h-20 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-transform"
+                             @click="activeStep = activeStep === 2 ? 0 : 2">
+                            <span class="text-3xl font-bold text-white">2</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-white rounded-2xl p-8 border-2 border-purple-100 hover:border-purple-500 transition-all cursor-pointer"
+                         @click="activeStep = activeStep === 2 ? 0 : 2">
+                        
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-2">Job Order Creation</h3>
+                                <p class="text-slate-600">Automatic material booking and planning</p>
+                            </div>
+                            <svg class="w-6 h-6 text-purple-600 transition-transform" 
+                                 :class="{'rotate-180': activeStep === 2}"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="step-content" :class="{'active': activeStep === 2}">
+                            <div class="border-t border-slate-200 pt-6 mt-4">
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">What Happens:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Job Order created with unique ID</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Materials automatically booked from warehouse</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Production schedule planned</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Deadline set and tracked</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">Benefits:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📦</span>
+                                                <span>No manual material allocation needed</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">🎯</span>
+                                                <span>Prevents stock-out situations</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📅</span>
+                                                <span>Automatic deadline tracking</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">🔄</span>
+                                                <span>Seamless workflow transition</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- STEP 3: PRODUCTION -->
+            <div class="timeline-step relative mb-16">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="relative flex-shrink-0">
+                        <div class="absolute -inset-4 bg-orange-500/20 rounded-full pulse-ring" style="animation-delay: 1s;"></div>
+                        <div class="relative w-20 h-20 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-transform"
+                             @click="activeStep = activeStep === 3 ? 0 : 3">
+                            <span class="text-3xl font-bold text-white">3</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-white rounded-2xl p-8 border-2 border-orange-100 hover:border-orange-500 transition-all cursor-pointer"
+                         @click="activeStep = activeStep === 3 ? 0 : 3">
+                        
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-2">Production Execution</h3>
+                                <p class="text-slate-600">Real-time tracking from Pre-press to Finishing</p>
+                            </div>
+                            <svg class="w-6 h-6 text-orange-600 transition-transform" 
+                                 :class="{'rotate-180': activeStep === 3}"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="step-content" :class="{'active': activeStep === 3}">
+                            <div class="border-t border-slate-200 pt-6 mt-4">
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">What Happens:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Operators clock-in to job sessions</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Live tracking across Pre-press → Press → Finishing</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Machine monitoring with CCTV integration</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Quality checkpoints at each stage</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Automatic labor time recording</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">Benefits:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">👁️</span>
+                                                <span>Complete visibility of production floor</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">⏱️</span>
+                                                <span>Accurate labor cost tracking</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📈</span>
+                                                <span>Performance metrics per operator</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">🔔</span>
+                                                <span>Instant alerts for issues</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- STEP 4: COSTING -->
+            <div class="timeline-step relative mb-16">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="relative flex-shrink-0">
+                        <div class="absolute -inset-4 bg-teal-500/20 rounded-full pulse-ring" style="animation-delay: 1.5s;"></div>
+                        <div class="relative w-20 h-20 bg-gradient-to-br from-teal-500 to-teal-600 rounded-full flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-transform"
+                             @click="activeStep = activeStep === 4 ? 0 : 4">
+                            <span class="text-3xl font-bold text-white">4</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-white rounded-2xl p-8 border-2 border-teal-100 hover:border-teal-500 transition-all cursor-pointer"
+                         @click="activeStep = activeStep === 4 ? 0 : 4">
+                        
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-2">COGS Calculation</h3>
+                                <p class="text-slate-600">Automatic cost of goods manufactured</p>
+                            </div>
+                            <svg class="w-6 h-6 text-teal-600 transition-transform" 
+                                 :class="{'rotate-180': activeStep === 4}"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="step-content" :class="{'active': activeStep === 4}">
+                            <div class="border-t border-slate-200 pt-6 mt-4">
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">What Happens:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Material costs calculated with FIFO method</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Labor costs from actual time tracking</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Factory overhead allocated with ABC</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Budget vs Actual variance analysis</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">Benefits:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">💯</span>
+                                                <span>100% accurate COGS per job</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📊</span>
+                                                <span>Identify profit leakage instantly</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">💰</span>
+                                                <span>Better pricing decisions</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📈</span>
+                                                <span>Margin analysis per product type</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- STEP 5: DELIVERY -->
+            <div class="timeline-step relative">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="relative flex-shrink-0">
+                        <div class="absolute -inset-4 bg-green-500/20 rounded-full pulse-ring" style="animation-delay: 2s;"></div>
+                        <div class="relative w-20 h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-xl cursor-pointer hover:scale-110 transition-transform"
+                             @click="activeStep = activeStep === 5 ? 0 : 5">
+                            <span class="text-3xl font-bold text-white">5</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-white rounded-2xl p-8 border-2 border-green-100 hover:border-green-500 transition-all cursor-pointer"
+                         @click="activeStep = activeStep === 5 ? 0 : 5">
+                        
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-slate-900 mb-2">Delivery & Reporting</h3>
+                                <p class="text-slate-600">Complete documentation and insights</p>
+                            </div>
+                            <svg class="w-6 h-6 text-green-600 transition-transform" 
+                                 :class="{'rotate-180': activeStep === 5}"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                        
+                        <div class="step-content" :class="{'active': activeStep === 5}">
+                            <div class="border-t border-slate-200 pt-6 mt-4">
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">What Happens:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Final quality inspection documented</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Delivery notes and packing lists generated</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Complete job report with all metrics</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <svg class="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                                </svg>
+                                                <span>Data exported to Sunplus ERP (optional)</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-semibold text-slate-900 mb-3">Benefits:</h4>
+                                        <ul class="space-y-2 text-sm text-slate-700">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📄</span>
+                                                <span>Complete documentation trail</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">📊</span>
+                                                <span>Performance insights for continuous improvement</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">✅</span>
+                                                <span>Quality assurance records</span>
+                                            </li>
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-green-600 font-bold">🔄</span>
+                                                <span>Ready for accounting system</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="py-24 bg-gradient-to-br from-brand-600 via-brand-700 to-purple-700 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    </div>
+    
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-4xl md:text-5xl font-bold mb-6">
+            See This Workflow in Action
+        </h2>
+        <p class="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">
+            Experience how smooth your production can be with ManuTrack
+        </p>
+        
+        <div class="flex flex-col sm:flex-row justify-center gap-4">
+            <a href="{% url 'landing:contact' %}" class="inline-flex items-center justify-center gap-2 bg-white text-brand-600 px-8 py-4 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1">
+                <span>Request Live Demo</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+            </a>
+            
+            <a href="{% url 'landing:finance' %}" class="inline-flex items-center justify-center gap-2 bg-brand-800/50 backdrop-blur-sm border-2 border-white/30 text-white px-8 py-4 rounded-xl font-bold hover:bg-brand-800/70 transition-all">
+                <span>Learn About COGS Calculation</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,445 @@
+{% extends 'keuangan/base.html' %}
+{% load humanize %}
+
+{% block title %}COGM Detail - {{ calculation.calculation_number }}{% endblock %}
+{% block page_title %}COGM Detail{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print { display: none !important; }
+        .print-page-break { page-break-after: always; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header dengan Status -->
+    <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-lg p-6 text-white">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="px-4 py-1 bg-white/20 backdrop-blur rounded-lg font-bold text-lg">
+                        {{ calculation.calculation_number }}
+                    </span>
+                    {% if calculation.status == 'draft' %}
+                        <span class="px-3 py-1 bg-amber-500 rounded-lg font-semibold">DRAFT</span>
+                    {% elif calculation.status == 'calculated' %}
+                        <span class="px-3 py-1 bg-emerald-500 rounded-lg font-semibold">CALCULATED</span>
+                    {% elif calculation.status == 'finalized' %}
+                        <span class="px-3 py-1 bg-purple-500 rounded-lg font-semibold flex items-center gap-1">
+                            <i class="fas fa-lock"></i> FINALIZED
+                        </span>
+                    {% endif %}
+                </div>
+                <h2 class="text-2xl font-bold mb-2">{{ calculation.job.job_number }} - {{ calculation.job.item_name }}</h2>
+                <div class="flex items-center gap-6 text-sm text-slate-300">
+                    <div><i class="far fa-calendar mr-1"></i> {{ calculation.calculation_date|date:"d M Y" }}</div>
+                    <div><i class="far fa-user mr-1"></i> By: {{ calculation.created_by.full_name }}</div>
+                    {% if calculation.finalized_at %}
+                    <div><i class="fas fa-lock mr-1"></i> Finalized: {{ calculation.finalized_at|date:"d M Y H:i" }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="flex gap-3 no-print">
+                <a href="{% url 'keuangan:cogm_calculation_list' %}" 
+                   class="px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur rounded-lg font-semibold transition-all">
+                    <i class="fas fa-arrow-left mr-2"></i> Back
+                </a>
+                <button onclick="window.print()" 
+                        class="px-4 py-2 bg-white/10 hover:bg-white/20 backdrop-blur rounded-lg font-semibold transition-all">
+                    <i class="fas fa-print mr-2"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-teal-50 to-teal-100 rounded-xl p-5 border border-teal-200">
+            <p class="text-xs font-bold text-teal-600 uppercase mb-1">Labor Cost</p>
+            <p class="text-2xl font-bold text-teal-800">Rp {{ calculation.total_labor_cost|intcomma }}</p>
+            <p class="text-xs text-teal-600 mt-1">{{ calculation.total_labor_hours|floatformat:2 }} jam</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-5 border border-purple-200">
+            <p class="text-xs font-bold text-purple-600 uppercase mb-1">Material Cost</p>
+            <p class="text-2xl font-bold text-purple-800">Rp {{ calculation.direct_material_cost|intcomma }}</p>
+            <p class="text-xs text-purple-600 mt-1">GI - PR</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-5 border border-amber-200">
+            <p class="text-xs font-bold text-amber-600 uppercase mb-1">Factory Overhead</p>
+            <p class="text-2xl font-bold text-amber-800">Rp {{ calculation.total_foh|intcomma }}</p>
+            <p class="text-xs text-amber-600 mt-1">Total FOH</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-5 border border-emerald-700 text-white shadow-lg shadow-emerald-500/30">
+            <p class="text-xs font-bold uppercase mb-1 text-emerald-100">Total COGM</p>
+            <p class="text-2xl font-bold">Rp {{ calculation.total_manufacturing_cost|intcomma }}</p>
+            <p class="text-xs mt-1 text-emerald-100">HPP: Rp {{ calculation.hpp_per_unit|intcomma }}/unit</p>
+        </div>
+    </div>
+
+    <!-- Detailed Breakdown -->
+    
+    <!-- 1. Labor Cost Detail -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-teal-600 to-teal-700 px-6 py-4 text-white">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+                <i class="fas fa-users"></i>
+                Labor Cost Breakdown
+            </h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="bg-teal-50 rounded-lg p-4 border border-teal-200">
+                    <p class="text-sm text-teal-700 font-semibold">Operator Cost</p>
+                    <p class="text-xl font-bold text-teal-800">Rp {{ calculation.operator_cost|floatformat:0|intcomma }}</p>
+                </div>
+                <div class="bg-teal-50 rounded-lg p-4 border border-teal-200">
+                    <p class="text-sm text-teal-700 font-semibold">Assistant Cost</p>
+                    <p class="text-xl font-bold text-teal-800">Rp {{ calculation.assistant_cost|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+
+            {% if labor_data %}
+            <div>
+                <h4 class="font-bold text-slate-700 mb-2 text-sm">Operator Details:</h4>
+                <div class="space-y-2">
+                    {% for detail in labor_data.operator_details %}
+                    <div class="bg-slate-50 rounded-lg p-3 text-sm border border-slate-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-semibold text-slate-800">{{ detail.name }}</p>
+                                <p class="text-xs text-slate-500">Period: {{ detail.month }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-teal-700">Rp {{ detail.cost|floatformat:0|intcomma }}</p>
+                                <p class="text-xs text-slate-500">{{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0|intcomma }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if labor_data.assistant_details %}
+            <div>
+                <h4 class="font-bold text-slate-700 mb-2 text-sm">Assistant Details:</h4>
+                <div class="space-y-2">
+                    {% for detail in labor_data.assistant_details %}
+                    <div class="bg-slate-50 rounded-lg p-3 text-sm border border-slate-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-semibold text-slate-800">{{ detail.name }}</p>
+                                <p class="text-xs text-slate-500">Period: {{ detail.month }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-teal-700">Rp {{ detail.cost|floatformat:0|intcomma }}</p>
+                                <p class="text-xs text-slate-500">{{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0|intcomma }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 2. Machine Cost Detail -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 text-white">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+                <i class="fas fa-cogs"></i>
+                Machine Cost Breakdown
+            </h3>
+        </div>
+        <div class="p-6">
+            {% if machine_data and machine_data.machine_details %}
+            <div class="space-y-2">
+                {% for detail in machine_data.machine_details %}
+                <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-slate-800">{{ detail.machine_name }}</p>
+                            <p class="text-sm text-slate-600">{{ detail.hours|floatformat:2 }} jam × Rp {{ detail.rate|floatformat:0|intcomma }}/jam</p>
+                        </div>
+                        <p class="text-xl font-bold text-blue-700">Rp {{ detail.cost|floatformat:0|intcomma }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-center text-slate-500 py-6">No machine cost data</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 3. Material Cost Detail -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-4 text-white">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+                <i class="fas fa-boxes"></i>
+                Direct Material Breakdown
+            </h3>
+        </div>
+        <div class="p-6 space-y-6">
+            
+            <div class="grid grid-cols-3 gap-4">
+                <div class="bg-purple-50 rounded-lg p-4 border border-purple-200 text-center">
+                    <p class="text-sm text-purple-700 font-semibold">Goods Issue</p>
+                    <p class="text-xl font-bold text-purple-800">Rp {{ calculation.goods_issue_cost|floatformat:0|intcomma }}</p>
+                </div>
+                <div class="bg-rose-50 rounded-lg p-4 border border-rose-200 text-center">
+                    <p class="text-sm text-rose-700 font-semibold">Production Return</p>
+                    <p class="text-xl font-bold text-rose-800">Rp {{ calculation.production_return_cost|floatformat:0|intcomma }}</p>
+                </div>
+                <div class="bg-emerald-50 rounded-lg p-4 border border-emerald-200 text-center">
+                    <p class="text-sm text-emerald-700 font-semibold">Net Cost</p>
+                    <p class="text-xl font-bold text-emerald-800">Rp {{ calculation.direct_material_cost|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+
+            {% if material_data %}
+            
+            {% if material_data.gi_details %}
+            <div>
+                <h4 class="font-bold text-purple-700 mb-3 flex items-center gap-2">
+                    <i class="fas fa-arrow-up"></i> Goods Issue Details
+                </h4>
+                <div class="space-y-2">
+                    {% for item in material_data.gi_details %}
+                    <div class="bg-purple-50 rounded-lg p-3 border border-purple-200 text-sm">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <p class="font-semibold text-slate-800">{{ item.item_sku }} - {{ item.item_name }}</p>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    {{ item.quantity }} {{ item.uom }} × Rp {{ item.unit_cost|floatformat:0|intcomma }}
+                                    <span class="mx-2">•</span>
+                                    {{ item.transaction_date|date:"d M Y" }}
+                                    <span class="mx-2">•</span>
+                                    Ref: {{ item.reference }}
+                                </p>
+                            </div>
+                            <p class="font-bold text-purple-700 ml-4">Rp {{ item.total_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if material_data.pr_details %}
+            <div>
+                <h4 class="font-bold text-rose-700 mb-3 flex items-center gap-2">
+                    <i class="fas fa-arrow-down"></i> Production Return Details
+                </h4>
+                <div class="space-y-2">
+                    {% for item in material_data.pr_details %}
+                    <div class="bg-rose-50 rounded-lg p-3 border border-rose-200 text-sm">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <p class="font-semibold text-slate-800">{{ item.item_sku }} - {{ item.item_name }}</p>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    {{ item.quantity }} {{ item.uom }} × Rp {{ item.unit_cost|floatformat:0|intcomma }}
+                                    <span class="mx-2">•</span>
+                                    {{ item.transaction_date|date:"d M Y" }}
+                                    <span class="mx-2">•</span>
+                                    Ref: {{ item.reference }}
+                                </p>
+                            </div>
+                            <p class="font-bold text-rose-700 ml-4">- Rp {{ item.total_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 4. Factory Overhead Detail -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-amber-600 to-amber-700 px-6 py-4 text-white">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+                <i class="fas fa-industry"></i>
+                Factory Overhead Breakdown
+            </h3>
+        </div>
+        <div class="p-6 space-y-4">
+            
+            <!-- FOH Machine -->
+            <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-cog text-blue-600"></i>
+                            FOH Machine Cost
+                        </p>
+                        <p class="text-xs text-slate-600 mt-1">
+                            Method: {{ calculation.foh_machine_divider_type|title }}
+                            {% if calculation.foh_machine_divider_type != 'direct' %}
+                            | Divider: {{ calculation.foh_machine_divider_value }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <p class="text-xl font-bold text-blue-700">Rp {{ calculation.foh_machine_allocation|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+
+            <!-- FOH Indirect -->
+            {% if calculation.foh_indirect_allocation > 0 %}
+            <div class="bg-amber-50 rounded-lg p-4 border border-amber-200">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-warehouse text-amber-600"></i>
+                            FOH Indirect Material
+                        </p>
+                        <p class="text-xs text-slate-600 mt-1">
+                            Period: {{ calculation.foh_indirect_start_date|date:"d M Y" }} - {{ calculation.foh_indirect_end_date|date:"d M Y" }}
+                            <span class="mx-2">•</span>
+                            Total: Rp {{ calculation.foh_indirect_total|floatformat:0|intcomma }}
+                            <span class="mx-2">•</span>
+                            Method: {{ calculation.foh_indirect_divider_type|title }}
+                            <span class="mx-2">•</span>
+                            Divider: {{ calculation.foh_indirect_divider_value }}
+                        </p>
+                    </div>
+                    <p class="text-xl font-bold text-amber-700">Rp {{ calculation.foh_indirect_allocation|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- FOH Manual Items -->
+            {% if overhead_items %}
+            <div>
+                <h4 class="font-bold text-slate-700 mb-2 flex items-center gap-2">
+                    <i class="fas fa-list text-emerald-600"></i>
+                    Other FOH Items
+                </h4>
+                <div class="space-y-2">
+                    {% for item in overhead_items %}
+                    <div class="bg-emerald-50 rounded-lg p-3 border border-emerald-200 text-sm">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-semibold text-slate-800">{{ item.description }}</p>
+                                <p class="text-xs text-slate-600 mt-1">
+                                    Total Cost: Rp {{ item.total_cost|floatformat:0|intcomma }}
+                                    <span class="mx-2">•</span>
+                                    Method: {{ item.divider_type|title }}
+                                    <span class="mx-2">•</span>
+                                    Divider: {{ item.divider_value }}
+                                </p>
+                            </div>
+                            <p class="font-bold text-emerald-700">Rp {{ item.allocated_cost|floatformat:0|intcomma }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Total FOH Summary -->
+            <div class="bg-gradient-to-r from-amber-500 to-amber-600 rounded-lg p-4 text-white">
+                <div class="flex justify-between items-center">
+                    <p class="font-bold text-lg">Total Factory Overhead</p>
+                    <p class="text-2xl font-bold">Rp {{ calculation.total_foh|floatformat:0|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Summary -->
+    <div class="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl shadow-xl p-8 text-white">
+        <h3 class="text-2xl font-bold mb-6 flex items-center gap-3">
+            <i class="fas fa-file-invoice-dollar"></i>
+            Final COGM Summary
+        </h3>
+        
+        <div class="grid grid-cols-2 gap-6 mb-6">
+            <div class="bg-white/10 backdrop-blur rounded-xl p-4">
+                <p class="text-sm text-emerald-100 mb-1">Total Manufacturing Cost</p>
+                <p class="text-3xl font-bold">Rp {{ calculation.total_manufacturing_cost|floatformat:0|intcomma }}</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur rounded-xl p-4">
+                <p class="text-sm text-emerald-100 mb-1">HPP per Unit</p>
+                <p class="text-3xl font-bold">Rp {{ calculation.hpp_per_unit|floatformat:0|intcomma }}</p>
+                <p class="text-xs text-emerald-100 mt-1">Divider: {{ calculation.final_divider_type|title }} ({{ calculation.final_divider_value }})</p>
+            </div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 space-y-2 text-sm">
+            <div class="flex justify-between">
+                <span class="text-emerald-100">Labor Cost:</span>
+                <span class="font-bold">Rp {{ calculation.total_labor_cost|floatformat:0|intcomma }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-emerald-100">Material Cost:</span>
+                <span class="font-bold">Rp {{ calculation.direct_material_cost|floatformat:0|intcomma }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-emerald-100">Factory Overhead:</span>
+                <span class="font-bold">Rp {{ calculation.total_foh|floatformat:0|intcomma }}</span>
+            </div>
+            <div class="border-t border-white/20 pt-2 mt-2 flex justify-between text-lg">
+                <span class="font-bold">TOTAL COGM:</span>
+                <span class="font-bold">Rp {{ calculation.total_manufacturing_cost|floatformat:0|intcomma }}</span>
+            </div>
+        </div>
+
+        {% if calculation.notes %}
+        <div class="mt-6 bg-white/10 backdrop-blur rounded-xl p-4">
+            <p class="text-sm text-emerald-100 font-semibold mb-2">Notes:</p>
+            <p class="text-sm">{{ calculation.notes }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Actions -->
+    {% if calculation.status == 'calculated' %}
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 no-print">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="text-lg font-bold text-slate-800 mb-1">Ready to Save?</h4>
+                <p class="text-sm text-slate-600">Save akan menyimpan perhitungan ini sebagai actual result dan tidak bisa diubah lagi.</p>
+            </div>
+            <form method="post" action="{% url 'keuangan:cogm_calculation_save' calculation.calculation_number %}" 
+                  onsubmit="return confirm('Save perhitungan ini? Data tidak bisa diubah setelah tersimpan!')">
+                {% csrf_token %}
+                <button type="submit" 
+                        class="px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-bold shadow-lg shadow-emerald-500/30 transition-all">
+                    <i class="fas fa-save mr-2"></i> Save Actual Calculation
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if calculation.status != 'saved' %}
+    <div class="flex gap-3 no-print">
+        <a href="{% url 'keuangan:cogm_calculation_create' calculation.job.job_number %}" 
+           class="flex-1 px-6 py-3 bg-slate-500 hover:bg-slate-600 text-white rounded-xl font-bold text-center transition-colors">
+            <i class="fas fa-edit mr-2"></i> Edit Calculation
+        </a>
+        <form method="post" action="{% url 'keuangan:cogm_calculation_delete' calculation.calculation_number %}"
+              onsubmit="return confirm('Hapus calculation ini?')" class="flex-1">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="w-full px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold transition-colors">
+                <i class="fas fa-trash mr-2"></i> Delete
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

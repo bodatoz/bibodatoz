@@ -1,0 +1,161 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" class="h-full bg-white">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "Operator Login - ManuTrack System" %}</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            600: '#2563eb', // Primary Blue (System Action)
+                        },
+                        operator: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6', // Purple for Operator Identity
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="h-full font-sans antialiased text-slate-900">
+
+    <div class="absolute right-4 top-4 z-20">
+        {% include "components/language_selector.html" with select_id="lang-operators" %}
+    </div>
+
+    <div class="flex min-h-full">
+        <!-- Left Side: Login Form -->
+        <div class="flex flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24 bg-white relative z-10">
+            <div class="mx-auto w-full max-w-sm lg:w-96">
+                
+                <!-- Header -->
+                <div>
+                    <a href="{% url 'landing:home' %}" class="flex items-center gap-2 mb-8 group">
+                        <!-- Logo Icon using Operator Accent -->
+                        <div class="bg-operator-600 text-white p-1.5 rounded-lg group-hover:bg-operator-700 transition shadow-sm">
+                            <!-- Cog/Machine Icon -->
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </div>
+                        <span class="text-xl font-bold text-slate-900 tracking-tight group-hover:text-brand-600 transition">ManuTrack</span>
+                    </a>
+                    
+                    <h2 class="mt-8 text-2xl font-bold leading-9 tracking-tight text-slate-900">{% trans "Operator Portal" %}</h2>
+                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                        {% blocktrans %}Input Laporan Produksi Harian & Update Status Mesin.{% endblocktrans %}
+                    </p>
+                </div>
+
+                <!-- Form Container -->
+                <div class="mt-10">
+                    
+                    <!-- Alert Messages -->
+                    {% if messages %}
+                    <div class="mb-6 space-y-2">
+                        {% for message in messages %}
+                        <div class="rounded-md bg-operator-50 p-4 border border-operator-100 flex gap-3">
+                             <svg class="h-5 w-5 text-operator-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                            </svg>
+                            <p class="text-sm font-medium text-operator-700">{{ message }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="{% url 'accounts:login_operators' %}" class="space-y-6">
+                        {% csrf_token %}
+                        
+                        <!-- Username -->
+                        <div>
+                            <label for="username" class="block text-sm font-medium leading-6 text-slate-900">{% trans "Username / ID Operator" %}</label>
+                            <div class="mt-2">
+                                <input id="username" name="username" type="text" required autocomplete="username" placeholder="OP-MCH-01"
+                                    class="block w-full rounded-md border-0 py-2 px-3 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-operator-600 sm:text-sm sm:leading-6 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div>
+                            <label for="password" class="block text-sm font-medium leading-6 text-slate-900">{% trans "Password" %}</label>
+                            <div class="mt-2">
+                                <input id="password" name="password" type="password" required autocomplete="current-password" 
+                                    class="block w-full rounded-md border-0 py-2 px-3 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-operator-600 sm:text-sm sm:leading-6 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-operator-600 focus:ring-operator-600">
+                                <label for="remember-me" class="ml-2 block text-sm leading-6 text-slate-900">{% trans "Ingat saya" %}</label>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div>
+                            <!-- Using Operator Purple for button -->
+                            <button type="submit" class="flex w-full justify-center rounded-md bg-operator-600 px-3 py-2.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-operator-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-operator-600 transition-all duration-200 transform active:scale-[0.98]">
+                                {% trans "Sign in to Workstation" %}
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Back Link -->
+                    <div class="mt-10 border-t border-slate-200 pt-6 text-center">
+                        <a href="{% url 'landing:login_portal' %}" class="text-sm font-medium text-slate-500 hover:text-slate-900 flex items-center justify-center gap-2 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                            {% trans "Kembali ke Portal Login" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Operator/Machine Imagery -->
+        <div class="relative hidden w-0 flex-1 lg:block bg-slate-900">
+            <!-- Operator specific image -->
+            <img class="absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-overlay" src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2069&q=80" alt="{% trans "Operator Working on Machine Interface" %}">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent"></div>
+            
+            <!-- Context Info -->
+            <div class="absolute bottom-0 left-0 right-0 p-20 text-white">
+                <div class="flex gap-4 mb-6">
+                    <div class="rounded-full bg-operator-500/20 backdrop-blur-md border border-operator-500/40 px-4 py-1 text-sm font-medium text-operator-100">
+                        {% trans "Digital Work Order" %}
+                    </div>
+                    <div class="rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-4 py-1 text-sm font-medium text-white">
+                        {% trans "Machine Downtime Alert" %}
+                    </div>
+                </div>
+                <h2 class="text-4xl font-bold tracking-tight mb-4">{% trans "Empower Your Shift." %}</h2>
+                <p class="text-lg text-slate-300 max-w-xl">
+                    {% blocktrans %}"Akses instruksi kerja digital, lapor hasil produksi harian, dan laporkan kendala mesin secara instan melalui sistem Kanban digital."{% endblocktrans %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

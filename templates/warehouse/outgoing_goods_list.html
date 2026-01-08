@@ -1,0 +1,362 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Outgoing Goods{% endblock %}
+{% block page_title %}Outgoing Goods{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                    <span>Outgoing Goods</span>
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Process material issue untuk job produksi dan overhead materials</p>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="border-b border-slate-200 mb-6">
+            <nav class="flex space-x-1">
+                <a href="?tab=job{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-6 py-3 text-sm font-bold rounded-t-lg transition-colors border-b-2 {% if active_tab == 'job' %}border-indigo-600 text-indigo-600 bg-indigo-50{% else %}border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50{% endif %}">
+                    <i class="fas fa-briefcase mr-2"></i>
+                    Job Requisitions
+                    {% if job_count > 0 %}
+                    <span class="ml-2 px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">{{ job_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="?tab=indirect{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                   class="px-6 py-3 text-sm font-bold rounded-t-lg transition-colors border-b-2 {% if active_tab == 'indirect' %}border-purple-600 text-purple-600 bg-purple-50{% else %}border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50{% endif %}">
+                    <i class="fas fa-clipboard-list mr-2"></i>
+                    Indirect Requisitions
+                    {% if indirect_count > 0 %}
+                    <span class="ml-2 px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full text-xs font-bold">{{ indirect_count }}</span>
+                    {% endif %}
+                </a>
+            </nav>
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
+            
+            <input type="text" name="search" 
+                   placeholder="{% if active_tab == 'job' %}Search REQ Number, Job Number...{% else %}Search REQ Number, Purpose...{% endif %}" 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-{% if active_tab == 'job' %}indigo{% else %}purple{% endif %}-500 focus:border-transparent text-sm">
+            
+            <select name="status" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-{% if active_tab == 'job' %}indigo{% else %}purple{% endif %}-500 text-sm">
+                <option value="">All Status</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved - Waiting</option>
+                <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            </select>
+            
+            {% if active_tab == 'indirect' %}
+            <select name="category" 
+                    class="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm">
+                <option value="">All Categories</option>
+                <option value="indirect_material" {% if category_filter == 'indirect_material' %}selected{% endif %}>Indirect Material / FOH</option>
+                <option value="spare_parts" {% if category_filter == 'spare_parts' %}selected{% endif %}>Spare Parts</option>
+                <option value="consumables" {% if category_filter == 'consumables' %}selected{% endif %}>Consumables</option>
+                <option value="packaging" {% if category_filter == 'packaging' %}selected{% endif %}>Packaging</option>
+            </select>
+            {% endif %}
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>Filter</span>
+            </button>
+            
+            {% if search_query or status_filter or category_filter %}
+            <a href="?tab={{ active_tab }}" 
+               class="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium text-sm">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Job Requisitions Table -->
+    {% if active_tab == 'job' %}
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+        <div class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-indigo-50 to-purple-50">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-briefcase mr-2 text-indigo-600"></i>
+                Job Material Requisitions (Direct Material)
+            </h3>
+            <p class="text-sm text-slate-500 mt-1">Material yang digunakan langsung untuk produksi job tertentu</p>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">REQ Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Job Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Requested By</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Issue Progress</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in requisitions %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ item.req.req_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.req.created_at|date:"d M Y H:i" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.req.job_number %}
+                            <div class="font-medium text-purple-600">{{ item.req.job_number.job_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.req.job_number.item_name|truncatewords:3 }}</div>
+                            {% elif item.req.manual_job_number %}
+                            <div class="font-medium text-amber-600">{{ item.req.manual_job_number }}</div>
+                            <div class="text-xs text-amber-500">Manual Entry</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.req.created_by_fullname }}</div>
+                            <div class="text-xs text-slate-500">{{ item.req.created_by_role }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-700">{{ item.total_items }}</span>
+                            <span class="text-xs text-slate-500">items</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-full max-w-[120px] bg-slate-200 rounded-full h-2.5">
+                                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 h-2.5 rounded-full transition-all" 
+                                         style="width: {{ item.issue_percentage }}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700">{{ item.issue_percentage|floatformat:0 }}%</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.is_completed %}
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-check-circle mr-1"></i>Completed
+                            </span>
+                            {% elif item.issue_percentage > 0 %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-hourglass-half mr-1"></i>Processing
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-clock mr-1"></i>Approved
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="{% url 'warehouse:job_requisition_detail' item.req.req_number %}" 
+                                   class="inline-flex items-center px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium">
+                                    <i class="fas fa-eye mr-1.5"></i>
+                                    View
+                                </a>
+                                
+                                {% if not item.is_completed %}
+                                <a href="{% url 'warehouse:outgoing_goods_process' item.req.req_number %}" 
+                                   class="inline-flex items-center px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors text-sm font-medium">
+                                    <i class="fas fa-box-open mr-1.5"></i>
+                                    Issue
+                                </a>
+                                {% else %}
+                                <span class="inline-flex items-center px-3 py-1.5 bg-green-50 text-green-600 rounded-lg text-sm font-medium">
+                                    <i class="fas fa-check-circle mr-1.5"></i>
+                                    Done
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3 border border-slate-100">
+                                    <i class="fas fa-inbox text-3xl text-slate-300"></i>
+                                </div>
+                                <p class="text-sm font-medium">No job requisitions ready for processing</p>
+                                <p class="text-xs text-slate-400 mt-1">Job requisitions with status "Approved" will appear here</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Indirect Requisitions Table -->
+    {% if active_tab == 'indirect' %}
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+        <div class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-purple-50 to-pink-50">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-clipboard-list mr-2 text-purple-600"></i>
+                Indirect Material Requisitions (Overhead)
+            </h3>
+            <p class="text-sm text-slate-500 mt-1">Material overhead seperti FOH, spare parts, consumables, dan packaging</p>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">REQ Number</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Category</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Period</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Purpose / Dept</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Requested By</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Items</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Issue Progress</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in requisitions %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-800">{{ item.req.req_number }}</div>
+                            <div class="text-xs text-slate-500">{{ item.req.issue_date|date:"d M Y" }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.req.category_type == 'indirect_material' %}
+                            <span class="px-2 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-bold border border-blue-100">
+                                <i class="fas fa-cog mr-1"></i>Indirect / FOH
+                            </span>
+                            {% elif item.req.category_type == 'spare_parts' %}
+                            <span class="px-2 py-1 bg-amber-50 text-amber-700 rounded-md text-xs font-bold border border-amber-100">
+                                <i class="fas fa-wrench mr-1"></i>Spare Parts
+                            </span>
+                            {% elif item.req.category_type == 'consumables' %}
+                            <span class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded-md text-xs font-bold border border-emerald-100">
+                                <i class="fas fa-spray-can mr-1"></i>Consumables
+                            </span>
+                            {% elif item.req.category_type == 'packaging' %}
+                            <span class="px-2 py-1 bg-purple-50 text-purple-700 rounded-md text-xs font-bold border border-purple-100">
+                                <i class="fas fa-box mr-1"></i>Packaging
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.req.get_period_display }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.req.purpose|truncatewords:5 }}</div>
+                            {% if item.req.department %}
+                            <div class="text-xs text-slate-500">{{ item.req.department }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-800">{{ item.req.created_by.get_full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ item.req.created_by.role }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-700">{{ item.total_items }}</span>
+                            <span class="text-xs text-slate-500">items</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-full max-w-[120px] bg-slate-200 rounded-full h-2.5">
+                                    <div class="bg-gradient-to-r from-purple-500 to-pink-600 h-2.5 rounded-full transition-all" 
+                                         style="width: {{ item.issue_percentage }}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-slate-700">{{ item.issue_percentage|floatformat:0 }}%</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if item.is_completed %}
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-check-circle mr-1"></i>Completed
+                            </span>
+                            {% elif item.issue_percentage > 0 %}
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-hourglass-half mr-1"></i>Processing
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold">
+                                <i class="fas fa-clock mr-1"></i>Approved
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="{% url 'warehouse:indirect_requisition_detail' item.req.req_number %}" 
+                                   class="inline-flex items-center px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium">
+                                    <i class="fas fa-eye mr-1.5"></i>
+                                    View
+                                </a>
+                                
+                                {% if not item.is_completed %}
+                                <a href="{% url 'warehouse:outgoing_goods_process_indirect' item.req.req_number %}" 
+                                   class="inline-flex items-center px-3 py-1.5 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors text-sm font-medium">
+                                    <i class="fas fa-box-open mr-1.5"></i>
+                                    Issue
+                                </a>
+                                {% else %}
+                                <span class="inline-flex items-center px-3 py-1.5 bg-green-50 text-green-600 rounded-lg text-sm font-medium">
+                                    <i class="fas fa-check-circle mr-1.5"></i>
+                                    Done
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="px-6 py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3 border border-slate-100">
+                                    <i class="fas fa-clipboard-list text-3xl text-slate-300"></i>
+                                </div>
+                                <p class="text-sm font-medium">No indirect requisitions ready for processing</p>
+                                <p class="text-xs text-slate-400 mt-1">Indirect requisitions with status "Approved" will appear here</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Info Alert -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 text-blue-600">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-blue-900 mb-2">Outgoing Goods Workflow</h4>
+                <ul class="text-sm text-blue-800 space-y-1">
+                    {% if active_tab == 'job' %}
+                    <li><strong>Job Requisitions:</strong> Material yang digunakan langsung untuk produksi job tertentu. Cost akan masuk ke WIP dan HPP job tersebut.</li>
+                    <li><strong>Process:</strong> Klik "Issue" untuk memproses pengeluaran material. Pilih location, batch (jika ada), dan quantity yang akan dikeluarkan.</li>
+                    <li><strong>Status:</strong> Requisition akan otomatis "Completed" ketika semua items sudah fully issued.</li>
+                    {% else %}
+                    <li><strong>Indirect Requisitions:</strong> Material overhead yang tidak terkait langsung dengan job tertentu (FOH, Spare Parts, Consumables, Packaging).</li>
+                    <li><strong>Period Tracking:</strong> Cost dicatat per periode (bulan-tahun) untuk alokasi overhead ke seluruh job di periode tersebut.</li>
+                    <li><strong>Category Filter:</strong> Gunakan filter category untuk mempermudah pencarian requisition berdasarkan jenis material.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

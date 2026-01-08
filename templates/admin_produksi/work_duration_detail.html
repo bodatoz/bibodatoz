@@ -1,0 +1,223 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Detail Durasi - {{ operator.full_name }}{% endblock %}
+{% block page_title %}Detail Durasi Kerja{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-back {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-back:hover {
+        background: rgba(71, 85, 105, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Back Button & Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'admin_produksi:work_duration_tracking' %}?period={{ period_type }}{% if request.GET.start_date %}&start_date={{ request.GET.start_date }}{% endif %}{% if request.GET.end_date %}&end_date={{ request.GET.end_date }}{% endif %}" 
+               class="btn-back w-10 h-10 flex items-center justify-center rounded-lg transition">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-100">Detail Durasi Kerja</h2>
+                <p class="text-sm text-slate-400 mt-1">{{ date_from|date:"d M Y" }} - {{ date_to|date:"d M Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operator Info Card -->
+    <div class="header-gradient rounded-xl p-6 text-white shadow-xl">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold" style="background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px); border: 2px solid rgba(255, 255, 255, 0.3);">
+                {{ operator.full_name|slice:":1"|upper }}
+            </div>
+            <div class="flex-1">
+                <h3 class="text-2xl font-bold">{{ operator.full_name }}</h3>
+                <p class="text-blue-100 text-sm">@{{ operator.username }} • Operator</p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-blue-100 mb-1">Compliance Rate</p>
+                <p class="text-4xl font-bold">{{ compliance_percentage|floatformat:1 }}%</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ UPDATED: Summary Stats with Overtime Breakdown -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold" style="color: rgba(148, 163, 184, 0.8);">Jam Normal</p>
+                <i class="fas fa-clock" style="color: #60a5fa;"></i>
+            </div>
+            <p class="text-3xl font-bold text-slate-100">{{ normal_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam kerja</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold" style="color: rgba(148, 163, 184, 0.8);">Lembur Biasa</p>
+                <i class="fas fa-moon" style="color: #fbbf24;"></i>
+            </div>
+            <p class="text-3xl font-bold" style="color: #fbbf24;">{{ normal_overtime_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam lembur</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold" style="color: rgba(148, 163, 184, 0.8);">Lembur Libur</p>
+                <i class="fas fa-calendar-times" style="color: #fb923c;"></i>
+            </div>
+            <p class="text-3xl font-bold" style="color: #fb923c;">{{ special_overtime_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam lembur</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold" style="color: rgba(148, 163, 184, 0.8);">Target</p>
+                <i class="fas fa-bullseye text-slate-400"></i>
+            </div>
+            <p class="text-3xl font-bold text-slate-100">{{ target_hours }}</p>
+            <p class="text-xs text-slate-500 mt-1">jam target</p>
+        </div>
+
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold" style="color: rgba(148, 163, 184, 0.8);">Selisih</p>
+                <i class="fas fa-chart-line {% if hours_difference >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}"></i>
+            </div>
+            <p class="text-3xl font-bold {% if hours_difference >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                {{ hours_difference|stringformat:"+.1f" }}
+            </p>
+            <p class="text-xs text-slate-500 mt-1">jam dari target</p>
+        </div>
+    </div>
+
+    <!-- Detailed Reports Table -->
+    <div class="data-table rounded-xl overflow-hidden">
+        <div class="px-6 py-4" style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(30, 41, 59, 0.3);">
+            <h3 class="text-lg font-bold text-slate-100">Riwayat Laporan Kerja</h3>
+            <p class="text-sm text-slate-400 mt-1">Total {{ detailed_reports|length }} laporan</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">No</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Tanggal</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Job Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Role</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Jam Kerja</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Durasi</th>
+                        <th class="px-6 py-3 text-center text-xs font-bold uppercase" style="color: rgba(148, 163, 184, 0.9);">Tipe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in detailed_reports %}
+                    <tr>
+                        <td class="px-6 py-4 text-sm text-slate-400">{{ forloop.counter }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <div>
+                                <p class="font-semibold text-slate-200">{{ item.report.end_time|date:"d M Y" }}</p>
+                                <p class="text-xs text-slate-500">{{ item.report.start_time|time:"H:i" }} - {{ item.report.end_time|time:"H:i" }}</p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-mono font-semibold" style="color: #60a5fa;">{{ item.report.job_number }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-semibold 
+                                {% if item.role == 'Operator Utama' %}{% else %}{% endif %}"
+                                style="{% if item.role == 'Operator Utama' %}background: rgba(59, 130, 246, 0.15); color: #60a5fa;{% else %}background: rgba(167, 139, 250, 0.15); color: #a78bfa;{% endif %}">
+                                {{ item.role }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold text-slate-200">{{ item.duration_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-xs text-slate-500">{{ item.report.durasi }} menit</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <!-- ✅ UPDATED: Different badges for different overtime types -->
+                            {% if item.overtime_type == 'special' %}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold"
+                                style="background: rgba(234, 88, 12, 0.15); color: #fb923c; border: 1px solid rgba(234, 88, 12, 0.3);">
+                                Lembur Libur
+                            </span>
+                            {% elif item.overtime_type == 'normal_overtime' %}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold"
+                                style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">
+                                Lembur Biasa
+                            </span>
+                            {% else %}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold"
+                                style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                Normal
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <i class="fas fa-inbox text-5xl" style="color: rgba(71, 85, 105, 0.5);"></i>
+                                <p class="text-slate-400 font-medium">Tidak ada laporan untuk periode ini</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

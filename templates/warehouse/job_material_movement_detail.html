@@ -1,0 +1,228 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Material Movement - {{ job.job_number }}{% endblock %}
+{% block page_title %}Material Movement - {{ job.job_number }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'warehouse:job_material_movement_list' %}" 
+           class="inline-flex items-center text-slate-500 hover:text-blue-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to List
+        </a>
+    </div>
+
+    <!-- Header Card (SUNPLUS Style) -->
+    <div class="bg-white rounded-xl border-2 border-slate-300 shadow-sm overflow-hidden">
+        <!-- Title Bar -->
+        <div class="bg-slate-800 text-white py-3 px-6">
+            <h2 class="text-lg font-bold">MATERIAL MOVEMENT REPORT</h2>
+        </div>
+
+        <!-- Job Info -->
+        <div class="p-6 border-b border-slate-200">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase mb-1">Job Number</div>
+                    <div class="text-lg font-bold text-slate-800 font-mono">{{ job.job_number }}</div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase mb-1">Item Name</div>
+                    <div class="text-lg font-semibold text-slate-800">{{ job.item_name }}</div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase mb-1">Oplagh</div>
+                    <div class="text-lg font-semibold text-slate-800">{{ job.oplagh|default:"-" }}</div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-slate-500 uppercase mb-1">Status</div>
+                    <div>
+                        {% if job.status == 'ONGOING' %}
+                        <span class="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-bold rounded">{{ job.status }}</span>
+                        {% elif job.status == 'FINISH' %}
+                        <span class="px-3 py-1 bg-green-100 text-green-700 text-sm font-bold rounded">{{ job.status }}</span>
+                        {% else %}
+                        <span class="px-3 py-1 bg-slate-100 text-slate-700 text-sm font-bold rounded">{{ job.status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="bg-slate-50 px-6 py-4 grid grid-cols-3 gap-6 border-b border-slate-200">
+            <div>
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Total Material Out</div>
+                <div class="text-xl font-bold text-rose-600">Rp {{ total_out|floatformat:0|intcomma }}</div>
+            </div>
+            <div>
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Total Material Return</div>
+                <div class="text-xl font-bold text-emerald-600">Rp {{ total_return|floatformat:0|intcomma }}</div>
+            </div>
+            <div>
+                <div class="text-xs font-bold text-slate-500 uppercase mb-1">Net Material Cost</div>
+                <div class="text-xl font-bold text-blue-600">Rp {{ net_material_cost|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="px-6 py-3 bg-white flex justify-end gap-3">
+            <a href="{% url 'warehouse:job_material_movement_print' job.job_number %}" target="_blank"
+               class="inline-flex items-center gap-2 px-4 py-2 bg-slate-700 text-white font-semibold rounded hover:bg-slate-800 transition">
+                <i class="fas fa-print"></i>
+                <span>Print Report</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Transaction Details (SUNPLUS Table Style) -->
+    <div class="bg-white rounded-xl border-2 border-slate-300 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 text-white py-3 px-6">
+            <h3 class="text-base font-bold">TRANSACTION DETAILS</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-100 border-b-2 border-slate-300">
+                    <tr>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Date</th>
+                        <th class="py-2 px-3 text-center font-bold text-slate-700 border-r border-slate-300">Type</th>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Ref. Number</th>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Item</th>
+                        <th class="py-2 px-3 text-center font-bold text-slate-700 border-r border-slate-300">Location</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty</th>
+                        <th class="py-2 px-3 text-center font-bold text-slate-700 border-r border-slate-300">UOM</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Unit Cost</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Total IDR</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700">Running Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for trans in transactions %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-mono text-xs">{{ trans.date|date:"d/m/Y" }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-center border-r border-slate-200">
+                            {% if trans.type == 'OUT' %}
+                            <span class="px-2 py-0.5 bg-rose-100 text-rose-700 text-xs font-bold rounded">OUT</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-xs font-bold rounded">RETURN</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-mono text-xs font-semibold">{{ trans.reference_number }}</span>
+                        </td>
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <div class="font-semibold text-slate-800">{{ trans.item_sku }}</div>
+                            <div class="text-xs text-slate-500">{{ trans.item_name }}</div>
+                        </td>
+                        <td class="py-2 px-3 text-center border-r border-slate-200">
+                            <span class="font-mono text-xs">{{ trans.location }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="font-semibold {% if trans.type == 'OUT' %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                                {% if trans.type == 'OUT' %}+{% else %}-{% endif %}{{ trans.quantity|floatformat:2|intcomma }}
+                            </span>
+                        </td>
+                        <td class="py-2 px-3 text-center border-r border-slate-200">
+                            <span class="text-xs text-slate-600">{{ trans.uom }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="font-mono text-xs">{{ trans.unit_cost|floatformat:2|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="font-semibold {% if trans.type == 'OUT' %}text-rose-600{% else %}text-emerald-600{% endif %}">
+                                {{ trans.total_cost|floatformat:0|intcomma }}
+                            </span>
+                        </td>
+                        <td class="py-2 px-3 text-right">
+                            <span class="font-bold text-blue-600">{{ trans.running_value|floatformat:0|intcomma }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-slate-500">
+                            No transactions found for this job
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if transactions %}
+                <tfoot class="bg-slate-100 border-t-2 border-slate-300">
+                    <tr>
+                        <td colspan="8" class="py-3 px-3 text-right font-bold text-slate-700">TOTAL:</td>
+                        <td class="py-3 px-3 text-right font-bold text-blue-700 border-l border-slate-300">
+                            Rp {{ net_material_cost|floatformat:0 |intcomma}}
+                        </td>
+                        <td class="py-3 px-3"></td>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    <!-- Per-Item Summary -->
+    <div class="bg-white rounded-xl border-2 border-slate-300 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 text-white py-3 px-6">
+            <h3 class="text-base font-bold">SUMMARY PER ITEM</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-100 border-b-2 border-slate-300">
+                    <tr>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Item SKU</th>
+                        <th class="py-2 px-3 text-left font-bold text-slate-700 border-r border-slate-300">Item Name</th>
+                        <th class="py-2 px-3 text-center font-bold text-slate-700 border-r border-slate-300">UOM</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty Out</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty Return</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Qty Net</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Cost Out</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700 border-r border-slate-300">Cost Return</th>
+                        <th class="py-2 px-3 text-right font-bold text-slate-700">Cost Net</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in item_summary %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-mono font-semibold">{{ item.item_sku }}</span>
+                        </td>
+                        <td class="py-2 px-3 border-r border-slate-200">
+                            <span class="font-semibold text-slate-800">{{ item.item_name }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-center border-r border-slate-200">
+                            <span class="text-xs">{{ item.uom }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="text-rose-600 font-semibold">{{ item.qty_out|floatformat:2|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="text-emerald-600 font-semibold">{{ item.qty_return|floatformat:2|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="font-bold text-blue-600">{{ item.qty_net|floatformat:2|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="text-rose-600">{{ item.cost_out|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right border-r border-slate-200">
+                            <span class="text-emerald-600">{{ item.cost_return|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="py-2 px-3 text-right">
+                            <span class="font-bold text-blue-600">{{ item.cost_net|floatformat:0|intcomma }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

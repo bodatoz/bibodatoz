@@ -1,0 +1,75 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "End Session" %}{% endblock %}
+{% block page_title %}{% trans "End Work Session" %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="card p-6">
+        <!-- Warning Icon -->
+        <div class="text-center mb-6">
+            <div class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-exclamation-triangle text-amber-600 text-2xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">{% trans "End Work Session?" %}</h2>
+            <p class="text-gray-600">{% trans "Are you sure you want to end this session?" %}</p>
+        </div>
+
+        <!-- Session Details -->
+        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-lg p-5 mb-6">
+            <div class="space-y-3">
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">{% trans "Current Activity" %}</p>
+                    <p class="text-lg font-semibold text-gray-900">{{ session.current_activity }}</p>
+                </div>
+
+                {% if session.job %}
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">{% trans "Working On" %}</p>
+                    <p class="font-medium text-gray-900">{{ session.job.book_name }}</p>
+                </div>
+                {% endif %}
+
+                <div class="grid grid-cols-2 gap-4 pt-3 border-t border-emerald-200">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">{% trans "Started At" %}</p>
+                        <p class="font-medium text-gray-900">{{ session.started_at|date:"M d, Y - H:i" }}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">{% trans "Total Duration" %}</p>
+                        <p class="text-2xl font-bold text-teal-600">{{ session.get_duration_display }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Message -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div class="flex gap-3">
+                <i class="fas fa-info-circle text-blue-600 mt-0.5"></i>
+                <div class="flex-1">
+                    <p class="text-sm text-blue-900">
+                        {% trans "Once you end this session, it will be marked as completed and the final duration will be recorded." %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <form method="post">
+            {% csrf_token %}
+            <div class="flex gap-3">
+                <button type="submit" class="flex-1 btn bg-rose-500 text-white hover:bg-rose-600">
+                    <i class="fas fa-stop-circle mr-2"></i>
+                    {% trans "Yes, End Session" %}
+                </button>
+                <a href="{% url 'editorial:session_my_current' %}" class="flex-1 btn border border-gray-300 text-gray-700 hover:bg-gray-50 text-center">
+                    <i class="fas fa-times mr-2"></i>
+                    {% trans "Cancel" %}
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

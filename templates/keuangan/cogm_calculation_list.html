@@ -1,0 +1,213 @@
+{% extends 'keuangan/base.html' %}
+{% load humanize %}
+
+{% block title %}COGM Calculator{% endblock %}
+{% block page_title %}Cost of Goods Manufactured (COGM){% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Header Section -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-teal-500/20">
+                        <i class="fas fa-calculator text-white text-xl"></i>
+                    </div>
+                    COGM Calculator
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">Hitung Harga Pokok Produksi untuk Job yang sudah FINISH</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-5 border border-blue-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-blue-600 uppercase tracking-wide">Available Jobs</p>
+                    <p class="text-3xl font-bold text-blue-700 mt-1">{{ available_jobs.count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <i class="fas fa-tasks text-white text-lg"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-5 border border-amber-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide">Draft</p>
+                    <p class="text-3xl font-bold text-amber-700 mt-1">{{ calculations|length }}</p>
+                </div>
+                <div class="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center shadow-lg shadow-amber-500/30">
+                    <i class="fas fa-edit text-white text-lg"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-5 border border-emerald-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Calculated</p>
+                    <p class="text-3xl font-bold text-emerald-700 mt-1">{{ calculated_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-500 rounded-lg flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                    <i class="fas fa-check-circle text-white text-lg"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-5 border border-purple-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-purple-600 uppercase tracking-wide">Finalized</p>
+                    <p class="text-3xl font-bold text-purple-700 mt-1">{{ finalized_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/30">
+                    <i class="fas fa-lock text-white text-lg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Jobs Section -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-teal-500 to-emerald-600 px-6 py-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fas fa-clipboard-list"></i>
+                Available Jobs untuk Perhitungan COGM
+            </h3>
+            <p class="text-teal-50 text-sm mt-1">Klik job untuk mulai perhitungan HPP</p>
+        </div>
+
+        <div class="p-6">
+            {% if available_jobs %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for job in available_jobs %}
+                    <a href="{% url 'keuangan:cogm_calculation_create' job.job_number %}" 
+                       class="block bg-gradient-to-br from-slate-50 to-slate-100 hover:from-teal-50 hover:to-emerald-50 border border-slate-200 hover:border-teal-300 rounded-xl p-4 transition-all hover:shadow-lg group">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="inline-block px-2 py-1 bg-slate-700 text-white text-xs font-bold rounded">
+                                        {{ job.job_number }}
+                                    </span>
+                                    <span class="inline-block px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded">
+                                        FINISH
+                                    </span>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-sm mt-2 group-hover:text-teal-700">
+                                    {{ job.item_name }}
+                                </h4>
+                            </div>
+                            <i class="fas fa-arrow-right text-slate-400 group-hover:text-teal-600 group-hover:translate-x-1 transition-all"></i>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                                <span class="text-slate-500 font-medium">Orders:</span>
+                                <span class="font-bold text-slate-700">{{ job.orders }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 font-medium">Oplagh:</span>
+                                <span class="font-bold text-slate-700">{{ job.oplagh|default:"-" }}</span>
+                            </div>
+                        </div>
+                        
+                        {% if job.completed_at %}
+                        <div class="mt-2 pt-2 border-t border-slate-200">
+                            <p class="text-xs text-slate-500">
+                                <i class="far fa-calendar-check mr-1"></i>
+                                Completed: {{ job.completed_at|date:"d M Y" }}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-12">
+                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-inbox text-3xl text-slate-400"></i>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-700">Tidak Ada Job Available</h4>
+                    <p class="text-sm text-slate-500 mt-1">Semua job sudah dihitung atau belum ada job yang FINISH</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Existing Calculations -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-700 to-slate-800 px-6 py-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fas fa-history"></i>
+                Riwayat Perhitungan COGM
+            </h3>
+            <p class="text-slate-300 text-sm mt-1">Semua perhitungan yang sudah dibuat</p>
+        </div>
+
+        <div class="p-6">
+            {% if calculations %}
+                <div class="space-y-3">
+                    {% for calc in calculations %}
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="font-bold text-slate-700">{{ calc.calculation_number }}</span>
+                                    <span class="text-slate-400">•</span>
+                                    <span class="font-semibold text-slate-600">{{ calc.job.job_number }}</span>
+                                    
+                                    {% if calc.status == 'draft' %}
+                                        <span class="px-2 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded">DRAFT</span>
+                                    {% elif calc.status == 'calculated' %}
+                                        <span class="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded">CALCULATED</span>
+                                    {% elif calc.status == 'finalized' %}
+                                        <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded">FINALIZED</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="flex items-center gap-4 text-sm">
+                                    <div>
+                                        <span class="text-slate-500">Total Cost:</span>
+                                        <span class="font-bold text-teal-700">Rp {{ calc.total_manufacturing_cost|intcomma }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-500">HPP/Unit:</span>
+                                        <span class="font-bold text-emerald-700">Rp {{ calc.hpp_per_unit|intcomma }}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-400">
+                                        <i class="far fa-clock mr-1"></i>{{ calc.created_at|date:"d M Y H:i" }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <a href="{% url 'keuangan:cogm_calculation_detail' calc.calculation_number %}" 
+                                   class="px-4 py-2 bg-teal-500 hover:bg-teal-600 text-white rounded-lg text-sm font-semibold transition-colors">
+                                    <i class="fas fa-eye mr-1"></i> Detail
+                                </a>
+                            
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-12">
+                    <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-file-invoice text-3xl text-slate-400"></i>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-700">Belum Ada Perhitungan</h4>
+                    <p class="text-sm text-slate-500 mt-1">Mulai dengan memilih job di atas</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

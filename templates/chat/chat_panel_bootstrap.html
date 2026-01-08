@@ -1,0 +1,704 @@
+{% load static %}
+{% load i18n %}
+
+<!-- Chat Panel - Bootstrap Compatible (No Tailwind) -->
+<div 
+    x-data="chatPanel"
+    x-show="isOpen"
+    @toggle-chat.window="togglePanel()"
+    x-transition:enter="transition ease-out duration-300"
+    x-transition:enter-start="transform: translateX(100%);"
+    x-transition:enter-end="transform: translateX(0);"
+    x-transition:leave="transition ease-in duration-200"
+    x-transition:leave-start="transform: translateX(0);"
+    x-transition:leave-end="transform: translateX(100%);"
+    style="display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 420px; background: rgba(24, 24, 27, 0.98); backdrop-filter: blur(16px); border-left: 1px solid rgba(255, 255, 255, 0.1); z-index: 9999; flex-direction: column; box-shadow: -8px 0 32px rgba(0, 0, 0, 0.3);">
+    
+    <!-- Header -->
+    <div style="flex-shrink: 0; height: 64px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background: rgba(24, 24, 27, 0.95);">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%);">
+                <i class="fas fa-comments" style="color: white; font-size: 18px;"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0; color: #ffffff;">{% trans "Messages" %}</h3>
+                <p style="font-size: 11px; font-weight: 500; margin: 0; color: #9ca3af;">
+                    <span x-show="!activeConversation" x-text="conversationsCount + ' Conversations'"></span>
+                    <span x-show="activeConversation" x-text="activeConversation?.other_user?.name"></span>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button 
+                x-show="!activeConversation"
+                @click="toggleSearch()"
+                style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; color: #9ca3af; cursor: pointer; transition: all 0.2s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.color='#10b981';"
+                onmouseout="this.style.background='transparent'; this.style.color='#9ca3af';">
+                <i class="fas fa-search" style="font-size: 14px;"></i>
+            </button>
+            
+            <button 
+                x-show="activeConversation"
+                @click="closeConversation()"
+                style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; color: #9ca3af; cursor: pointer; transition: all 0.2s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.color='#10b981';"
+                onmouseout="this.style.background='transparent'; this.style.color='#9ca3af';">
+                <i class="fas fa-arrow-left" style="font-size: 14px;"></i>
+            </button>
+            
+            <button 
+                @click="togglePanel()"
+                style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; color: #9ca3af; cursor: pointer; transition: all 0.2s;"
+                onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.color='#ef4444';"
+                onmouseout="this.style.background='transparent'; this.style.color='#9ca3af';">
+                <i class="fas fa-times" style="font-size: 14px;"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Search Box -->
+    <div 
+        x-show="showSearch && !activeConversation"
+        x-transition
+        style="flex-shrink: 0; padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+        <div style="position: relative;">
+            <input 
+                type="text"
+                x-model="searchQuery"
+                @input.debounce.300ms="searchUsers()"
+                placeholder="{% trans 'Search users by name...' %}"
+                style="width: 100%; border-radius: 8px; padding: 10px 16px 10px 40px; font-size: 14px; background: #27272a; border: 1px solid rgba(255, 255, 255, 0.1); color: #ffffff; transition: all 0.2s; outline: none;"
+                onfocus="this.style.borderColor='rgba(16, 185, 129, 0.5)';"
+                onblur="this.style.borderColor='rgba(255, 255, 255, 0.1)';">
+            <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #6b7280;"></i>
+            
+            <!-- Clear button -->
+            <button 
+                x-show="searchQuery"
+                @click="clearSearch()"
+                style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #6b7280; cursor: pointer; padding: 4px; transition: color 0.2s;"
+                onmouseover="this.style.color='#ffffff';"
+                onmouseout="this.style.color='#6b7280';">
+                <i class="fas fa-times" style="font-size: 12px;"></i>
+            </button>
+        </div>
+        
+        <!-- User List/Search Results -->
+        <div 
+            x-show="userListVisible"
+            style="margin-top: 8px; border-radius: 8px; max-height: 320px; overflow-y: auto; background: #27272a; border: 1px solid rgba(255, 255, 255, 0.1); scrollbar-width: thin; scrollbar-color: #3f3f46 transparent;">
+            
+            <!-- Loading State -->
+            <div x-show="loadingUsers" style="display: flex; align-items: center; justify-content: center; padding: 32px;">
+                <i class="fas fa-spinner fa-spin" style="color: #10b981; font-size: 20px;"></i>
+            </div>
+            
+            <!-- User Results -->
+            <template x-if="!loadingUsers">
+                <div>
+                    <!-- Search result count -->
+                    <div x-show="searchQuery && filteredUsers.length > 0" style="padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: rgba(16, 185, 129, 0.05);">
+                        <p style="font-size: 12px; font-weight: 600; color: #10b981; margin: 0;">
+                            <span x-text="filteredUsers.length"></span> {% trans "users found" %}
+                        </p>
+                    </div>
+                    
+                    <template x-for="user in filteredUsers" :key="user.id">
+                        <div 
+                            @click="startConversation(user)"
+                            style="display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s;"
+                            onmouseover="this.style.background='rgba(255, 255, 255, 0.05)';"
+                            onmouseout="this.style.background='transparent';">
+                            
+                            <!-- Avatar -->
+                            <div style="position: relative; flex-shrink: 0;">
+                                <template x-if="user.avatar">
+                                    <img :src="user.avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                                </template>
+                                <template x-if="!user.avatar">
+                                    <div style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #27272a; border: 1px solid rgba(255, 255, 255, 0.1);">
+                                        <span style="font-size: 14px; font-weight: 700; color: #10b981;" x-text="user.name.charAt(0).toUpperCase()"></span>
+                                    </div>
+                                </template>
+                                
+                                <!-- Online Indicator -->
+                                <span 
+                                    x-show="user.is_online"
+                                    style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #10b981; border: 2px solid #18181b;">
+                                </span>
+                            </div>
+                            
+                            <!-- User Info -->
+                            <div style="flex: 1; min-width: 0;">
+                                <p style="font-size: 14px; font-weight: 600; margin: 0 0 2px 0; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" x-text="user.name"></p>
+                                <p style="font-size: 12px; margin: 0; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    <span x-text="user.role"></span>
+                                    <template x-if="user.username">
+                                        <span> • @<span x-text="user.username"></span></span>
+                                    </template>
+                                </p>
+                            </div>
+                            
+                            <!-- Existing Conversation Badge -->
+                            <div x-show="user.conversation_exists" style="flex-shrink: 0;">
+                                <span style="font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);">
+                                    Active
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <!-- No results -->
+                    <div x-show="filteredUsers.length === 0 && !loadingUsers" style="text-align: center; padding: 32px 16px;">
+                        <i class="fas fa-user-slash" style="font-size: 40px; color: #3f3f46; margin-bottom: 12px;"></i>
+                        <p style="font-size: 14px; font-weight: 600; color: #9ca3af; margin: 0;">
+                            <template x-if="searchQuery">
+                                <span>{% trans "No users found for" %} "<span x-text="searchQuery"></span>"</span>
+                            </template>
+                            <template x-if="!searchQuery">
+                                <span>{% trans "No users available" %}</span>
+                            </template>
+                        </p>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+    
+    <!-- Conversations List -->
+    <div 
+        x-show="!activeConversation && !loadingConversations && !showSearch"
+        style="flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3f3f46 transparent;">
+        
+        <div x-show="conversationsList.length > 0">
+            <template x-for="conv in conversationsList" :key="conv.id">
+                <div 
+                    @click="openConversation(conv.id)"
+                    style="display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s;"
+                    onmouseover="this.style.background='rgba(255, 255, 255, 0.05)';"
+                    onmouseout="this.style.background='transparent';">
+                    
+                    <!-- Avatar -->
+                    <div style="position: relative; flex-shrink: 0;">
+                        <template x-if="conv.other_user.avatar">
+                            <img :src="conv.other_user.avatar" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;">
+                        </template>
+                        <template x-if="!conv.other_user.avatar">
+                            <div style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #27272a; border: 1px solid rgba(255, 255, 255, 0.1);">
+                                <span style="font-size: 16px; font-weight: 700; color: #10b981;" x-text="conv.other_user.name.charAt(0).toUpperCase()"></span>
+                            </div>
+                        </template>
+                        
+                        <!-- Online Indicator -->
+                        <span 
+                            x-show="conv.is_online"
+                            style="position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: #10b981; border: 2px solid #18181b;">
+                        </span>
+                    </div>
+                    
+                    <!-- Conversation Info -->
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                            <p style="font-size: 14px; font-weight: 600; margin: 0; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" x-text="conv.other_user.name"></p>
+                            <span style="font-size: 10px; color: #6b7280; flex-shrink: 0; margin-left: 8px;" x-text="formatTime(conv.updated_at)"></span>
+                        </div>
+                        
+                        <p style="font-size: 12px; margin: 0; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" x-text="conv.last_message_preview || 'No messages yet'"></p>
+                    </div>
+                    
+                    <!-- Unread Badge -->
+                    <div x-show="conv.unread_count > 0" style="flex-shrink: 0;">
+                        <span style="min-width: 20px; height: 20px; font-size: 10px; font-weight: 700; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 6px; background: #10b981; color: #ffffff;" x-text="conv.unread_count"></span>
+                    </div>
+                </div>
+            </template>
+        </div>
+        
+        <!-- Empty State -->
+        <div x-show="conversationsList.length === 0" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 32px;">
+            <i class="fas fa-comments" style="font-size: 60px; color: #3f3f46; margin-bottom: 16px;"></i>
+            <p style="font-size: 14px; font-weight: 600; color: #9ca3af; margin: 0 0 8px 0;">{% trans "No conversations yet" %}</p>
+            <p style="font-size: 12px; color: #52525b; margin: 0;">{% trans "Click search to start chatting" %}</p>
+        </div>
+    </div>
+    
+    <!-- Loading State -->
+    <div x-show="loadingConversations" style="flex: 1; display: flex; align-items: center; justify-content: center;">
+        <i class="fas fa-spinner fa-spin" style="font-size: 24px; color: #10b981;"></i>
+    </div>
+    
+    <!-- Active Conversation View -->
+    <div 
+        x-show="activeConversation"
+        style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+        
+        <!-- Messages Area -->
+        <div 
+            x-ref="messagesContainer"
+            style="flex: 1; overflow-y: auto; padding: 16px; scrollbar-width: thin; scrollbar-color: #3f3f46 transparent;">
+            
+            <template x-for="message in messages" :key="message.id">
+                <div style="margin-bottom: 12px; width: 100%;">
+                    <!-- Message Container -->
+                    <div 
+                        style="display: flex; width: 100%;"
+                        :style="message.is_mine ? 'justify-content: flex-end;' : 'justify-content: flex-start;'">
+                        
+                        <!-- Message Bubble -->
+                        <div style="position: relative; max-width: 75%; display: inline-block;">
+                            <div 
+                                :style="message.is_mine ? 
+                                    'border-radius: 18px; border-bottom-right-radius: 4px; padding: 10px 14px; background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%); color: #ffffff; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);' : 
+                                    'border-radius: 18px; border-bottom-left-radius: 4px; padding: 10px 14px; background: #27272a; color: #e5e7eb; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);'">
+                                
+                                <!-- Message Text -->
+                                <p style="font-size: 14px; line-height: 1.5; margin: 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;" x-text="message.text"></p>
+                                
+                                <!-- Timestamp & Status -->
+                                <div 
+                                    style="display: flex; align-items: center; gap: 6px; margin-top: 4px;"
+                                    :style="message.is_mine ? 'justify-content: flex-end;' : 'justify-content: flex-start;'">
+                                    <span 
+                                        style="font-size: 10px; line-height: 1;"
+                                        :style="message.is_mine ? 'color: rgba(255,255,255,0.85);' : 'color: #9ca3af;'"
+                                        x-text="formatMessageTime(message.created_at)">
+                                    </span>
+                                    
+                                    <template x-if="message.is_mine">
+                                        <i class="fas fa-check" style="font-size: 9px; color: rgba(255,255,255,0.85);"></i>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            
+            <!-- Loading indicator -->
+            <div 
+                x-show="loadingMessages"
+                style="display: flex; justify-content: center; padding: 16px;">
+                <i class="fas fa-spinner fa-spin" style="color: #10b981; font-size: 20px;"></i>
+            </div>
+        </div>
+
+        <!-- Message Input -->
+        <div style="flex-shrink: 0; padding: 16px; border-top: 1px solid rgba(255, 255, 255, 0.1); background: rgba(24, 24, 27, 0.95);">
+            <form @submit.prevent="sendMessage()" style="display: flex; align-items: center; gap: 8px;">
+                <input 
+                    type="text"
+                    x-model="newMessageText"
+                    placeholder="{% trans 'Type a message...' %}"
+                    style="flex: 1; border-radius: 12px; padding: 10px 16px; font-size: 14px; background: #27272a; border: 1px solid rgba(255, 255, 255, 0.1); color: #ffffff; transition: border-color 0.2s; outline: none;"
+                    onfocus="this.style.borderColor='rgba(16, 185, 129, 0.5)';"
+                    onblur="this.style.borderColor='rgba(255, 255, 255, 0.1)';"
+                    :disabled="sendingMessage">
+                
+                <button 
+                    type="submit"
+                    :disabled="!newMessageText.trim() || sendingMessage"
+                    style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; border: none; cursor: pointer; transition: all 0.2s; background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%);"
+                    :style="!newMessageText.trim() || sendingMessage ? 'opacity: 0.5; cursor: not-allowed;' : ''"
+                    onmouseover="if(!this.disabled) this.style.transform='scale(1.05)';"
+                    onmouseout="this.style.transform='scale(1)';">
+                    <i class="fas" :class="sendingMessage ? 'fa-spinner fa-spin' : 'fa-paper-plane'" style="font-size: 14px;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Backdrop -->
+<div 
+    x-data="chatPanel"
+    x-show="isOpen"
+    @click="togglePanel()"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity: 0;"
+    x-transition:enter-end="opacity: 1;"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity: 1;"
+    x-transition:leave-end="opacity: 0;"
+    style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); z-index: 9998;">
+</div>
+
+<!-- Scrollbar Styles -->
+<style>
+/* Custom Scrollbar for Chat */
+.chat-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+.chat-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+    border-radius: 3px;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #52525b;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    [x-data="chatPanel"] {
+        max-width: 100% !important;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('chatPanel', () => ({
+        isOpen: false,
+        showSearch: false,
+        searchQuery: '',
+        
+        // User list state
+        allUsers: [],
+        filteredUsers: [],
+        loadingUsers: false,
+        userListVisible: false,
+        
+        // Conversations state
+        conversationsList: [],
+        conversationsCount: 0,
+        loadingConversations: false,
+        
+        // Active conversation state
+        activeConversation: null,
+        messages: [],
+        newMessageText: '',
+        
+        loadingMessages: false,
+        sendingMessage: false,
+        
+        pollInterval: null,
+        lastMessageId: null,
+        
+        init() {
+            console.log('Chat panel initialized (Bootstrap version)');
+            this.loadConversations();
+        },
+        
+        async loadConversations() {
+            this.loadingConversations = true;
+            
+            try {
+                await this.fetchConversationsAPI();
+            } catch (error) {
+                console.error('Error loading conversations:', error);
+            } finally {
+                this.loadingConversations = false;
+            }
+        },
+        
+        async fetchConversationsAPI() {
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(`${langPrefix}/chat/conversations-list/`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.conversationsList = data.conversations;
+                    this.conversationsCount = data.conversations.length;
+                    console.log('Loaded conversations:', this.conversationsCount);
+                }
+            } catch (error) {
+                console.error('Error fetching conversations:', error);
+                this.conversationsList = [];
+                this.conversationsCount = 0;
+            }
+        },
+        
+        togglePanel() {
+            this.isOpen = !this.isOpen;
+            
+            if (!this.isOpen) {
+                this.closeConversation();
+                this.closeSearch();
+                this.stopPolling();
+            } else {
+                this.loadConversations();
+            }
+        },
+        
+        async toggleSearch() {
+            this.showSearch = !this.showSearch;
+            
+            if (this.showSearch) {
+                await this.loadAllUsers();
+                this.userListVisible = true;
+            } else {
+                this.closeSearch();
+            }
+        },
+        
+        closeSearch() {
+            this.showSearch = false;
+            this.userListVisible = false;
+            this.searchQuery = '';
+            this.filteredUsers = [];
+        },
+        
+        clearSearch() {
+            this.searchQuery = '';
+            this.filteredUsers = this.allUsers;
+        },
+        
+        async loadAllUsers() {
+            if (this.allUsers.length > 0) {
+                this.filteredUsers = this.allUsers;
+                return;
+            }
+            
+            this.loadingUsers = true;
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(`${langPrefix}/chat/search-users/?q=`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.allUsers = data.results;
+                    this.filteredUsers = data.results;
+                    console.log('Loaded all users:', this.allUsers.length);
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+            } finally {
+                this.loadingUsers = false;
+            }
+        },
+        
+        async searchUsers() {
+            if (!this.searchQuery || this.searchQuery.length < 2) {
+                this.filteredUsers = this.allUsers;
+                return;
+            }
+            
+            const query = this.searchQuery.toLowerCase();
+            this.filteredUsers = this.allUsers.filter(user => 
+                user.name.toLowerCase().includes(query) || 
+                (user.username && user.username.toLowerCase().includes(query)) ||
+                (user.role && user.role.toLowerCase().includes(query))
+            );
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(`${langPrefix}/chat/search-users/?q=${encodeURIComponent(this.searchQuery)}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.filteredUsers = data.results;
+                }
+            } catch (error) {
+                console.error('Error searching users:', error);
+            }
+        },
+        
+        async startConversation(user) {
+            console.log('Starting conversation with:', user);
+            
+            if (user.conversation_exists) {
+                await this.openConversation(user.conversation_id);
+                this.closeSearch();
+                return;
+            }
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const formData = new FormData();
+                formData.append('user_id', user.id);
+                
+                const response = await fetch(`${langPrefix}/chat/conversation/start/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': this.getCsrfToken()
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    await this.openConversation(data.conversation_id);
+                    this.closeSearch();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to start conversation'));
+                }
+            } catch (error) {
+                console.error('Error starting conversation:', error);
+                alert('Error starting conversation. Check console.');
+            }
+        },
+        
+        async openConversation(conversationId) {
+            this.loadingMessages = true;
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(`${langPrefix}/chat/conversation/${conversationId}/messages/`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.activeConversation = {
+                        id: data.conversation_id,
+                        other_user: data.other_user
+                    };
+                    this.messages = data.messages;
+                    this.lastMessageId = data.messages.length > 0 ? data.messages[data.messages.length - 1].id : null;
+                    
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+                    
+                    this.startPolling();
+                }
+            } catch (error) {
+                console.error('Error loading conversation:', error);
+            } finally {
+                this.loadingMessages = false;
+            }
+        },
+        
+        closeConversation() {
+            this.activeConversation = null;
+            this.messages = [];
+            this.newMessageText = '';
+            this.lastMessageId = null;
+            this.stopPolling();
+            this.loadConversations();
+        },
+        
+        async sendMessage() {
+            if (!this.newMessageText.trim() || this.sendingMessage) return;
+            
+            this.sendingMessage = true;
+            const messageText = this.newMessageText.trim();
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const formData = new FormData();
+                formData.append('text', messageText);
+                
+                const response = await fetch(`${langPrefix}/chat/conversation/${this.activeConversation.id}/send/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': this.getCsrfToken()
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.messages.push(data.message);
+                    this.lastMessageId = data.message.id;
+                    this.newMessageText = '';
+                    
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+            } finally {
+                this.sendingMessage = false;
+            }
+        },
+        
+        async pollNewMessages() {
+            if (!this.activeConversation || !this.isOpen) return;
+            
+            try {
+                const langPrefix = window.location.pathname.includes('/en/') ? '/en' : '/id';
+                const response = await fetch(
+                    `${langPrefix}/chat/poll-messages/?conversation_id=${this.activeConversation.id}&last_message_id=${this.lastMessageId || ''}`
+                );
+                const data = await response.json();
+                
+                if (data.success && data.messages.length > 0) {
+                    this.messages.push(...data.messages);
+                    this.lastMessageId = data.messages[data.messages.length - 1].id;
+                    
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+                }
+                
+                if (this.activeConversation) {
+                    this.activeConversation.other_user.is_online = data.other_user_online;
+                }
+            } catch (error) {
+                console.error('Error polling messages:', error);
+            }
+        },
+        
+        startPolling() {
+            this.stopPolling();
+            this.pollInterval = setInterval(() => {
+                this.pollNewMessages();
+            }, 3000);
+        },
+        
+        stopPolling() {
+            if (this.pollInterval) {
+                clearInterval(this.pollInterval);
+                this.pollInterval = null;
+            }
+        },
+        
+        scrollToBottom() {
+            if (this.$refs.messagesContainer) {
+                this.$refs.messagesContainer.scrollTop = this.$refs.messagesContainer.scrollHeight;
+            }
+        },
+        
+        formatTime(isoTime) {
+            if (!isoTime) return '';
+            const date = new Date(isoTime);
+            return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        },
+        
+        formatMessageTime(isoTime) {
+            const date = new Date(isoTime);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'Just now';
+            if (date.toDateString() === now.toDateString()) {
+                return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            }
+            
+            const weekAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
+            if (date > weekAgo) {
+                return date.toLocaleDateString('en-US', { weekday: 'short' });
+            }
+            
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        },
+        
+        getCsrfToken() {
+            const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value 
+                       || document.querySelector('meta[name="csrf-token"]')?.content
+                       || this.getCookieValue('csrftoken');
+            return token;
+        },
+        
+        getCookieValue(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return null;
+        },
+        
+        destroy() {
+            this.stopPolling();
+        }
+    }));
+});
+</script>

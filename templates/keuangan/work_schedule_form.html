@@ -1,0 +1,232 @@
+{% extends 'keuangan/base.html' %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Buat{% endif %} Work Schedule - Admin Keuangan{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Buat{% endif %} Work Schedule{% endblock %}
+{% block page_subtitle %}Konfigurasi jam kerja untuk perhitungan hourly rate{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="glass-effect rounded-2xl p-8">
+        <form method="POST" x-data="scheduleForm()">
+            {% csrf_token %}
+            
+            <!-- Month Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-calendar text-green-600 mr-1"></i>Bulan
+                </label>
+                {% if is_edit %}
+                <input type="text" value="{{ schedule.get_month_display }}" disabled
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 bg-gray-100 text-gray-900 font-semibold">
+                <input type="hidden" name="month" value="{{ schedule.month }}">
+                {% else %}
+                <input type="month" name="month" required
+                       value="{{ default_month }}"
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all">
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Format: YYYY-MM (contoh: 2024-01)
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- INFO BOX: Penjelasan -->
+            <div class="mb-6 p-4 bg-blue-50 border-l-4 border-blue-500 rounded-lg">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-info-circle text-blue-500 text-xl"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-bold text-blue-800 mb-1">Cara Pengisian</h3>
+                        <p class="text-xs text-blue-700">
+                            Input <strong>Total Jam Kerja aktual</strong> dari absensi/timesheet bulan ini. 
+                            Sistem akan auto-calculate rata-rata jam per hari untuk referensi.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Working Hours (INPUT UTAMA) -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-clock text-green-600 mr-1"></i>Total Jam Kerja Aktual
+                    <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <input type="number" name="total_working_hours" x-model.number="totalHours" 
+                           @input="calculateAverage()" required min="0.01" step="0.01"
+                           value="{% if is_edit %}{{ schedule.total_working_hours }}{% else %}176{% endif %}"
+                           class="w-full px-4 py-3 rounded-xl border-2 border-green-300 focus:border-green-500 focus:outline-none transition-all text-lg font-semibold"
+                           placeholder="Contoh: 176 atau 152.5">
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2">
+                        <span class="text-sm text-green-600 font-semibold">Jam</span>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Total jam kerja dari absensi/timesheet bulan ini
+                </p>
+            </div>
+
+            <!-- Working Days -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-calendar-day text-blue-600 mr-1"></i>Total Hari Kerja
+                    <span class="text-red-500">*</span>
+                </label>
+                <input type="number" name="total_working_days" x-model.number="workingDays" 
+                       @input="calculateAverage()" required min="1"
+                       value="{% if is_edit %}{{ schedule.total_working_days }}{% else %}22{% endif %}"
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:outline-none transition-all"
+                       placeholder="Contoh: 22">
+                <p class="text-xs text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Jumlah hari kerja dalam bulan ini
+                </p>
+            </div>
+
+            <!-- Hours Per Day (AUTO-CALCULATED) -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2 flex items-center justify-between">
+                    <span>
+                        <i class="fas fa-calculator text-purple-600 mr-1"></i>Rata-rata Jam Per Hari
+                    </span>
+                    <span class="text-xs font-normal text-gray-500">(Auto-calculated)</span>
+                </label>
+                <div class="relative">
+                    <input type="text" x-model="hoursPerDay" disabled
+                           class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 bg-purple-50 text-purple-700 font-semibold">
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2">
+                        <span class="text-xs text-purple-600 font-semibold">Jam/Hari</span>
+                    </div>
+                </div>
+                <input type="hidden" name="hours_per_day" :value="hoursPerDay">
+            </div>
+
+            <!-- ✅ OVERTIME MULTIPLIERS SECTION -->
+            <div class="mb-6 p-6 bg-gradient-to-br from-orange-50 to-red-50 border-2 border-orange-200 rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fas fa-moon text-orange-600 mr-2"></i>
+                    Overtime Multipliers
+                </h3>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Normal Overtime -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            <i class="fas fa-moon text-amber-600 mr-1"></i>Lembur Hari Kerja (Normal)
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" name="overtime_multiplier" 
+                                   value="{% if is_edit %}{{ schedule.overtime_multiplier }}{% else %}1.5{% endif %}"
+                                   required min="1" step="0.1"
+                                   class="w-full px-4 py-3 rounded-xl border-2 border-amber-300 focus:border-amber-500 focus:outline-none transition-all font-semibold"
+                                   placeholder="1.5">
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2">
+                                <span class="text-sm text-amber-600 font-semibold">×</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>Default: 1.5× (150%)
+                        </p>
+                    </div>
+
+                    <!-- ✅ Special Overtime (Holiday) -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            <i class="fas fa-calendar-times text-red-600 mr-1"></i>Lembur Hari Libur (Holiday)
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" name="special_overtime_multiplier" 
+                                   value="{% if is_edit %}{{ schedule.special_overtime_multiplier }}{% else %}3.0{% endif %}"
+                                   required min="1" step="0.1"
+                                   class="w-full px-4 py-3 rounded-xl border-2 border-red-300 focus:border-red-500 focus:outline-none transition-all font-semibold"
+                                   placeholder="3.0">
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2">
+                                <span class="text-sm text-red-600 font-semibold">×</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>Default: 3.0× (300%)
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-4 bg-white rounded-xl border border-orange-200">
+                    <p class="text-xs font-bold text-gray-700 mb-2">
+                        <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>Info Multiplier:
+                    </p>
+                    <ul class="text-xs text-gray-600 space-y-1">
+                        <li>• <strong>Lembur Normal:</strong> Untuk overtime di hari kerja biasa (after hours)</li>
+                        <li>• <strong>Lembur Holiday:</strong> Untuk overtime di weekend/hari libur nasional</li>
+                        <li>• Multiplier ini berlaku untuk <strong>semua karyawan</strong> di bulan ini</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    <i class="fas fa-sticky-note text-yellow-600 mr-1"></i>Catatan (Opsional)
+                </label>
+                <textarea name="notes" rows="4"
+                          class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-yellow-500 focus:outline-none transition-all"
+                          placeholder="Contoh: Total jam dari absensi 22 hari kerja, 2 hari libur nasional">{% if is_edit %}{{ schedule.notes }}{% endif %}</textarea>
+            </div>
+
+            <!-- Summary Box -->
+            <div class="mb-6 p-6 bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fas fa-chart-line text-green-600 mr-2"></i>
+                    Ringkasan Konfigurasi
+                </h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm">
+                        <p class="text-xs text-gray-600 mb-1">Total Jam Kerja</p>
+                        <p class="text-2xl font-bold text-green-600"><span x-text="totalHours"></span> jam</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm">
+                        <p class="text-xs text-gray-600 mb-1">Rata-rata Jam/Hari</p>
+                        <p class="text-2xl font-bold text-purple-600"><span x-text="hoursPerDay"></span> jam</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-4">
+                <button type="submit"
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+                    <i class="fas fa-save mr-2"></i>
+                    {% if is_edit %}Update Schedule{% else %}Buat Schedule{% endif %}
+                </button>
+                <a href="{% url 'keuangan:work_schedule_list' %}"
+                   class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all text-center">
+                    <i class="fas fa-times mr-2"></i>Batal
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function scheduleForm() {
+    return {
+        totalHours: {% if is_edit %}{{ schedule.total_working_hours }}{% else %}176{% endif %},
+        workingDays: {% if is_edit %}{{ schedule.total_working_days }}{% else %}22{% endif %},
+        hoursPerDay: '{% if is_edit %}{{ schedule.hours_per_day }}{% else %}8.00{% endif %}',
+        
+        calculateAverage() {
+            if (this.totalHours > 0 && this.workingDays > 0) {
+                this.hoursPerDay = (this.totalHours / this.workingDays).toFixed(2);
+            } else {
+                this.hoursPerDay = '0.00';
+            }
+        },
+        
+        init() {
+            this.calculateAverage();
+        }
+    }
+}
+</script>
+{% endblock %}

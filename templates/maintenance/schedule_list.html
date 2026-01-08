@@ -1,0 +1,281 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Maintenance Schedules{% endblock %}
+
+{% block page_title %}Maintenance Schedules{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Schedules</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:schedule_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>New Schedule
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-4 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Schedules</p>
+                        <h4 class="mb-0">{{ total_schedules|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-primary-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-calendar-alt text-primary"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-4 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Active Schedules</p>
+                        <h4 class="mb-0">{{ active_schedules|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-success-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-calendar-check text-success"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-4 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Overdue</p>
+                        <h4 class="mb-0">{{ overdue_schedules|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-danger-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-exclamation-triangle text-danger"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters & Actions -->
+<div class="card mb-4">
+    <div class="card-header align-items-center d-flex">
+        <h4 class="card-title mb-0 flex-grow-1">
+            <i class="fas fa-filter text-primary me-2"></i>
+            Filters
+        </h4>
+        <div class="flex-shrink-0">
+            <a href="{% url 'maintenance:schedule_create' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus me-2"></i>New Schedule
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-medium">Machine</label>
+                <select name="machine" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if machine_id == machine.id|stringformat:"s" %}selected{% endif %}>
+                        {{ machine.machine_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-4">
+                <label class="form-label fw-medium">Status</label>
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+                    <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="">All</option>
+                </select>
+            </div>
+            
+            <div class="col-md-4">
+                <a href="{% url 'maintenance:schedule_list' %}" class="btn btn-light w-100">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Schedules List -->
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-list text-primary me-2"></i>
+            Schedule List
+        </h4>
+    </div>
+    <div class="card-body p-0">
+        {% if schedules %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 180px;">Machine</th>
+                        <th style="min-width: 200px;">Title</th>
+                        <th style="min-width: 150px;">Type</th>
+                        <th style="min-width: 120px;">Interval</th>
+                        <th style="min-width: 120px;">Last Done</th>
+                        <th style="min-width: 120px;">Next Due</th>
+                        <th style="min-width: 100px;">Status</th>
+                        <th style="min-width: 120px;" class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr {% if schedule.is_overdue %}style="background-color: rgba(240, 101, 72, 0.05);"{% endif %}>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-xs me-2">
+                                    <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                        <i class="fas fa-cog"></i>
+                                    </span>
+                                </div>
+                                <span class="fw-semibold">{{ schedule.machine.machine_name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ schedule.title }}</div>
+                            {% if schedule.is_overdue %}
+                            <small class="text-danger">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Overdue
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if schedule.maintenance_type.category == 'preventive' %}info{% elif schedule.maintenance_type.category == 'corrective' %}warning{% else %}secondary{% endif %}">
+                                <i class="fas fa-tag me-1"></i>
+                                {{ schedule.maintenance_type.name }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-secondary">
+                                <i class="fas fa-redo me-1"></i>
+                                Every {{ schedule.interval_value }} 
+                                {% if schedule.schedule_type == 'hours' %}hours
+                                {% elif schedule.schedule_type == 'days' %}days
+                                {% elif schedule.schedule_type == 'weeks' %}weeks
+                                {% else %}months{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if schedule.last_maintenance_date %}
+                                <div class="font-size-13">
+                                    <i class="fas fa-calendar-check text-success me-1"></i>
+                                    {{ schedule.last_maintenance_date|date:"d M Y" }}
+                                </div>
+                            {% else %}
+                                <span class="text-muted font-size-13">
+                                    <i class="fas fa-minus-circle me-1"></i>Never
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if schedule.next_due_date %}
+                                <div class="font-size-13">
+                                    <i class="fas fa-calendar-alt {% if schedule.is_overdue %}text-danger{% else %}text-primary{% endif %} me-1"></i>
+                                    {{ schedule.next_due_date|date:"d M Y" }}
+                                </div>
+                                {% if schedule.is_overdue %}
+                                <span class="badge bg-danger mt-1">OVERDUE</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if schedule.status == 'active' %}success{% elif schedule.status == 'completed' %}info{% else %}secondary{% endif %}">
+                                {% if schedule.status == 'active' %}
+                                    <i class="fas fa-check-circle me-1"></i>
+                                {% elif schedule.status == 'completed' %}
+                                    <i class="fas fa-flag-checkered me-1"></i>
+                                {% else %}
+                                    <i class="fas fa-pause-circle me-1"></i>
+                                {% endif %}
+                                {{ schedule.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'maintenance:schedule_detail' schedule.id %}" 
+                                   class="btn btn-soft-primary"
+                                   data-bs-toggle="tooltip" 
+                                   title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if schedule.status == 'active' and schedule.is_overdue %}
+                                <form method="POST" action="{% url 'maintenance:schedule_complete' schedule.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" 
+                                            class="btn btn-soft-success" 
+                                            title="Mark as Completed"
+                                            data-bs-toggle="tooltip">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <a href="{% url 'maintenance:schedule_edit' schedule.id %}" 
+                                   class="btn btn-soft-secondary"
+                                   data-bs-toggle="tooltip" 
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="avatar-lg mx-auto mb-4">
+                <span class="avatar-title rounded-circle bg-light text-primary">
+                    <i class="fas fa-calendar-alt fa-3x"></i>
+                </span>
+            </div>
+            <h5 class="mb-2">No Maintenance Schedules Found</h5>
+            {% if machine_id or status %}
+            <p class="text-muted mb-3">Try adjusting your filters</p>
+            <a href="{% url 'maintenance:schedule_list' %}" class="btn btn-light">
+                <i class="fas fa-redo me-2"></i>Clear Filters
+            </a>
+            {% else %}
+            <p class="text-muted mb-3">Get started by creating your first maintenance schedule</p>
+            <a href="{% url 'maintenance:schedule_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create First Schedule
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

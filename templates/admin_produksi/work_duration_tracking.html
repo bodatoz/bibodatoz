@@ -1,0 +1,418 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+
+{% block title %}Work Duration Tracking - Admin Produksi{% endblock %}
+{% block page_title %}Work Duration Tracking{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px -5px rgba(14, 165, 164, 0.2);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        outline: none;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .progress-bar-bg {
+        background: rgba(71, 85, 105, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-primary:hover {
+        box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-export {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-export:hover {
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-secondary {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header with Action Buttons -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-100">Tracking Durasi Kerja Operator</h2>
+            <p class="text-sm text-slate-400 mt-1">Monitor pemenuhan target jam kerja semua operator</p>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <a href="{% url 'admin_produksi:work_duration_settings' %}" 
+               class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm transition flex items-center gap-2">
+                <i class="fas fa-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+            
+            <a href="?{% if period_type %}period={{ period_type }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if selected_operator %}&operator={{ selected_operator }}{% endif %}" 
+               onclick="event.preventDefault(); window.location.href='{% url 'admin_produksi:export_work_duration_excel' %}?' + new URLSearchParams(window.location.search);"
+               class="btn-export px-4 py-2.5 text-white rounded-lg font-medium text-sm transition flex items-center gap-2">
+                <i class="fas fa-file-excel"></i>
+                <span>Export Excel</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total Operators -->
+        <div class="stat-card rounded-xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: rgba(148, 163, 184, 0.8);">Total Operator</p>
+                    <p class="text-3xl font-bold text-slate-100 mt-2">{{ summary.total_operators }}</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(59, 130, 246, 0.15);">
+                    <i class="fas fa-users text-2xl" style="color: #60a5fa;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compliant -->
+        <div class="stat-card rounded-xl p-6" style="border-color: rgba(16, 185, 129, 0.2);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: #34d399;">Memenuhi Target</p>
+                    <p class="text-3xl font-bold mt-2" style="color: #34d399;">{{ summary.compliant_count }}</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(16, 185, 129, 0.15);">
+                    <i class="fas fa-check-circle text-2xl" style="color: #34d399;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Warning -->
+        <div class="stat-card rounded-xl p-6" style="border-color: rgba(245, 158, 11, 0.2);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: #fbbf24;">Mendekati Target</p>
+                    <p class="text-3xl font-bold mt-2" style="color: #fbbf24;">{{ summary.warning_count }}</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(245, 158, 11, 0.15);">
+                    <i class="fas fa-exclamation-circle text-2xl" style="color: #fbbf24;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Non-Compliant -->
+        <div class="stat-card rounded-xl p-6" style="border-color: rgba(239, 68, 68, 0.2);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: #f87171;">Kurang dari Target</p>
+                    <p class="text-3xl font-bold mt-2" style="color: #f87171;">{{ summary.non_compliant_count }}</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(239, 68, 68, 0.15);">
+                    <i class="fas fa-times-circle text-2xl" style="color: #f87171;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ NEW: Overtime Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Normal Overtime Total -->
+        <div class="stat-card rounded-xl p-6" style="border-color: rgba(245, 158, 11, 0.2);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: #fbbf24;">Total Lembur Biasa</p>
+                    <p class="text-3xl font-bold mt-2" style="color: #fbbf24;">{{ summary.total_normal_overtime }} jam</p>
+                    <p class="text-xs text-slate-500 mt-1">Lembur hari kerja</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(245, 158, 11, 0.15);">
+                    <i class="fas fa-clock text-2xl" style="color: #fbbf24;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Special Overtime Total -->
+        <div class="stat-card rounded-xl p-6" style="border-color: rgba(234, 88, 12, 0.2);">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium" style="color: #fb923c;">Total Lembur Libur</p>
+                    <p class="text-3xl font-bold mt-2" style="color: #fb923c;">{{ summary.total_special_overtime }} jam</p>
+                    <p class="text-xs text-slate-500 mt-1">Lembur hari libur</p>
+                </div>
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center" style="background: rgba(234, 88, 12, 0.15);">
+                    <i class="fas fa-calendar-times text-2xl" style="color: #fb923c;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card rounded-xl p-6">
+        <form method="get" action="" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                
+                <!-- Period Type -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">Periode</label>
+                    <select name="period" id="period-select" 
+                            class="glass-select w-full px-4 py-2.5 rounded-lg text-sm">
+                        <option value="daily" {% if period_type == 'daily' %}selected{% endif %}>Hari Ini</option>
+                        <option value="weekly" {% if period_type == 'weekly' %}selected{% endif %}>Minggu Ini</option>
+                        <option value="monthly" {% if period_type == 'monthly' %}selected{% endif %}>Bulan Ini</option>
+                        <option value="custom" {% if period_type == 'custom' %}selected{% endif %}>Custom Range</option>
+                    </select>
+                </div>
+
+                <!-- Start Date -->
+                <div id="start-date-wrapper" style="display: {% if period_type == 'custom' %}block{% else %}none{% endif %};">
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">Tanggal Mulai</label>
+                    <input type="date" name="start_date" value="{{ start_date|default:'' }}"
+                           class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                </div>
+
+                <!-- End Date -->
+                <div id="end-date-wrapper" style="display: {% if period_type == 'custom' %}block{% else %}none{% endif %};">
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">Tanggal Akhir</label>
+                    <input type="date" name="end_date" value="{{ end_date|default:'' }}"
+                           class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                </div>
+
+                <!-- Operator Filter -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">Filter Operator</label>
+                    <select name="operator" 
+                            class="glass-select w-full px-4 py-2.5 rounded-lg text-sm">
+                        <option value="">Semua Operator</option>
+                        {% for op in all_operators %}
+                        <option value="{{ op.id }}" {% if selected_operator == op.id %}selected{% endif %}>
+                            {{ op.full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button type="submit" 
+                        class="btn-primary px-6 py-2.5 text-white rounded-lg font-medium text-sm transition">
+                    <i class="fas fa-filter mr-2"></i>Terapkan Filter
+                </button>
+                <a href="{% url 'admin_produksi:work_duration_tracking' %}" 
+                   class="btn-secondary px-6 py-2.5 rounded-lg font-medium text-sm transition">
+                    <i class="fas fa-redo mr-2"></i>Reset
+                </a>
+            </div>
+        </form>
+
+        <!-- Period Info -->
+        <div class="mt-4 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+            <div class="flex flex-wrap items-center gap-4 text-sm">
+                <div class="flex items-center gap-2">
+                    <i class="far fa-calendar" style="color: #60a5fa;"></i>
+                    <span class="font-semibold text-slate-200">Periode:</span>
+                    <span class="text-slate-300">{{ date_from|date:"d M Y" }} - {{ date_to|date:"d M Y" }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="far fa-clock" style="color: #60a5fa;"></i>
+                    <span class="font-semibold text-slate-200">Target:</span>
+                    <span class="text-slate-300">
+                        {% if period_type == 'weekly' %}
+                            {{ settings.weekly_target_hours }} jam/minggu
+                        {% else %}
+                            {{ operator_stats.0.target_hours|default:settings.monthly_target_hours }} jam
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-chart-line" style="color: #60a5fa;"></i>
+                    <span class="font-semibold text-slate-200">Rata-rata Compliance:</span>
+                    <span class="font-bold {% if summary.avg_compliance >= 100 %}text-emerald-400{% elif summary.avg_compliance >= settings.warning_threshold %}text-amber-400{% else %}text-rose-400{% endif %}">
+                        {{ summary.avg_compliance }}%
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="data-table rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">No</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Operator</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Jam Normal</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Lembur Biasa</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Lembur Libur</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Total Lembur</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Total Jam</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Target</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Selisih</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Compliance</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Status</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in operator_stats %}
+                    <tr>
+                        <td class="px-6 py-4 text-sm text-slate-400">{{ forloop.counter }}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style="background: rgba(71, 85, 105, 0.3); color: var(--text-secondary);">
+                                    {{ stat.operator.full_name|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-slate-100">{{ stat.operator.full_name }}</p>
+                                    <p class="text-xs text-slate-500">@{{ stat.operator.username }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold text-slate-200">{{ stat.normal_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold" style="color: #fbbf24;">{{ stat.normal_overtime_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold" style="color: #fb923c;">{{ stat.special_overtime_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold" style="color: #ea580c;">{{ stat.total_overtime_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-slate-100">{{ stat.total_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm text-slate-300">{{ stat.target_hours }} jam</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-semibold {% if stat.hours_difference >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                                {{ stat.hours_difference|stringformat:"+.2f" }} jam
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex flex-col items-center gap-1">
+                                <span class="text-sm font-bold {% if stat.compliance_percentage >= 100 %}text-emerald-400{% elif stat.compliance_percentage >= settings.warning_threshold %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                    {{ stat.compliance_percentage }}%
+                                </span>
+                                <div class="w-full progress-bar-bg rounded-full h-1.5">
+                                    <div class="h-1.5 rounded-full {% if stat.compliance_percentage >= 100 %}bg-emerald-500{% elif stat.compliance_percentage >= settings.warning_threshold %}bg-amber-500{% else %}bg-rose-500{% endif %}" 
+                                         style="width: {{ stat.compliance_percentage|floatformat:0 }}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold 
+                                {% if stat.status == 'compliant' %}border border-emerald-500/30{% elif stat.status == 'warning' %}border border-amber-500/30{% else %}border border-rose-500/30{% endif %}"
+                                style="{% if stat.status == 'compliant' %}background: rgba(16, 185, 129, 0.15); color: #34d399;{% elif stat.status == 'warning' %}background: rgba(245, 158, 11, 0.15); color: #fbbf24;{% else %}background: rgba(239, 68, 68, 0.15); color: #f87171;{% endif %}">
+                                {{ stat.status_label }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <a href="{% url 'admin_produksi:work_duration_detail' stat.operator.id %}?period={{ period_type }}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" 
+                               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+                                <i class="fas fa-eye"></i>
+                                <span>Detail</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" class="px-6 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <i class="fas fa-inbox text-5xl" style="color: rgba(71, 85, 105, 0.5);"></i>
+                                <p class="text-slate-400 font-medium">Tidak ada data untuk ditampilkan</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.getElementById('period-select').addEventListener('change', function() {
+    const isCustom = this.value === 'custom';
+    document.getElementById('start-date-wrapper').style.display = isCustom ? 'block' : 'none';
+    document.getElementById('end-date-wrapper').style.display = isCustom ? 'block' : 'none';
+});
+</script>
+
+{% endblock %}

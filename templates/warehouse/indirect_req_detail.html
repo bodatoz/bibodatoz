@@ -1,0 +1,421 @@
+{% extends 'warehouse/base.html' %}
+{% load humanize %}
+
+{% block title %}Indirect Requisition Detail - {{ req.req_number }}{% endblock %}
+{% block page_title %}Indirect Requisition Detail{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Back Button -->
+    <div>
+        <a href="{% url 'warehouse:indirect_requisition_list' %}" class="inline-flex items-center text-slate-500 hover:text-purple-600 transition font-medium group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+            Back to List
+        </a>
+    </div>
+
+    <!-- Header Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-200 bg-slate-50/50">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2 font-mono">{{ req.req_number }}</h2>
+                    <div class="flex flex-wrap items-center gap-3 mb-3">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                            {{ req.get_category_type_display }}
+                        </span>
+                        
+                        {% if req.status == 'completed' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm">
+                            <i class="fas fa-check-double mr-1.5"></i>Completed
+                        </span>
+                        {% elif req.status == 'processing' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shadow-sm">
+                            <i class="fas fa-cogs mr-1.5"></i>Processing
+                        </span>
+                        {% elif req.status == 'approved' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm">
+                            <i class="fas fa-check-double mr-1.5"></i>Approved (Final)
+                        </span>
+                        {% elif req.status == 'pending_manager' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 shadow-sm">
+                            <i class="fas fa-user-tie mr-1.5"></i>Pending Manager
+                        </span>
+                        {% elif req.status == 'pending_supervisor' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-yellow-50 text-yellow-700 border border-yellow-200 shadow-sm">
+                            <span class="w-2 h-2 bg-yellow-500 rounded-full mr-2 animate-pulse"></span>Pending Supervisor
+                        </span>
+                        {% elif req.status == 'draft' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200 shadow-sm">
+                            <i class="fas fa-edit mr-1.5"></i>Draft
+                        </span>
+                        {% elif req.status == 'rejected_supervisor' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm">
+                            <i class="fas fa-times-circle mr-1.5"></i>Rejected (Supervisor)
+                        </span>
+                        {% elif req.status == 'rejected' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-sm">
+                            <i class="fas fa-ban mr-1.5"></i>Rejected (Manager)
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="text-sm text-slate-500 space-y-1">
+                        <p class="flex items-center"><i class="far fa-calendar-alt w-5 text-slate-400"></i> Date: <span class="text-slate-700 font-medium ml-1">{{ req.issue_date|date:"d M Y" }}</span></p>
+                        <p class="flex items-center"><i class="far fa-clock w-5 text-slate-400"></i> Period: <span class="text-slate-700 font-medium ml-1">{{ req.get_period_display }}</span></p>
+                        {% if req.department %}
+                        <p class="flex items-center"><i class="far fa-building w-5 text-slate-400"></i> Department: <span class="text-slate-700 font-medium ml-1">{{ req.department }}</span></p>
+                        {% endif %}
+                        <p class="flex items-center"><i class="far fa-user w-5 text-slate-400"></i> Created by: <span class="text-slate-700 font-medium ml-1">{{ req.created_by.get_full_name }}</span></p>
+                    </div>
+                </div>
+                
+                <div class="text-right bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Items Requested</p>
+                    <p class="text-2xl font-bold text-purple-600">{{ items|length }}</p>
+                    <p class="text-xs text-slate-500 mt-1 font-medium">Item(s)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="space-y-4">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Purpose</p>
+                    <p class="text-slate-800 font-medium">{{ req.purpose }}</p>
+                </div>
+                {% if req.notes %}
+                <div class="p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                    <p class="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1 flex items-center">
+                        <i class="fas fa-sticky-note mr-1.5"></i> Notes
+                    </p>
+                    <p class="text-slate-700 text-sm">{{ req.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-boxes mr-2 text-purple-600"></i> Requested Items
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3 px-6 w-10 text-center">#</th>
+                        <th class="py-3 px-6">Item Detail</th>
+                        <th class="py-3 px-6 text-right">Qty Requested</th>
+                        {% if req.status in 'processing,completed' %}
+                        <th class="py-3 px-6 text-right">Qty Issued</th>
+                        <th class="py-3 px-6">Location</th>
+                        <th class="py-3 px-6 text-right">Unit Cost</th>
+                        <th class="py-3 px-6 text-right">Total Cost</th>
+                        {% endif %}
+                        <th class="py-3 px-6">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+                    {% for item in items %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-4 px-6 text-center text-slate-400">{{ forloop.counter }}</td>
+                        <td class="py-4 px-6">
+                            <p class="font-bold text-slate-800">{{ item.item.name }}</p>
+                            <p class="text-xs font-mono text-slate-500 bg-slate-100 inline-block px-1.5 rounded mt-1 border border-slate-200">{{ item.item.sku }}</p>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="font-bold">{{ item.quantity_requested|floatformat:2 }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ item.item.uom_usage }}</span>
+                        </td>
+                        {% if req.status in 'processing,completed' %}
+                        <td class="py-4 px-6 text-right">
+                            {% if item.quantity_issued > 0 %}
+                            <span class="font-bold text-emerald-600">{{ item.quantity_issued|floatformat:2 }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ item.item.uom_usage }}</span>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6">
+                            {% if item.location %}
+                            <div class="flex items-center gap-1.5">
+                                <i class="fas fa-map-marker-alt text-slate-400 text-xs"></i>
+                                <span class="font-medium">{{ item.location.code }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right text-slate-600">
+                            {% if item.unit_cost > 0 %}
+                            Rp {{ item.unit_cost|floatformat:0|intcomma }}
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right font-bold text-emerald-600">
+                            {% if item.total_cost > 0 %}
+                            Rp {{ item.total_cost|floatformat:0|intcomma }}
+                            {% else %}
+                            <span class="text-slate-400">-</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td class="py-4 px-6 text-slate-500 italic">
+                            {{ item.notes|default:"-" }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                <i class="fas fa-history mr-2 text-purple-600"></i> Workflow Timeline (2-Level Approval)
+            </h3>
+        </div>
+
+        <div class="p-6">
+            <div class="relative">
+                {% for step in timeline %}
+                <div class="flex gap-4 pb-8 {% if not forloop.last %}border-l-2 {% if step.completed %}border-{{ step.color }}-200{% else %}border-slate-200{% endif %} ml-4{% endif %}">
+                    <div class="relative flex-shrink-0">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center {% if step.completed %}bg-{{ step.color }}-500 text-white{% else %}bg-slate-200 text-slate-400{% endif %} shadow-sm -ml-4">
+                            <i class="fas {{ step.icon }} text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 -mt-1">
+                        <div class="flex items-center justify-between mb-1">
+                            <h4 class="font-bold text-slate-800">{{ step.label }}</h4>
+                            {% if step.timestamp %}
+                            <span class="text-xs text-slate-500 font-medium">{{ step.timestamp|date:"d M Y H:i" }}</span>
+                            {% endif %}
+                        </div>
+                        {% if step.user %}
+                        <p class="text-sm text-slate-600">by {{ step.user.get_full_name }} ({{ step.role|default:"User" }})</p>
+                        {% endif %}
+                        
+                        {% if step.notes %}
+                        <div class="mt-2 p-3 bg-emerald-50 border border-emerald-100 rounded-lg">
+                            <p class="text-xs font-bold text-emerald-700 mb-1">Notes:</p>
+                            <p class="text-sm text-slate-700">{{ step.notes }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        {% if step.reason %}
+                        <div class="mt-2 p-3 bg-rose-50 border border-rose-100 rounded-lg">
+                            <p class="text-xs font-bold text-rose-700 mb-1">Reason:</p>
+                            <p class="text-sm text-slate-700">{{ step.reason }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-col md:flex-row justify-between items-center gap-4 pt-4">
+        <div class="text-xs text-slate-400 flex gap-4">
+            <span>Created: {{ req.created_at|date:"d M Y H:i" }}</span>
+            {% if req.updated_at != req.created_at %}
+            <span>Updated: {{ req.updated_at|date:"d M Y H:i" }}</span>
+            {% endif %}
+        </div>
+
+        <div class="flex gap-3">
+            {% if can_submit and req.status == 'draft' %}
+            <form method="POST" action="{% url 'warehouse:indirect_requisition_submit' req.req_number %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" 
+                        class="px-6 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-md hover:shadow-lg transition">
+                    <i class="fas fa-paper-plane mr-2"></i>Submit for Approval
+                </button>
+            </form>
+            {% endif %}
+
+            {% if can_approve_supervisor and req.status == 'pending_supervisor' %}
+            <button onclick="openModal('approveSupModal')" 
+                    class="px-6 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-md hover:shadow-lg transition">
+                <i class="fas fa-user-check mr-2"></i>Approve (Supervisor)
+            </button>
+            <button onclick="openModal('rejectSupModal')" 
+                    class="px-6 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md hover:shadow-lg transition">
+                <i class="fas fa-times mr-2"></i>Reject (Supervisor)
+            </button>
+            {% endif %}
+
+            {% if can_approve_manager and req.status == 'pending_manager' %}
+            <button onclick="openModal('approveMgrModal')" 
+                    class="px-6 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-md hover:shadow-lg transition">
+                <i class="fas fa-user-tie mr-2"></i>Final Approve (Manager)
+            </button>
+            <button onclick="openModal('rejectMgrModal')" 
+                    class="px-6 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md hover:shadow-lg transition">
+                <i class="fas fa-ban mr-2"></i>Final Reject (Manager)
+            </button>
+            {% endif %}
+
+            {% if is_warehouse and req.status == 'approved' %}
+            <a href="{% url 'warehouse:outgoing_goods_process_indirect' req.req_number %}" 
+               class="px-6 py-2.5 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700 shadow-md hover:shadow-lg transition">
+                <i class="fas fa-box-open mr-2"></i>Process at Outgoing Goods
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<!-- Supervisor Approve Modal -->
+<div id="approveSupModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-500">
+                <i class="fas fa-user-check text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Approve as Supervisor?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Requisition akan di-approve level 1 dan diteruskan ke Manager approval.
+            </p>
+            
+            <form method="POST" action="{% url 'warehouse:indirect_requisition_approve_supervisor' req.req_number %}">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="block text-left text-sm font-semibold text-slate-700 mb-2">Approval Notes (Optional)</label>
+                    <textarea name="notes" rows="3" placeholder="Catatan approval..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-700 text-sm resize-none"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('approveSupModal')" class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-md">
+                        Ya, Approve
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Supervisor Reject Modal -->
+<div id="rejectSupModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-500">
+                <i class="fas fa-times-circle text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Reject as Supervisor?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Requisition akan ditolak dan tidak dapat diproses.
+            </p>
+            
+            <form method="POST" action="{% url 'warehouse:indirect_requisition_reject_supervisor' req.req_number %}">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="block text-left text-sm font-semibold text-slate-700 mb-2">Rejection Reason <span class="text-rose-500">*</span></label>
+                    <textarea name="reason" rows="3" required placeholder="Alasan penolakan wajib diisi..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-700 text-sm resize-none"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('rejectSupModal')" class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md">
+                        Ya, Reject
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manager Approve Modal -->
+<div id="approveMgrModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-500">
+                <i class="fas fa-user-tie text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Final Approve as Manager?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Ini adalah approval FINAL. Requisition akan siap diproses di Outgoing Goods.
+            </p>
+            
+            <form method="POST" action="{% url 'warehouse:indirect_requisition_approve_manager' req.req_number %}">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="block text-left text-sm font-semibold text-slate-700 mb-2">Final Approval Notes (Optional)</label>
+                    <textarea name="notes" rows="3" placeholder="Catatan final approval..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-700 text-sm resize-none"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('approveMgrModal')" class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-md">
+                        Ya, Final Approve
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manager Reject Modal -->
+<div id="rejectMgrModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-500">
+                <i class="fas fa-ban text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Final Reject as Manager?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Ini adalah rejection FINAL. Requisition tidak dapat diproses lagi.
+            </p>
+            
+            <form method="POST" action="{% url 'warehouse:indirect_requisition_reject_manager' req.req_number %}">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="block text-left text-sm font-semibold text-slate-700 mb-2">Final Rejection Reason <span class="text-rose-500">*</span></label>
+                    <textarea name="reason" rows="3" required placeholder="Alasan final rejection wajib diisi..."
+                              class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-slate-700 text-sm resize-none"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('rejectMgrModal')" class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 shadow-md">
+                        Ya, Final Reject
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openModal(modalId) {
+    document.getElementById(modalId).classList.remove('hidden');
+    document.getElementById(modalId).classList.add('flex');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.add('hidden');
+    document.getElementById(modalId).classList.remove('flex');
+}
+
+// Close on Escape
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal('approveSupModal');
+        closeModal('rejectSupModal');
+        closeModal('approveMgrModal');
+        closeModal('rejectMgrModal');
+    }
+});
+</script>
+{% endblock %}

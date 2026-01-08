@@ -1,0 +1,641 @@
+{% extends 'admin_produksi/base.html' %}
+{% load static %}
+{% load humanize %}
+{% block title %}Dashboard - ManuTrack{% endblock %}
+{% block page_title %}Main Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+/* No right sidebar adjustment needed - Activity Center is now global in base.html */
+
+/* Custom scrollbar */
+.custom-scroll { 
+    scrollbar-width: thin; 
+    scrollbar-color: rgba(255,255,255,0.06) transparent; 
+}
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-thumb { 
+    background: rgba(255,255,255,0.06); 
+    border-radius: 999px; 
+}
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+
+<div class="space-y-6">
+    
+    <!-- ========== TOP KPI CARDS ========== -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Card 1: Total Jobs -->
+        <div class="group relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="absolute top-0 right-0 w-32 h-32 rounded-full opacity-10" style="background: radial-gradient(circle, #22d3ee 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(6, 182, 212, 0.05)); box-shadow: 0 8px 16px rgba(34, 211, 238, 0.1);">
+                        <i class="fas fa-clipboard-list text-2xl text-cyan-400"></i>
+                    </div>
+                    <div class="flex items-center space-x-1 text-xs">
+                        <span class="px-2 py-1 rounded-full font-semibold" style="background: rgba(16, 185, 129, 0.1); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2);">
+                            <i class="fas fa-check-circle mr-1"></i>{{ finished_jobs }}
+                        </span>
+                        <span class="px-2 py-1 rounded-full font-semibold" style="background: rgba(59, 130, 246, 0.1); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.2);">
+                            <i class="fas fa-spinner mr-1"></i>{{ ongoing_jobs }}
+                        </span>
+                    </div>
+                </div>
+                <h3 class="text-sm font-medium mb-1" style="color: rgba(203, 213, 225, 0.6);">Total Jobs</h3>
+                <p class="text-3xl font-bold text-slate-100">{{ total_jobs }}</p>
+                <div class="mt-3 flex items-center text-xs" style="color: rgba(203, 213, 225, 0.5);">
+                    <span class="flex items-center">
+                        <span class="w-2 h-2 bg-amber-400 rounded-full mr-2"></span>
+                        {{ idle_jobs }} Idle
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Active Machines -->
+        <div class="group relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="absolute top-0 right-0 w-32 h-32 rounded-full opacity-10" style="background: radial-gradient(circle, #10b981 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05)); box-shadow: 0 8px 16px rgba(16, 185, 129, 0.1);">
+                        <i class="fas fa-cogs text-2xl text-emerald-400"></i>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs mb-1" style="color: rgba(203, 213, 225, 0.5);">Utilization</div>
+                        <div class="text-lg font-bold text-emerald-400">{{ machine_utilization }}%</div>
+                    </div>
+                </div>
+                <h3 class="text-sm font-medium mb-1" style="color: rgba(203, 213, 225, 0.6);">Active Machines</h3>
+                <p class="text-3xl font-bold text-slate-100">{{ active_machines }}<span class="text-lg" style="color: rgba(203, 213, 225, 0.4);">/{{ total_machines }}</span></p>
+                <div class="mt-3">
+                    <div class="w-full rounded-full h-2" style="background: rgba(148, 163, 184, 0.1);">
+                        <div class="h-2 rounded-full transition-all duration-500" style="width: {{ machine_utilization }}%; background: linear-gradient(90deg, #34d399, #10b981);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: Production Output -->
+        <div class="group relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="absolute top-0 right-0 w-32 h-32 rounded-full opacity-10" style="background: radial-gradient(circle, #a78bfa 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(139, 92, 246, 0.05)); box-shadow: 0 8px 16px rgba(167, 139, 250, 0.1);">
+                        <i class="fas fa-chart-line text-2xl text-purple-400"></i>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-full font-semibold" style="background: rgba(167, 139, 250, 0.1); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.2);">Last 7 Days</span>
+                </div>
+                <h3 class="text-sm font-medium mb-1" style="color: rgba(203, 213, 225, 0.6);">Production Output</h3>
+                <p class="text-3xl font-bold text-slate-100">{{ total_output_7days|floatformat:0|intcomma }}</p>
+                <div class="mt-3 flex items-center text-xs" style="color: rgba(203, 213, 225, 0.5);">
+                    <i class="fas fa-box-open mr-2 text-purple-400"></i>
+                    {{ jobs_completed_7days }} jobs completed
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4: Inventory Value -->
+        <div class="group relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="absolute top-0 right-0 w-32 h-32 rounded-full opacity-10" style="background: radial-gradient(circle, #14b8a6 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+            
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, rgba(20, 184, 166, 0.1), rgba(13, 148, 136, 0.05)); box-shadow: 0 8px 16px rgba(20, 184, 166, 0.1);">
+                        <i class="fas fa-warehouse text-2xl text-teal-400"></i>
+                    </div>
+                    {% if low_stock_items > 0 %}
+                    <span class="text-xs px-2 py-1 rounded-full font-semibold animate-pulse" style="background: rgba(251, 113, 133, 0.1); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.2);">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>{{ low_stock_items }} Low
+                    </span>
+                    {% endif %}
+                </div>
+                <h3 class="text-sm font-medium mb-1" style="color: rgba(203, 213, 225, 0.6);">Inventory Value</h3>
+                <p class="text-3xl font-bold text-slate-100">Rp {{ total_inventory_value|floatformat:0|intcomma }}</p>
+                <div class="mt-3 flex items-center text-xs" style="color: rgba(203, 213, 225, 0.5);">
+                    <i class="fas fa-cubes mr-2 text-teal-400"></i>
+                    {{ total_inventory_items }} items in stock
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== SECONDARY KPI ROW ========== -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Operators Working -->
+        <div class="rounded-xl p-4 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 24px rgba(14, 165, 233, 0.2);">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-users text-2xl opacity-80"></i>
+                <span class="text-sm font-semibold px-2 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">Now</span>
+            </div>
+            <p class="text-2xl font-bold">{{ active_operators }}<span class="text-sm opacity-80">/{{ total_operators }}</span></p>
+            <p class="text-xs opacity-90 mt-1">Operators Working</p>
+        </div>
+
+        <!-- Urgent Jobs -->
+        <div class="rounded-xl p-4 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.2);">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-clock text-2xl opacity-80"></i>
+                <span class="text-sm font-semibold px-2 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">< 7d</span>
+            </div>
+            <p class="text-2xl font-bold">{{ urgent_jobs }}</p>
+            <p class="text-xs opacity-90 mt-1">Urgent Deadlines</p>
+        </div>
+
+        <!-- Published Products -->
+        <div class="rounded-xl p-4 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.2);">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-box-open text-2xl opacity-80"></i>
+                <span class="text-sm font-semibold px-2 py-1 rounded-full" style="background: rgba(255, 255, 255, 0.2);">Active</span>
+            </div>
+            <p class="text-2xl font-bold">{{ published_products }}<span class="text-sm opacity-80">/{{ total_products }}</span></p>
+            <p class="text-xs opacity-90 mt-1">Product Catalog</p>
+        </div>
+
+        <!-- Machine Status -->
+        <div class="rounded-xl p-4 text-white shadow-lg transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, #475569, #334155); box-shadow: 0 8px 24px rgba(71, 85, 105, 0.2);">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-tools text-2xl opacity-80"></i>
+                {% if maintenance_machines > 0 %}
+                <span class="text-sm font-semibold px-2 py-1 rounded-full animate-pulse" style="background: #ef4444;">{{ maintenance_machines }}</span>
+                {% endif %}
+            </div>
+            <p class="text-2xl font-bold">{{ inactive_machines }}</p>
+            <p class="text-xs opacity-90 mt-1">Machines Offline</p>
+        </div>
+
+    </div>
+
+    <!-- ========== CHARTS ROW ========== -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Chart 1: Jobs by Status (Pie) -->
+        <div class="rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-100">Jobs Status</h3>
+                <i class="fas fa-chart-pie" style="color: rgba(203, 213, 225, 0.4);"></i>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="jobsStatusChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 2: Machine Status (Doughnut) -->
+        <div class="rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-100">Machine Status</h3>
+                <i class="fas fa-cogs" style="color: rgba(203, 213, 225, 0.4);"></i>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="machineStatusChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 3: Top Products -->
+        <div class="rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-100">Top 5 Products</h3>
+                <i class="fas fa-trophy" style="color: rgba(203, 213, 225, 0.4);"></i>
+            </div>
+            <div style="height: 250px;">
+                <canvas id="topProductsChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== PRODUCTION TRENDS ========== -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Chart 4: Production Trend (30 Days) -->
+        <div class="rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Production Trend</h3>
+                    <p class="text-xs mt-1" style="color: rgba(203, 213, 225, 0.5);">Jobs completed (Last 30 days)</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="w-3 h-3 bg-cyan-500 rounded-full"></span>
+                    <span class="text-xs font-medium" style="color: rgba(203, 213, 225, 0.6);">Completed Jobs</span>
+                </div>
+            </div>
+            <div style="height: 280px;">
+                <canvas id="productionTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 5: Daily Output -->
+        <div class="rounded-2xl p-6 transition-all duration-300 hover:transform hover:-translate-y-1" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Daily Production Output</h3>
+                    <p class="text-xs mt-1" style="color: rgba(203, 213, 225, 0.5);">Total units (Last 7 days)</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="w-3 h-3 rounded-full" style="background: linear-gradient(to right, #34d399, #14b8a6);"></span>
+                    <span class="text-xs font-medium" style="color: rgba(203, 213, 225, 0.6);">Units</span>
+                </div>
+            </div>
+            <div style="height: 280px;">
+                <canvas id="dailyOutputChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== LIVE SESSIONS ========== -->
+    <div class="grid grid-cols-1 gap-6">
+        
+        <!-- Active Job Sessions -->
+        <div class="rounded-2xl p-6 transition-all duration-300" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: linear-gradient(to bottom right, #0ea5e9, #0284c7); box-shadow: 0 8px 16px rgba(14, 165, 233, 0.2);">
+                        <i class="fas fa-play-circle text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100">Live Sessions</h3>
+                        <p class="text-xs" style="color: rgba(203, 213, 225, 0.5);">Currently running</p>
+                    </div>
+                </div>
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto custom-scroll">
+                {% if active_sessions %}
+                    {% for session in active_sessions %}
+                    <div class="flex items-center justify-between p-3 rounded-lg transition-all duration-200" style="background: rgba(15, 23, 42, 0.4);" onmouseover="this.style.background='rgba(14, 165, 164, 0.05)'" onmouseout="this.style.background='rgba(15, 23, 42, 0.4)'">
+                        <div class="flex items-center space-x-3 flex-1 min-w-0">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(59, 130, 246, 0.1);">
+                                <i class="fas fa-user text-blue-400 text-sm"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-100 truncate">{{ session.operator.full_name }}</p>
+                                <p class="text-xs truncate" style="color: rgba(203, 213, 225, 0.5);">
+                                    {% if session.machine %}
+                                        <i class="fas fa-cog text-blue-400 mr-1"></i>{{ session.machine.machine_name }}
+                                    {% else %}
+                                        <i class="fas fa-briefcase text-purple-400 mr-1"></i>{{ session.non_operator_job_type.job_type_name }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0 ml-2">
+                            <p class="text-xs font-mono font-semibold" style="color: #34d399;">LIVE</p>
+                            <p class="text-[10px]" style="color: rgba(203, 213, 225, 0.4);">{{ session.start_time|time:"H:i" }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-span-full text-center py-8">
+                        <i class="fas fa-pause-circle text-4xl mb-2" style="color: rgba(203, 213, 225, 0.3);"></i>
+                        <p class="text-sm" style="color: rgba(203, 213, 225, 0.5);">No active sessions</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Chart.js Global Configuration for Dark Theme
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+    Chart.defaults.color = 'rgba(203, 213, 225, 0.6)';
+    Chart.defaults.plugins.legend.display = true;
+    Chart.defaults.plugins.legend.position = 'bottom';
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.padding = 15;
+    Chart.defaults.plugins.legend.labels.color = 'rgba(203, 213, 225, 0.7)';
+    
+    // ========== CHART 1: Jobs by Status (Pie) ==========
+    const jobsStatusData = {{ jobs_by_status|safe }};
+    const jobsStatusCtx = document.getElementById('jobsStatusChart');
+    
+    if (jobsStatusCtx) {
+        new Chart(jobsStatusCtx, {
+            type: 'pie',
+            data: {
+                labels: jobsStatusData.labels,
+                datasets: [{
+                    data: jobsStatusData.data,
+                    backgroundColor: jobsStatusData.colors,
+                    borderWidth: 2,
+                    borderColor: 'rgba(15, 23, 42, 0.8)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            color: 'rgba(203, 213, 225, 0.7)',
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+    
+    // ========== CHART 2: Machine Status (Doughnut) ==========
+    const machineStatusData = {{ machine_status|safe }};
+    const machineStatusCtx = document.getElementById('machineStatusChart');
+    
+    if (machineStatusCtx) {
+        new Chart(machineStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: machineStatusData.labels,
+                datasets: [{
+                    data: machineStatusData.data,
+                    backgroundColor: machineStatusData.colors,
+                    borderWidth: 2,
+                    borderColor: 'rgba(15, 23, 42, 0.8)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            color: 'rgba(203, 213, 225, 0.7)',
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+    
+    // ========== CHART 3: Top Products (Horizontal Bar) ==========
+    const topProductsLabels = {{ top_products_labels|safe }};
+    const topProductsData = {{ top_products_data|safe }};
+    const topProductsCtx = document.getElementById('topProductsChart');
+    
+    if (topProductsCtx) {
+        new Chart(topProductsCtx, {
+            type: 'bar',
+            data: {
+                labels: topProductsLabels,
+                datasets: [{
+                    label: 'Jobs',
+                    data: topProductsData,
+                    backgroundColor: 'rgba(34, 211, 238, 0.8)',
+                    borderRadius: 6,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: 'rgba(203, 213, 225, 0.6)'
+                        },
+                        grid: {
+                            display: true,
+                            color: 'rgba(148, 163, 184, 0.05)'
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: 'rgba(203, 213, 225, 0.7)'
+                        },
+                        grid: {
+                            display: false
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // ========== CHART 4: Production Trend (Line) ==========
+    const productionTrendLabels = {{ production_trend_labels|safe }};
+    const productionTrendData = {{ production_trend_data|safe }};
+    const productionTrendCtx = document.getElementById('productionTrendChart');
+    
+    if (productionTrendCtx) {
+        new Chart(productionTrendCtx, {
+            type: 'line',
+            data: {
+                labels: productionTrendLabels,
+                datasets: [{
+                    label: 'Jobs Completed',
+                    data: productionTrendData,
+                    borderColor: '#22d3ee',
+                    backgroundColor: 'rgba(34, 211, 238, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#22d3ee',
+                    pointBorderColor: 'rgba(15, 23, 42, 0.8)',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: 'rgba(203, 213, 225, 0.6)'
+                        },
+                        grid: {
+                            display: false
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: 'rgba(203, 213, 225, 0.6)'
+                        },
+                        grid: {
+                            color: 'rgba(148, 163, 184, 0.05)'
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // ========== CHART 5: Daily Output (Bar) ==========
+    const dailyOutputLabels = {{ daily_output_labels|safe }};
+    const dailyOutputData = {{ daily_output_data|safe }};
+    const dailyOutputCtx = document.getElementById('dailyOutputChart');
+    
+    if (dailyOutputCtx) {
+        new Chart(dailyOutputCtx, {
+            type: 'bar',
+            data: {
+                labels: dailyOutputLabels,
+                datasets: [{
+                    label: 'Units Produced',
+                    data: dailyOutputData,
+                    backgroundColor: 'rgba(52, 211, 153, 0.8)',
+                    borderRadius: 6,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.parsed.y.toLocaleString() + ' units';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: 'rgba(203, 213, 225, 0.6)'
+                        },
+                        grid: {
+                            display: false
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString();
+                            },
+                            color: 'rgba(203, 213, 225, 0.6)'
+                        },
+                        grid: {
+                            color: 'rgba(148, 163, 184, 0.05)'
+                        },
+                        border: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+});
+</script>
+
+{% endblock %}

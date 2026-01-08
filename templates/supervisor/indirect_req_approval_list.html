@@ -1,0 +1,328 @@
+{# manutrack/apps/supervisor/templates/supervisor/indirect_req_approval_list.html #}
+{# REPLACE entire file #}
+
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static humanize %}
+{% load i18n %}
+
+{% block title %}{% trans "Indirect Requisition Approval" %}{% endblock %}
+{% block page_title %}{% trans "Indirect Requisition Approval" %}{% endblock %}
+{% block breadcrumb %}{% trans "Indirect Req Approval" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .print-only {
+            display: block !important;
+        }
+        body {
+            background: white;
+        }
+        .bg-dark-900, .bg-dark-800 {
+            background: white !important;
+            border-color: #e5e7eb !important;
+        }
+        .text-white {
+            color: black !important;
+        }
+    }
+    .print-only {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Stats Cards - UPDATED for 2-level -->
+    <div class="grid grid-cols-2 md:grid-cols-7 gap-4 no-print">
+        <div class="bg-dark-800 rounded-lg p-4 border border-white/10">
+            <div class="text-xs text-gray-400 font-medium mb-1">{% trans "Total" %}</div>
+            <div class="text-2xl font-bold text-white">{{ overall_stats.total }}</div>
+        </div>
+        <div class="bg-amber-500/10 rounded-lg p-4 border border-amber-500/20">
+            <div class="text-xs text-amber-400 font-medium mb-1">{% trans "Draft" %}</div>
+            <div class="text-2xl font-bold text-amber-300">{{ overall_stats.draft }}</div>
+        </div>
+        <div class="bg-yellow-500/10 rounded-lg p-4 border border-yellow-500/20">
+            <div class="text-xs text-yellow-400 font-medium mb-1">{% trans "Pending SPV" %}</div>
+            <div class="text-2xl font-bold text-yellow-300">{{ overall_stats.pending_supervisor }}</div>
+        </div>
+        <div class="bg-purple-500/10 rounded-lg p-4 border border-purple-500/20">
+            <div class="text-xs text-purple-400 font-medium mb-1">{% trans "Pending MGR" %}</div>
+            <div class="text-2xl font-bold text-purple-300">{{ overall_stats.pending_manager }}</div>
+        </div>
+        <div class="bg-emerald-500/10 rounded-lg p-4 border border-emerald-500/20">
+            <div class="text-xs text-emerald-400 font-medium mb-1">{% trans "Approved" %}</div>
+            <div class="text-2xl font-bold text-emerald-300">{{ overall_stats.approved }}</div>
+        </div>
+        <div class="bg-blue-500/10 rounded-lg p-4 border border-blue-500/20">
+            <div class="text-xs text-blue-400 font-medium mb-1">{% trans "Processing" %}</div>
+            <div class="text-2xl font-bold text-blue-300">{{ overall_stats.processing }}</div>
+        </div>
+        <div class="bg-rose-500/10 rounded-lg p-4 border border-rose-500/20">
+            <div class="text-xs text-rose-400 font-medium mb-1">{% trans "Rejected" %}</div>
+            <div class="text-2xl font-bold text-rose-300">{{ overall_stats.rejected }}</div>
+        </div>
+    </div>
+
+    <!-- Header & Filters -->
+    <div class="bg-dark-900 rounded-xl border border-white/10 p-6">
+        <div class="flex items-center justify-between mb-6 no-print">
+            <div>
+                <h2 class="text-2xl font-bold text-white flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-teal-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                    <span>{% trans "Indirect Requisition" %}</span>
+                    {% if can_approve_supervisor and not can_approve_manager %}
+                    <span class="text-sm px-3 py-1 bg-yellow-500/10 text-yellow-400 rounded-lg border border-yellow-500/20">
+                        {% trans "Supervisor Level" %}
+                    </span>
+                    {% elif can_approve_manager %}
+                    <span class="text-sm px-3 py-1 bg-purple-500/10 text-purple-400 rounded-lg border border-purple-500/20">
+                        {% trans "Manager Level" %}
+                    </span>
+                    {% endif %}
+                </h2>
+                <p class="text-sm text-gray-400 mt-1">{% trans "2-Level Approval: Supervisor → Manager" %}</p>
+            </div>
+            <div class="text-right">
+                <div class="text-3xl font-bold text-cyan-400">{{ stats.pending }}</div>
+                <div class="text-xs text-gray-500 font-medium">{% trans "Pending" %}</div>
+            </div>
+        </div>
+
+        <!-- Print Header -->
+        <div class="print-only text-center mb-6">
+            <h1 class="text-2xl font-bold mb-2">{% trans "INDIRECT REQUISITION REPORT" %}</h1>
+            <p class="text-sm text-gray-600">{{ request.user.full_name }} ({{ request.user.role|title }})</p>
+            <p class="text-sm text-gray-600">Status: {{ tab|title }} | Printed: {% now "d M Y H:i" %}</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="flex items-center justify-between mb-6 no-print">
+            <div class="flex items-center space-x-2">
+                <a href="?tab=pending{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if period_filter %}&period={{ period_filter }}{% endif %}"
+                   class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                          {% if tab == 'pending' %}
+                          bg-cyan-500/20 text-cyan-300 border border-cyan-500/30
+                          {% else %}
+                          bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                          {% endif %}">
+                    <i class="fas fa-clock mr-2"></i>
+                    {% trans "Pending" %} ({{ stats.pending }})
+                </a>
+                
+                <a href="?tab=approved{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if period_filter %}&period={{ period_filter }}{% endif %}"
+                   class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                          {% if tab == 'approved' %}
+                          bg-emerald-500/20 text-emerald-300 border border-emerald-500/30
+                          {% else %}
+                          bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                          {% endif %}">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    {% trans "Approved" %} ({{ stats.approved }})
+                </a>
+                
+                <a href="?tab=all{% if search_query %}&search={{ search_query }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if period_filter %}&period={{ period_filter }}{% endif %}"
+                   class="px-4 py-2 rounded-lg font-medium text-sm transition-all
+                          {% if tab == 'all' %}
+                          bg-blue-500/20 text-blue-300 border border-blue-500/30
+                          {% else %}
+                          bg-dark-800 text-gray-400 border border-white/10 hover:bg-dark-700
+                          {% endif %}">
+                    <i class="fas fa-list mr-2"></i>
+                    {% trans "All" %}
+                </a>
+            </div>
+
+            <!-- Print Button (only for approved/all tabs) -->
+            {% if tab == 'approved' or tab == 'all' %}
+            <button onclick="window.print()" 
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
+                           transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-print"></i>
+                <span>{% trans "Print List" %}</span>
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Filters -->
+        <form method="get" class="flex flex-wrap gap-3 no-print">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            
+            <input type="text" name="search" placeholder="Search Req Number, Purpose, Dept..." 
+                   value="{{ search_query }}"
+                   class="flex-1 min-w-[200px] px-4 py-2 bg-dark-800 border border-white/10 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-sm text-white placeholder-gray-500">
+            
+            <select name="status" 
+                    class="px-4 py-2 bg-dark-800 border border-white/10 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm text-white">
+                <option value="">{% trans "All Status" %}</option>
+                {% for value, label in STATUS_CHOICES %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="category" 
+                    class="px-4 py-2 bg-dark-800 border border-white/10 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm text-white">
+                <option value="">{% trans "All Categories" %}</option>
+                {% for value, label in CATEGORY_CHOICES %}
+                <option value="{{ value }}" {% if category_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <input type="month" name="period" value="{{ period_filter }}"
+                   class="px-4 py-2 bg-dark-800 border border-white/10 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm text-white">
+            
+            <button type="submit" 
+                    class="px-5 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors font-medium text-sm flex items-center space-x-2">
+                <i class="fas fa-search"></i>
+                <span>{% trans "Filter" %}</span>
+            </button>
+            
+            {% if search_query or status_filter or category_filter or period_filter %}
+            <a href="?tab={{ tab }}" 
+               class="px-5 py-2 bg-dark-800 text-gray-300 rounded-lg hover:bg-dark-700 border border-white/10 transition-colors font-medium text-sm">
+                {% trans "Reset" %}
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Requisition List - UPDATED status badges -->
+    <div class="bg-dark-900 rounded-xl border border-white/10">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-white/10">
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Req Number" %}</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Date / Period" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Category" %}</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Purpose / Dept" %}</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Items" %}</th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Status" %}</th>
+                        {% if tab == 'approved' or tab == 'all' %}
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">{% trans "Approval" %}</th>
+                        {% endif %}
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-400 uppercase tracking-wider no-print">{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for req_data in requisitions %}
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-white font-mono">{{ req_data.requisition.req_number }}</div>
+                            <div class="text-xs text-gray-500">by {{ req_data.requisition.created_by_fullname }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="text-sm text-gray-300">{{ req_data.requisition.issue_date|date:"d M Y" }}</div>
+                            <div class="text-xs text-gray-500">{{ req_data.requisition.get_period_display }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-xs font-medium bg-blue-500/10 text-blue-400 px-2 py-1 rounded border border-blue-500/20">
+                                {{ req_data.requisition.get_category_type_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="max-w-[200px]">
+                                <p class="font-medium text-gray-200 truncate text-sm">{{ req_data.requisition.purpose }}</p>
+                                {% if req_data.requisition.department %}
+                                <p class="text-xs text-gray-500">{{ req_data.requisition.department }}</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-sm font-bold text-gray-200">{{ req_data.total_items }}</span>
+                            <span class="text-xs text-gray-500">{% trans "items" %}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if req_data.requisition.status == 'draft' %}
+                            <span class="px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full text-xs font-bold border border-amber-500/20">{% trans "Draft" %}</span>
+                            
+                            {% elif req_data.requisition.status == 'pending_supervisor' %}
+                            <span class="px-3 py-1 bg-yellow-500/10 text-yellow-400 rounded-full text-xs font-bold border border-yellow-500/20 animate-pulse">
+                                <i class="fas fa-user-check mr-1"></i>{% trans "Pending SPV" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'approved_supervisor' %}
+                            <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-bold border border-emerald-500/20">
+                                <i class="fas fa-check mr-1"></i>{% trans "SPV ✓" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'pending_manager' %}
+                            <span class="px-3 py-1 bg-purple-500/10 text-purple-400 rounded-full text-xs font-bold border border-purple-500/20 animate-pulse">
+                                <i class="fas fa-user-tie mr-1"></i>{% trans "Pending MGR" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'approved' %}
+                            <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-bold border border-emerald-500/20">
+                                <i class="fas fa-check-double mr-1"></i>{% trans "Approved" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'rejected_supervisor' %}
+                            <span class="px-3 py-1 bg-rose-500/10 text-rose-400 rounded-full text-xs font-bold border border-rose-500/20">
+                                <i class="fas fa-times mr-1"></i>{% trans "Rejected SPV" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'rejected' %}
+                            <span class="px-3 py-1 bg-rose-500/10 text-rose-400 rounded-full text-xs font-bold border border-rose-500/20">
+                                <i class="fas fa-ban mr-1"></i>{% trans "Rejected MGR" %}
+                            </span>
+                            
+                            {% elif req_data.requisition.status == 'processing' %}
+                            <span class="px-3 py-1 bg-blue-500/10 text-blue-400 rounded-full text-xs font-bold border border-blue-500/20">{% trans "Processing" %}</span>
+                            
+                            {% elif req_data.requisition.status == 'completed' %}
+                            <span class="px-3 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-xs font-bold border border-indigo-500/20">{% trans "Completed" %}</span>
+                            {% endif %}
+                        </td>
+                        {% if tab == 'approved' or tab == 'all' %}
+                        <td class="px-6 py-4">
+                            {% if req_data.requisition.supervisor_approved_by %}
+                            <div class="text-sm text-emerald-400 font-medium">
+                                <i class="fas fa-user-check mr-1"></i>
+                                {{ req_data.requisition.supervisor_approved_by.full_name }}
+                            </div>
+                            <div class="text-xs text-gray-500">{{ req_data.requisition.supervisor_approved_at|date:"d M Y H:i" }}</div>
+                            {% endif %}
+                            {% if req_data.requisition.manager_approved_by %}
+                            <div class="text-sm text-purple-400 font-medium mt-1">
+                                <i class="fas fa-user-tie mr-1"></i>
+                                {{ req_data.requisition.manager_approved_by.full_name }}
+                            </div>
+                            <div class="text-xs text-gray-500">{{ req_data.requisition.manager_approved_at|date:"d M Y H:i" }}</div>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td class="px-6 py-4 text-center no-print">
+                            <a href="{% url 'supervisor:indirect_req_approval_detail' req_data.requisition.req_number %}" 
+                               class="inline-flex items-center px-3 py-1.5 bg-cyan-500/10 text-cyan-400 rounded-lg hover:bg-cyan-500/20 border border-cyan-500/20 transition-colors text-sm font-medium">
+                                <i class="fas fa-eye mr-1.5"></i>
+                                {% if req_data.requisition.status in 'pending_supervisor,pending_manager' %}
+                                {% trans "Review" %}
+                                {% else %}
+                                {% trans "View" %}
+                                {% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if tab == 'approved' or tab == 'all' %}8{% else %}7{% endif %}" class="px-6 py-12 text-center text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                            <p class="text-sm">{% trans "No indirect requisitions found" %}</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

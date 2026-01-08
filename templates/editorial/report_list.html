@@ -1,0 +1,285 @@
+{% extends 'editorial/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Daily Reports" %}{% endblock %}
+{% block page_title %}{% trans "Daily Reports" %}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Actions -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">{% trans "Daily Reports" %}</h2>
+            <p class="text-gray-600 mt-1">{% trans "View and manage editorial work reports" %}</p>
+        </div>
+        <div class="flex gap-3">
+            <a href="{% url 'editorial:report_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus-circle mr-2"></i> {% trans "New Report" %}
+            </a>
+            {% if request.user.role in 'chief_editorial,manager,superadmin' or request.user.is_superuser %}
+            <a href="{% url 'editorial:export_reports_excel' %}{% if job_filter %}?job={{ job_filter }}{% endif %}{% if activity_filter %}{% if job_filter %}&{% else %}?{% endif %}activity={{ activity_filter }}{% endif %}{% if date_from %}{% if job_filter or activity_filter %}&{% else %}?{% endif %}date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+               class="btn border border-gray-300 text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-file-excel mr-2 text-emerald-600"></i> {% trans "Export to Excel" %}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card p-4">
+        <form method="get" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Job Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{% trans "Job/Book" %}</label>
+                    <select name="job" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                        <option value="">{% trans "All Jobs" %}</option>
+                        {% for job in jobs %}
+                        <option value="{{ job.id }}" {% if job_filter|stringformat:"s" == job.id|stringformat:"s" %}selected{% endif %}>
+                            {{ job.book_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Activity Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{% trans "Activity Type" %}</label>
+                    <select name="activity" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                        <option value="">{% trans "All Activities" %}</option>
+                        {% for value, label in activity_choices %}
+                        <option value="{{ value }}" {% if activity_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Date From -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{% trans "From Date" %}</label>
+                    <input type="date" name="date_from" value="{{ date_from }}" 
+                           class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                </div>
+
+                <!-- Date To -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{% trans "To Date" %}</label>
+                    <input type="date" name="date_to" value="{{ date_to }}" 
+                           class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter mr-2"></i> {% trans "Apply Filters" %}
+                </button>
+                
+                {% if job_filter or activity_filter or date_from or date_to %}
+                <a href="{% url 'editorial:report_list' %}" class="btn border border-gray-300 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-times mr-2"></i> {% trans "Clear All" %}
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{% trans "Date" %}</th>
+                        <th>{% trans "Job/Book" %}</th>
+                        <th>{% trans "Reported By" %}</th>
+                        <th>{% trans "Activity" %}</th>
+                        <th>{% trans "Time Range" %}</th>
+                        <th>{% trans "Duration" %}</th>
+                        <th>{% trans "Progress" %}</th>
+                        <th>{% trans "Attachment" %}</th>
+                        <th>{% trans "Actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                    <tr>
+                        <td>
+                            <span class="font-medium text-gray-900">{{ report.work_date|date:"M d, Y" }}</span>
+                        </td>
+                        <td>
+                            <a href="{% url 'editorial:job_detail' report.job.pk %}" class="font-semibold text-teal-600 hover:text-teal-700">
+                                {{ report.job.book_name|truncatewords:5 }}
+                            </a>
+                        </td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                                    {{ report.reported_by.full_name|slice:":1"|upper }}
+                                </div>
+                                <span class="font-medium text-gray-900">{{ report.reported_by.full_name }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-blue-100 text-blue-700">
+                                {{ report.get_activity_type_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="text-sm text-gray-600">{{ report.get_time_range_display }}</span>
+                        </td>
+                        <td>
+                            <span class="font-semibold text-gray-900">{{ report.get_duration_display }}</span>
+                            <p class="text-xs text-gray-500">{{ report.duration_minutes }} {% trans "min" %}</p>
+                        </td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-teal-500 h-2 rounded-full" style="width: {{ report.progress_percentage }}%"></div>
+                                </div>
+                                <span class="text-sm font-semibold text-teal-600">{{ report.progress_percentage }}%</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if report.has_attachment %}
+                                <a href="{{ report.attachment.url }}" target="_blank" class="text-purple-600 hover:text-purple-700" title="{{ report.get_attachment_filename }}">
+                                    <i class="fas fa-paperclip text-lg"></i>
+                                </a>
+                            {% else %}
+                                <span class="text-gray-300">
+                                    <i class="fas fa-minus"></i>
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <a href="{% url 'editorial:report_detail' report.pk %}" 
+                                   class="text-teal-600 hover:text-teal-700" title="{% trans 'View Details' %}">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if request.user == report.reported_by or request.user.role in 'chief_editorial,manager,superadmin' or request.user.is_superuser %}
+                                <a href="{% url 'editorial:report_update' report.pk %}" 
+                                   class="text-blue-600 hover:text-blue-700" title="{% trans 'Edit' %}">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-12">
+                            <div class="flex flex-col items-center">
+                                <i class="fas fa-file-alt text-5xl text-gray-300 mb-3"></i>
+                                <p class="text-gray-500 text-lg font-medium">{% trans "No reports found" %}</p>
+                                <p class="text-gray-400 text-sm mt-1">
+                                    {% if job_filter or activity_filter or date_from or date_to %}
+                                        {% trans "Try adjusting your filters" %}
+                                    {% else %}
+                                        {% trans "Create your first daily report to get started" %}
+                                    {% endif %}
+                                </p>
+                                <a href="{% url 'editorial:report_create' %}" class="mt-4 btn btn-primary">
+                                    <i class="fas fa-plus-circle mr-2"></i> {% trans "Create Report" %}
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if reports.has_other_pages %}
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-600">
+                    {% trans "Showing" %} 
+                    <span class="font-semibold">{{ reports.start_index }}</span> - 
+                    <span class="font-semibold">{{ reports.end_index }}</span> 
+                    {% trans "of" %} 
+                    <span class="font-semibold">{{ reports.paginator.count }}</span> 
+                    {% trans "reports" %}
+                </div>
+                
+                <div class="flex gap-2">
+                    {% if reports.has_previous %}
+                    <a href="?page=1{% if job_filter %}&job={{ job_filter }}{% endif %}{% if activity_filter %}&activity={{ activity_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                    <a href="?page={{ reports.previous_page_number }}{% if job_filter %}&job={{ job_filter }}{% endif %}{% if activity_filter %}&activity={{ activity_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-left mr-1"></i> {% trans "Previous" %}
+                    </a>
+                    {% endif %}
+                    
+                    <span class="px-4 py-2 bg-teal-50 text-teal-700 rounded-lg font-semibold">
+                        {% trans "Page" %} {{ reports.number }} {% trans "of" %} {{ reports.paginator.num_pages }}
+                    </span>
+                    
+                    {% if reports.has_next %}
+                    <a href="?page={{ reports.next_page_number }}{% if job_filter %}&job={{ job_filter }}{% endif %}{% if activity_filter %}&activity={{ activity_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        {% trans "Next" %} <i class="fas fa-angle-right ml-1"></i>
+                    </a>
+                    <a href="?page={{ reports.paginator.num_pages }}{% if job_filter %}&job={{ job_filter }}{% endif %}{% if activity_filter %}&activity={{ activity_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" 
+                       class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Statistics -->
+    {% if reports %}
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-file-alt text-2xl text-teal-600"></i>
+                <span class="text-2xl font-bold text-gray-900">{{ reports.paginator.count }}</span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Total Reports" %}</p>
+        </div>
+        
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-book text-2xl text-blue-600"></i>
+                <span class="text-2xl font-bold text-gray-900">{{ jobs.count }}</span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Active Jobs" %}</p>
+        </div>
+        
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-calendar text-2xl text-purple-600"></i>
+                <span class="text-2xl font-bold text-gray-900">
+                    {% if date_from and date_to %}
+                        <i class="fas fa-check-circle text-emerald-500"></i>
+                    {% else %}
+                        <i class="fas fa-calendar-day text-gray-400"></i>
+                    {% endif %}
+                </span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Date Range" %}</p>
+        </div>
+        
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <i class="fas fa-filter text-2xl text-amber-600"></i>
+                <span class="text-2xl font-bold text-gray-900">
+                    {% if job_filter or activity_filter or date_from or date_to %}
+                        <i class="fas fa-check-circle text-emerald-500"></i>
+                    {% else %}
+                        <i class="fas fa-times-circle text-gray-400"></i>
+                    {% endif %}
+                </span>
+            </div>
+            <p class="text-sm text-gray-600">{% trans "Filters Active" %}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

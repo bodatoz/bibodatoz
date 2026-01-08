@@ -1,0 +1,1052 @@
+{% extends 'supervisor/base_supervisor.html' %}
+{% load static %}
+{% load humanize %}
+{% load supervisor_filters %}
+{% load i18n %}
+
+{% block title %}{% trans "Indonesia Publishing House" %}{% endblock %}
+{% block page_title %}{% trans "Dashboard Overview" %}{% endblock %}
+{% block breadcrumb %}{% trans "Home" %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================
+       SLIDE ANIMATIONS FOR COMPONENTS
+       ============================================ */
+    
+    /* Slide from Top */
+    .slide-in-down {
+        animation: slideInDown 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+    
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Slide from Bottom */
+    .slide-in-up {
+        animation: slideInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+    
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Slide from Left */
+    .slide-in-left {
+        animation: slideInLeft 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+    
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    /* Slide from Right */
+    .slide-in-right {
+        animation: slideInRight 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+    
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    /* Scale Fade In */
+    .scale-in {
+        animation: scaleIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+    }
+    
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    /* Stagger animation delays */
+    .delay-0 { animation-delay: 0s; }
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-150 { animation-delay: 0.15s; }
+    .delay-200 { animation-delay: 0.2s; }
+    .delay-250 { animation-delay: 0.25s; }
+    .delay-300 { animation-delay: 0.3s; }
+    .delay-350 { animation-delay: 0.35s; }
+    .delay-400 { animation-delay: 0.4s; }
+    .delay-450 { animation-delay: 0.45s; }
+    .delay-500 { animation-delay: 0.5s; }
+    .delay-550 { animation-delay: 0.55s; }
+    .delay-600 { animation-delay: 0.6s; }
+    .delay-650 { animation-delay: 0.65s; }
+    .delay-700 { animation-delay: 0.7s; }
+    .delay-750 { animation-delay: 0.75s; }
+    .delay-800 { animation-delay: 0.8s; }
+    
+    /* Compact everything */
+    .compact-banner { padding: 1.25rem !important; }
+    .compact-text { font-size: 14px; }
+    .compact-title { font-size: 1.5rem; }
+    
+    /* Stats Card Hover */
+    .stat-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+    }
+    
+    /* Refresh Button Animation */
+    .refresh-btn {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .refresh-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 16px rgba(249, 115, 22, 0.3);
+    }
+    .refresh-btn:active {
+        transform: scale(0.95);
+    }
+    .refresh-btn.loading {
+        pointer-events: none;
+        opacity: 0.6;
+    }
+    .refresh-btn .fa-sync-alt {
+        transition: transform 0.3s ease;
+    }
+    .refresh-btn.loading .fa-sync-alt {
+        animation: spin 1s linear infinite;
+    }
+    
+    /* Search Bar Styles */
+    .search-container {
+        position: relative;
+    }
+    .search-results {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        margin-top: 0.5rem;
+        background: rgba(24,24,27,0.98);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 1rem;
+        max-height: 300px;
+        overflow-y: auto;
+        z-index: 50;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+    .search-result-item {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .search-result-item:hover {
+        background: rgba(249,115,22,0.1);
+    }
+    .search-result-item:last-child {
+        border-bottom: none;
+    }
+    
+    /* Pulse Animation */
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    .pulse-dot {
+        animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    /* Chart Container */
+    .chart-container {
+        position: relative;
+        height: 320px;
+        width: 100%;
+    }
+    
+    .chart-container-small {
+        position: relative;
+        height: 280px;
+        width: 100%;
+    }
+    
+    /* Timeline Dot */
+    .timeline-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    
+    /* Gradient Text */
+    .gradient-text {
+        background: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    /* Custom Scrollbar */
+    .custom-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #3f3f46 transparent;
+    }
+    .custom-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+        background: #3f3f46;
+        border-radius: 20px;
+    }
+    
+    /* Ranking Item Hover */
+    .ranking-item {
+        transition: all 0.2s ease;
+    }
+    .ranking-item:hover {
+        background: rgba(255,255,255,0.03);
+        transform: translateX(4px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ========== MAIN CONTENT (NO RIGHT SIDEBAR ANYMORE) ========== -->
+<div class="space-y-6 max-w-[1800px] mx-auto" id="dashboardContent">
+
+    <!-- ============================================
+         WELCOME BANNER WITH QUICK ACTIONS
+         ============================================ -->
+    <div class="relative overflow-hidden bg-gradient-to-br from-dark-900 via-dark-900 to-orange-950/20 rounded-2xl compact-banner shadow-xl border border-white/5 group slide-in-down delay-0">
+        <div class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-orange-500/10 rounded-full blur-[80px] opacity-60 pointer-events-none group-hover:opacity-80 transition-opacity duration-700"></div>
+        
+        <div class="relative z-10">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex-1">
+                    <h2 class="compact-title font-extrabold text-white tracking-tight mb-1 flex items-center">
+                        {% trans "Welcome" %} 
+                        <span class="gradient-text ml-2">{{ request.user.full_name|default:"Supervisor" }}</span>
+                    </h2>
+                    <p class="text-gray-400 compact-text font-medium">
+                        {% trans "Monitor production, manage approvals, and oversee operations" %}
+                    </p>
+                    
+                    <div class="flex flex-wrap items-center gap-3 mt-3">
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                            <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full pulse-dot"></span>
+                            <span class="text-xs font-bold text-emerald-400">{{ active_sessions_count }} {% trans "Active" %}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full">
+                            <span class="w-1.5 h-1.5 bg-blue-400 rounded-full pulse-dot"></span>
+                            <span class="text-xs font-bold text-blue-400">{{ machines_active }}/{{ total_machines }} {% trans "Machines" %}</span>
+                        </div>
+                        {% if total_pending_approvals > 0 %}
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full animate-pulse">
+                            <i class="fas fa-exclamation-triangle text-amber-400 text-xs"></i>
+                            <span class="text-xs font-bold text-amber-400">{{ total_pending_approvals }} {% trans "Pending" %}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap gap-2">
+                    <a href="{% url 'supervisor:price_calculator' %}" 
+                       class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-orange-600 to-orange-500 text-white rounded-xl shadow-lg hover:shadow-orange-500/30 transition font-bold text-xs group">
+                        <i class="fas fa-calculator mr-1.5 group-hover:scale-110 transition-transform"></i> 
+                        {% trans "Calculator" %}
+                    </a>
+                    <a href="{% url 'supervisor:live_monitor' %}" 
+                       class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white rounded-xl shadow-lg hover:shadow-emerald-500/30 transition font-bold text-xs group">
+                        <i class="fas fa-tv mr-1.5 group-hover:scale-110 transition-transform"></i> 
+                        {% trans "Monitor" %}
+                    </a>
+                    <a href="{% url 'supervisor:analytics_dashboard_v2' %}" 
+                       class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-cyan-600 to-cyan-500 text-white rounded-xl shadow-lg hover:shadow-cyan-500/30 transition font-bold text-xs group">
+                        <i class="fas fa-chart-line mr-1.5 group-hover:scale-110 transition-transform"></i> 
+                        {% trans "Analytics" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         STATS CARDS GRID (6 CARDS)
+         ============================================ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        
+        <!-- Production Value -->
+        <a href="{% url 'supervisor:financial_dashboard' %}" 
+           class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-purple-500/30 transition-all duration-300 group overflow-hidden slide-in-left delay-150">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-purple-400/80 uppercase tracking-widest mb-1">{% trans "Production Value" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-purple-400 transition-colors">
+                            {{ production_value_display }}
+                        </h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-xs text-purple-400 font-bold">
+                    <span>{% trans "Financial Dashboard" %}</span>
+                    <i class="fas fa-arrow-right ml-1 text-[10px] group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </div>
+        </a>
+        
+        <!-- Production Jobs -->
+        <div class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-cyan-500/30 transition-all duration-300 group overflow-hidden slide-in-up delay-200">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-cyan-400/80 uppercase tracking-widest mb-1">{% trans "Production Jobs" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-cyan-400 transition-colors">{{ total_jobs }}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all">
+                        <i class="fas fa-industry"></i>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full font-bold">{{ ongoing_jobs }} {% trans "Ongoing" %}</span>
+                    <span class="px-2 py-0.5 bg-slate-500/10 text-slate-400 rounded-full font-bold">{{ idle_jobs }} {% trans "Idle" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Draft Files -->
+        <div class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-blue-500/30 transition-all duration-300 group overflow-hidden slide-in-up delay-250">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-blue-400/80 uppercase tracking-widest mb-1">{% trans "Draft Files" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-blue-400 transition-colors">{{ total_drafts }}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all">
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 rounded-full font-bold">{{ pending_drafts }} {% trans "Pending" %}</span>
+                    <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full font-bold">{{ approved_drafts }} {% trans "Approved" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Approvals -->
+        <div class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-amber-500/30 transition-all duration-300 group overflow-hidden slide-in-up delay-300">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-amber-400/80 uppercase tracking-widest mb-1">{% trans "Pending Approvals" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-amber-400 transition-colors">{{ total_pending_approvals }}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all {% if total_pending_approvals > 0 %}animate-pulse{% endif %}">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <button 
+                        @click="$root.activityCenterOpen = true"
+                        class="px-2 py-0.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 rounded-full font-bold transition-all border border-orange-500/20 hover:border-orange-500/40">
+                        <i class="fas fa-eye text-[9px] mr-1"></i> {% trans "View Details" %}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Performance -->
+        <div class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-emerald-500/30 transition-all duration-300 group overflow-hidden slide-in-up delay-350">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-emerald-400/80 uppercase tracking-widest mb-1">{% trans "This Week" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-emerald-400 transition-colors">{{ jobs_completed_week }}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    {% if jobs_growth >= 0 %}
+                    <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full font-bold flex items-center gap-1">
+                        <i class="fas fa-arrow-up text-[10px]"></i> {{ jobs_growth }}%
+                    </span>
+                    {% else %}
+                    <span class="px-2 py-0.5 bg-rose-500/10 text-rose-400 rounded-full font-bold flex items-center gap-1">
+                        <i class="fas fa-arrow-down text-[10px]"></i> {{ jobs_growth|abs_value }}%
+                    </span>
+                    {% endif %}
+                    <span class="text-gray-500 text-[10px]">{% trans "vs last week" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Health -->
+        <div class="stat-card relative bg-dark-900 rounded-2xl p-5 border border-white/5 shadow-lg hover:border-rose-500/30 transition-all duration-300 group overflow-hidden slide-in-right delay-400">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex-1">
+                        <p class="text-xs font-bold text-rose-400/80 uppercase tracking-widest mb-1">{% trans "System Health" %}</p>
+                        <h3 class="text-2xl font-black text-white group-hover:text-rose-400 transition-colors">
+                            {% if total_machines > 0 %}{% widthratio machines_active total_machines 100 %}%{% else %}0%{% endif %}
+                        </h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center text-lg group-hover:scale-110 transition-all">
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-full font-bold">{{ machines_active }} {% trans "Active" %}</span>
+                    <span class="px-2 py-0.5 bg-slate-500/10 text-slate-400 rounded-full font-bold">{{ machines_inactive }} {% trans "Idle" %}</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================================
+         SEARCH + RECENT JOBS (LEFT) | RECENT ACTIVITY (RIGHT)
+         ============================================ -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- LEFT: Search + Recent Jobs (2/3 width) -->
+        <div class="lg:col-span-2 space-y-4 slide-in-up delay-450">
+            
+            <!-- Search Bar -->
+            <div class="search-container" x-data="searchComponent()">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        x-model="searchQuery"
+                        @input="handleSearch()"
+                        @focus="showResults = true"
+                        @blur="setTimeout(() => showResults = false, 250)"
+                        placeholder="🔍 Search job by number or item name (e.g., JOB-001 or Book Title)..."
+                        class="w-full px-5 py-3 bg-dark-900 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition text-sm"
+                    >
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2" x-show="isSearching">
+                        <i class="fas fa-spinner fa-spin text-orange-400"></i>
+                    </div>
+                </div>
+                
+                <!-- Search Results Dropdown -->
+                <div x-show="showResults && searchResults.length > 0" 
+                     x-transition
+                     class="search-results custom-scroll"
+                     @click.away="showResults = false">
+                    <template x-for="result in searchResults" :key="result.job_number">
+                        <div class="search-result-item" 
+                             @mousedown.prevent="navigateToJob(result.url)">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex-1">
+                                    <p class="text-sm font-bold text-white font-mono" x-text="result.job_number"></p>
+                                    <p class="text-xs text-gray-400 mt-0.5" x-text="result.item_name"></p>
+                                </div>
+                                <span class="px-2 py-0.5 text-xs font-bold rounded"
+                                      :class="{
+                                          'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20': result.status === 'FINISH',
+                                          'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20': result.status === 'ONGOING',
+                                          'bg-slate-500/10 text-slate-400 border border-slate-500/20': result.status === 'IDLE'
+                                      }"
+                                      x-text="result.status_display">
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                
+                <!-- No Results Message -->
+                <div x-show="showResults && searchQuery.length >= 2 && searchResults.length === 0 && !isSearching"
+                     x-transition
+                     class="search-results">
+                    <div class="p-4 text-center text-gray-500 text-sm">
+                        <i class="fas fa-search mb-2 text-2xl opacity-50"></i>
+                        <p>{% trans "No jobs found matching" %} "<span x-text="searchQuery"></span>"</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Production Jobs -->
+            <div class="bg-dark-900 rounded-2xl border border-white/5 shadow-xl flex flex-col overflow-hidden">
+                <div class="p-4 border-b border-white/5 bg-white/[0.02] flex justify-between items-center backdrop-blur-sm">
+                    <h3 class="font-bold text-white flex items-center text-sm">
+                        <i class="fas fa-briefcase text-cyan-400 mr-2"></i> {% trans "Recent Production Jobs" %}
+                    </h3>
+                    <a href="{% url 'supervisor:jobs_list' %}" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1">
+                        View All <i class="fas fa-arrow-right text-[10px]"></i>
+                    </a>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto max-h-[350px] custom-scroll">
+                    {% if recent_jobs %}
+                        <div class="divide-y divide-white/5">
+                            {% for job in recent_jobs %}
+                            <div class="p-3 hover:bg-white/5 transition-colors group">
+                                <div class="flex justify-between items-start gap-3">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <p class="text-xs font-bold text-white font-mono">{{ job.job_number }}</p>
+                                            {% if job.status == 'IDLE' %}
+                                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-slate-500/10 text-slate-400 border border-slate-500/20">{% trans "IDLE" %}</span>
+                                            {% elif job.status == 'ONGOING' %}
+                                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center gap-1">
+                                                <span class="w-1 h-1 bg-cyan-400 rounded-full pulse-dot"></span> {% trans "ONGOING" %}
+                                            </span>
+                                            {% elif job.status == 'FINISH' %}
+                                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">{% trans "FINISH" %}</span>
+                                            {% endif %}
+                                        </div>
+                                        <p class="text-xs font-medium text-gray-200 mb-1 group-hover:text-white transition-colors">{{ job.item_name }}</p>
+                                        <div class="flex items-center gap-3 text-[10px] text-gray-500">
+                                            <span class="flex items-center gap-1"><i class="fas fa-box"></i> {{ job.orders|intcomma }}</span>
+                                            {% if job.deadline %}
+                                            <span class="flex items-center gap-1"><i class="fas fa-calendar"></i> {{ job.deadline|date:"d M Y" }}</span>
+                                            {% endif %}
+                                            <span class="flex items-center gap-1"><i class="fas fa-clock"></i> {{ job.created_at|timesince }} ago</span>
+                                        </div>
+                                    </div>
+                                    <a href="{% url 'supervisor:job_progress_detail' job.job_number %}" 
+                                       class="px-2.5 py-1 bg-orange-600/10 hover:bg-orange-600/20 text-orange-400 border border-orange-500/20 rounded-lg transition font-bold text-[10px] whitespace-nowrap">
+                                        <i class="fas fa-chart-line mr-1"></i> {% trans "Progress" %}
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="flex flex-col items-center justify-center h-40 text-gray-500">
+                            <div class="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-2 border border-white/5">
+                                <i class="fas fa-inbox text-xl opacity-40"></i>
+                            </div>
+                            <p class="text-xs font-medium">{% trans "No recent jobs found." %}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Recent Activity (1/3 width) -->
+        <div class="bg-dark-900 rounded-2xl border border-white/5 shadow-xl flex flex-col overflow-hidden slide-in-right delay-500">
+            <div class="p-4 border-b border-white/5 bg-white/[0.02] backdrop-blur-sm">
+                <h3 class="font-bold text-white flex items-center text-sm">
+                    <i class="fas fa-history text-blue-400 mr-2"></i> {% trans "Recent Activity" %}
+                </h3>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto max-h-[450px] custom-scroll">
+                {% if recent_activity %}
+                    <div class="p-3 space-y-3">
+                        {% for activity in recent_activity %}
+                        <div class="flex gap-2 group">
+                            <div class="flex flex-col items-center">
+                                <div class="timeline-dot bg-{{ activity.color }}-500/20 border-2 border-{{ activity.color }}-500/50"></div>
+                                {% if not forloop.last %}
+                                <div class="w-px h-full bg-white/5 mt-1"></div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="flex-1 pb-3">
+                                <div class="flex items-start gap-1.5 mb-1">
+                                    <i class="fas {{ activity.icon }} text-{{ activity.color }}-400 text-[10px] mt-0.5"></i>
+                                    <div class="flex-1">
+                                        <p class="text-xs font-bold text-gray-200 group-hover:text-white transition-colors line-clamp-2">
+                                            {{ activity.title }}
+                                        </p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">
+                                            by {{ activity.user.full_name }} • {{ activity.timestamp|timesince }} ago
+                                        </p>
+                                    </div>
+                                </div>
+                                <span class="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded bg-{{ activity.color }}-500/10 text-{{ activity.color }}-400 border border-{{ activity.color }}-500/20">
+                                    {{ activity.status }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center justify-center h-40 text-gray-500">
+                        <div class="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-2 border border-white/5">
+                            <i class="fas fa-stream text-xl opacity-40"></i>
+                        </div>
+                        <p class="text-xs font-medium">{% trans "No recent activity." %}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         MONTHLY JOBS CHART (LEFT) | TOP 10 RANKING (RIGHT)
+         ============================================ -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- LEFT: Monthly Jobs Chart (2/3 width) -->
+        <div class="lg:col-span-2 bg-dark-900 rounded-2xl border border-white/5 shadow-xl p-6 slide-in-left delay-550">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+                <div class="flex-1">
+                    <h3 class="font-bold text-white flex items-center text-lg">
+                        <i class="fas fa-chart-line text-cyan-400 mr-2"></i> {% trans "Monthly Production Orders" %}
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-1">{% trans "Total orders and job counts per month" %}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select 
+                        id="monthlyChartYear"
+                        onchange="loadMonthlyChart(this.value)"
+                        class="px-3 py-2 bg-dark-800 border border-white/10 rounded-lg text-white text-sm font-medium focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/20 transition">
+                        <option value="2025" selected>2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                    </select>
+                </div>
+            </div>
+            <div id="monthlyChartSummary" class="text-xs text-gray-500 mb-4">{% trans "Loading..." %}</div>
+            <div class="chart-container">
+                <canvas id="monthlyJobsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- RIGHT: Top 10 Ranking (1/3 width) -->
+        <div class="bg-dark-900 rounded-2xl border border-white/5 shadow-xl flex flex-col overflow-hidden slide-in-right delay-600">
+            <div class="p-4 border-b border-white/5 bg-white/[0.02] backdrop-blur-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-white flex items-center text-sm">
+                        <i class="fas fa-trophy text-yellow-400 mr-2"></i> {% trans "Top 10 Jobs By Value" %}
+                    </h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button 
+                        id="btnAllTime"
+                        onclick="loadTopRanking(null)"
+                        class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 transition">
+                        {% trans "All Time" %}
+                    </button>
+                    <button 
+                        id="btnYearFilter"
+                        onclick="loadTopRanking(document.getElementById('monthlyChartYear').value)"
+                        class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 transition">
+                        {% trans "This Year" %}
+                    </button>
+                </div>
+            </div>
+            
+            <div id="topRankingList" class="flex-1 overflow-y-auto max-h-[450px] custom-scroll">
+                <div class="flex items-center justify-center h-40">
+                    <i class="fas fa-spinner fa-spin text-orange-400 text-2xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         MACHINE ACTIVITY TODAY (FULL WIDTH)
+         ============================================ -->
+    <div class="bg-dark-900 rounded-2xl border border-white/5 shadow-xl p-6 slide-in-up delay-650">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+            <div class="flex-1">
+                <h3 class="font-bold text-white flex items-center text-lg">
+                    <i class="fas fa-cog text-orange-400 mr-2"></i> {% trans "Machine Activity Today" %}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">{% trans "Real-time working hours per machine (auto-updates every 15 minutes)" %}</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full pulse-dot"></span>
+                    <span class="text-gray-400">{% trans "Live Data" %}</span>
+                </div>
+                <button 
+                    id="refreshMachineActivity"
+                    onclick="refreshMachineActivityNow()"
+                    class="refresh-btn inline-flex items-center px-4 py-2 bg-gradient-to-r from-orange-600 to-orange-500 text-white rounded-xl shadow-lg hover:shadow-orange-500/30 transition font-bold text-xs whitespace-nowrap">
+                    <i class="fas fa-sync-alt mr-2"></i> 
+                    <span id="refreshButtonText">{% trans "Refresh Now" %}</span>
+                </button>
+            </div>
+        </div>
+        <div id="machineActivityTimestamp" class="text-xs text-gray-500 mb-4"></div>
+        <div class="chart-container">
+            <canvas id="machineActivityChart"></canvas>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ============================================
+// ALPINE.JS SEARCH COMPONENT
+// ============================================
+function searchComponent() {
+    return {
+        searchQuery: '',
+        searchResults: [],
+        showResults: false,
+        isSearching: false,
+        searchTimeout: null,
+        
+        handleSearch() {
+            if (this.searchTimeout) {
+                clearTimeout(this.searchTimeout);
+            }
+            
+            if (this.searchQuery.length < 2) {
+                this.searchResults = [];
+                this.showResults = false;
+                return;
+            }
+            
+            this.searchTimeout = setTimeout(() => {
+                this.performSearch();
+            }, 300);
+        },
+        
+        performSearch() {
+            this.isSearching = true;
+            
+            fetch(`/supervisor/api/search-jobs/?q=${encodeURIComponent(this.searchQuery)}`)
+                .then(response => response.json())
+                .then(data => {
+                    this.isSearching = false;
+                    if (data.success) {
+                        this.searchResults = data.results;
+                        this.showResults = true;
+                    }
+                })
+                .catch(error => {
+                    console.error('Search error:', error);
+                    this.isSearching = false;
+                });
+        },
+        
+        navigateToJob(url) {
+            window.location.href = url;
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // ============================================
+    // MONTHLY JOBS CHART
+    // ============================================
+    const monthlyCtx = document.getElementById('monthlyJobsChart');
+    let monthlyChart = null;
+    
+    function loadMonthlyChart(year) {
+        const summary = document.getElementById('monthlyChartSummary');
+        summary.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Loading data...';
+        
+        fetch(`/supervisor/api/monthly-jobs-chart/?year=${year}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    summary.innerHTML = `
+                        <i class="fas fa-info-circle mr-1"></i>
+                        <strong class="text-white">${data.summary.total_jobs}</strong> jobs | 
+                        <strong class="text-white">${data.summary.total_orders.toLocaleString()}</strong> total orders | 
+                        Avg: <strong class="text-white">${data.summary.avg_orders_per_job.toLocaleString()}</strong> orders/job
+                    `;
+                    
+                    if (monthlyChart) {
+                        monthlyChart.data.labels = data.months;
+                        monthlyChart.data.datasets[0].data = data.total_orders;
+                        monthlyChart.update('none');
+                    } else {
+                        monthlyChart = new Chart(monthlyCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: data.months,
+                                datasets: [{
+                                    label: 'Total Orders',
+                                    data: data.total_orders,
+                                    backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                                    borderColor: 'rgb(34, 197, 94)',
+                                    borderWidth: 2,
+                                    borderRadius: 8,
+                                    borderSkipped: false,
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                animation: { duration: 750, easing: 'easeInOutQuart' },
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(24, 24, 27, 0.95)',
+                                        titleColor: '#f4f4f5',
+                                        bodyColor: '#a1a1aa',
+                                        borderColor: 'rgba(34, 197, 94, 0.3)',
+                                        borderWidth: 1,
+                                        padding: 12,
+                                        displayColors: false,
+                                        callbacks: {
+                                            label: function(context) {
+                                                const idx = context.dataIndex;
+                                                return [
+                                                    `Orders: ${context.parsed.y.toLocaleString()}`,
+                                                    `Jobs: ${data.job_counts[idx]}`
+                                                ];
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        grid: { display: false, drawBorder: false },
+                                        ticks: { color: '#9ca3af', font: { size: 11 } }
+                                    },
+                                    y: {
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+                                        ticks: { 
+                                            color: '#9ca3af',
+                                            font: { size: 11 },
+                                            callback: function(value) { return value.toLocaleString(); }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+    }
+    
+    const currentYear = new Date().getFullYear();
+    loadMonthlyChart(currentYear);
+    
+    // ============================================
+    // TOP 10 RANKING
+    // ============================================
+    function loadTopRanking(year) {
+        const url = year ? `/supervisor/api/top-jobs-ranking/?year=${year}` : '/supervisor/api/top-jobs-ranking/';
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (year) {
+                        document.getElementById('btnAllTime').className = 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 transition';
+                        document.getElementById('btnYearFilter').className = 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 transition';
+                    } else {
+                        document.getElementById('btnAllTime').className = 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 transition';
+                        document.getElementById('btnYearFilter').className = 'px-2.5 py-1 text-[10px] font-bold rounded-lg bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 transition';
+                    }
+                    
+                    const listEl = document.getElementById('topRankingList');
+                    
+                    if (data.rankings.length === 0) {
+                        listEl.innerHTML = `
+                            <div class="flex flex-col items-center justify-center h-40 text-gray-500">
+                                <i class="fas fa-inbox text-2xl opacity-40 mb-2"></i>
+                                <p class="text-xs font-medium">No data found</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '<div class="divide-y divide-white/5">';
+                    data.rankings.forEach(item => {
+                        const medalColors = { 1: 'text-yellow-400', 2: 'text-gray-300', 3: 'text-amber-600' };
+                        const medalColor = medalColors[item.rank] || 'text-gray-500';
+                        
+                        html += `
+                            <div class="p-3 ranking-item">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 ${medalColor} font-black text-xs">
+                                        ${item.rank <= 3 ? '<i class="fas fa-medal"></i>' : item.rank}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-bold text-white mb-0.5 truncate">${item.job_number}</p>
+                                        <p class="text-[10px] text-gray-400 mb-1 truncate">${item.product_name}</p>
+                                        <div class="flex items-center gap-2 text-[10px]">
+                                            <span class="text-emerald-400 font-bold">Rp ${item.total_value.toLocaleString()}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 text-[10px] text-gray-500 mt-1">
+                                            <span>${item.total_order.toLocaleString()} units</span>
+                                            <span>×</span>
+                                            <span>Rp ${item.harga_faktur.toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    
+                    listEl.innerHTML = html;
+                }
+            });
+    }
+    
+    window.loadTopRanking = loadTopRanking;
+    window.loadMonthlyChart = loadMonthlyChart;
+    loadTopRanking(null);
+    
+    // ============================================
+    // MACHINE ACTIVITY CHART
+    // ============================================
+    const machineCtx = document.getElementById('machineActivityChart');
+    let machineChart = null;
+    
+    function loadMachineActivity() {
+        fetch('/supervisor/api/machine-activity-today/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const machineData = data.data;
+                    const labels = machineData.map(m => m.machine_name);
+                    const hours = machineData.map(m => m.hours);
+                    
+                    const colors = hours.map(h => {
+                        if (h >= 6) return 'rgb(34, 197, 94)';
+                        if (h >= 4) return 'rgb(234, 179, 8)';
+                        if (h >= 2) return 'rgb(249, 115, 22)';
+                        if (h > 0) return 'rgb(96, 165, 250)';
+                        return 'rgb(148, 163, 184)';
+                    });
+                    
+                    if (machineChart) {
+                        machineChart.data.labels = labels;
+                        machineChart.data.datasets[0].data = hours;
+                        machineChart.data.datasets[0].backgroundColor = colors;
+                        machineChart.update('none');
+                    } else {
+                        machineChart = new Chart(machineCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: 'Working Hours',
+                                    data: hours,
+                                    backgroundColor: colors,
+                                    borderRadius: 8,
+                                    borderSkipped: false,
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                animation: { duration: 750, easing: 'easeInOutQuart' },
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(24, 24, 27, 0.95)',
+                                        titleColor: '#f4f4f5',
+                                        bodyColor: '#a1a1aa',
+                                        borderColor: 'rgba(249, 115, 22, 0.2)',
+                                        borderWidth: 1,
+                                        padding: 12,
+                                        displayColors: false,
+                                        callbacks: {
+                                            label: function(context) {
+                                                const idx = context.dataIndex;
+                                                const machine = machineData[idx];
+                                                return [
+                                                    `${context.parsed.y.toFixed(2)} hours (${machine.minutes} min)`,
+                                                    `Active: ${machine.active_sessions}`,
+                                                    `Finished: ${machine.finished_sessions}`
+                                                ];
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        grid: { display: false, drawBorder: false },
+                                        ticks: { color: '#9ca3af', font: { size: 11 } }
+                                    },
+                                    y: {
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+                                        ticks: { 
+                                            color: '#9ca3af',
+                                            font: { size: 11 },
+                                            callback: function(value) { return value + 'h'; }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    
+                    const timestampEl = document.getElementById('machineActivityTimestamp');
+                    const date = new Date(data.snapshot_time);
+                    const timeStr = date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    timestampEl.innerHTML = `<i class="fas fa-clock mr-1"></i>Last updated: <strong class="text-white">${timeStr}</strong>`;
+                }
+            });
+    }
+    
+    loadMachineActivity();
+    setInterval(loadMachineActivity, 900000); // 15 minutes
+    
+    window.refreshMachineActivityNow = function() {
+        const btn = document.getElementById('refreshMachineActivity');
+        const btnText = document.getElementById('refreshButtonText');
+        
+        btn.classList.add('loading');
+        btnText.textContent = 'Refreshing...';
+        
+        loadMachineActivity();
+        
+        setTimeout(() => {
+            btn.classList.remove('loading');
+            btnText.textContent = 'Updated!';
+            setTimeout(() => btnText.textContent = 'Refresh Now', 2000);
+        }, 1000);
+    };
+});
+</script>
+{% endblock %}

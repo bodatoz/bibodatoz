@@ -1,0 +1,207 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block page_title %}Production Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header & Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Total Jobs Card -->
+        <div class="glass-effect rounded-2xl p-6 border border-gray-700">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Total Jobs</p>
+                    <p class="text-3xl font-bold text-white mt-1">{{ total_book_jobs }}</p>
+                </div>
+                <div class="w-14 h-14 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-book text-white text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Jobs Card -->
+        <div class="glass-effect rounded-2xl p-6 border border-yellow-700/50">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Pending Registration</p>
+                    <p class="text-3xl font-bold text-yellow-400 mt-1">{{ pending_book_jobs }}</p>
+                </div>
+                <div class="w-14 h-14 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-clock text-white text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registered Jobs Card -->
+        <div class="glass-effect rounded-2xl p-6 border border-blue-700/50">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">In Production</p>
+                    <p class="text-3xl font-bold text-blue-400 mt-1">{{ registered_book_jobs }}</p>
+                </div>
+                <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-industry text-white text-2xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-effect rounded-2xl p-6 border border-gray-700">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Search -->
+            <div>
+                <label class="text-sm font-medium text-gray-300 mb-2 block">
+                    <i class="fas fa-search mr-1"></i> Search Job Number / Book Name
+                </label>
+                <input type="text" 
+                       name="search" 
+                       value="{{ search_query }}"
+                       placeholder="Type to search..."
+                       class="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+                <label class="text-sm font-medium text-gray-300 mb-2 block">
+                    <i class="fas fa-filter mr-1"></i> Status
+                </label>
+                <select name="status" 
+                        class="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Status</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending Registration</option>
+                    <option value="registered" {% if status_filter == 'registered' %}selected{% endif %}>In Production</option>
+                </select>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-end">
+                <button type="submit" 
+                        class="w-full px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition-all">
+                    <i class="fas fa-search mr-2"></i> Filter
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Book Jobs Section -->
+    <div class="glass-effect rounded-2xl border border-gray-700 overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 border-b border-gray-700">
+            <h3 class="text-xl font-semibold text-white flex items-center">
+                <i class="fas fa-book mr-3"></i>
+                Book Production Jobs
+                <span class="ml-3 text-sm font-normal text-indigo-200">({{ book_jobs.count }} jobs)</span>
+            </h3>
+        </div>
+
+        <div class="p-6">
+            {% if book_jobs %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Job Number</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Book Details</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Specifications</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Sent By</th>
+                            <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Status</th>
+                            <th class="text-right py-3 px-4 text-sm font-semibold text-gray-300">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in book_jobs %}
+                        <tr class="border-b border-gray-800 hover:bg-gray-800/50 transition-colors">
+                            <!-- Job Number -->
+                            <td class="py-4 px-4">
+                                <div class="font-semibold text-white">{{ job.job_number }}</div>
+                                <div class="text-xs text-gray-400 mt-1">
+                                    <i class="fas fa-calendar mr-1"></i>
+                                    {{ job.sent_to_production_at|date:"d M Y, H:i" }}
+                                </div>
+                            </td>
+
+                            <!-- Book Details -->
+                            <td class="py-4 px-4">
+                                <div class="font-semibold text-white">{{ job.nama_buku }}</div>
+                                <div class="text-sm text-gray-400 mt-1">
+                                    {{ job.book_size }} cm | {{ job.book_type }}
+                                </div>
+                            </td>
+
+                            <!-- Specifications -->
+                            <td class="py-4 px-4">
+                                <div class="text-sm text-gray-300 space-y-1">
+                                    <div>
+                                        <i class="fas fa-file mr-1 text-gray-500"></i>
+                                        {{ job.total_halaman }} pages
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-boxes mr-1 text-gray-500"></i>
+                                        {{ job.total_order|intcomma }} order | {{ job.oplagh|intcomma }} oplagh
+                                    </div>
+                                    <div>
+                                        {% if job.color_option %}
+                                            <i class="fas fa-palette mr-1 text-pink-400"></i>
+                                            <span class="text-pink-400">Color</span>
+                                        {% else %}
+                                            <i class="fas fa-adjust mr-1 text-gray-400"></i>
+                                            <span class="text-gray-400">B&W</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Sent By -->
+                            <td class="py-4 px-4">
+                                <div class="text-sm text-gray-300">
+                                    <i class="fas fa-user mr-1 text-gray-500"></i>
+                                    {{ job.created_by.get_full_name }}
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td class="py-4 px-4">
+                                {% if job.in_production %}
+                                    <span class="px-3 py-1 bg-blue-900/50 border border-blue-500 text-blue-300 text-xs font-semibold rounded-full">
+                                        <i class="fas fa-industry mr-1"></i> In Production
+                                    </span>
+                                    {% if job.in_production_by %}
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        by {{ job.in_production_by.get_full_name }}
+                                    </div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="px-3 py-1 bg-yellow-900/50 border border-yellow-500 text-yellow-300 text-xs font-semibold rounded-full animate-pulse">
+                                        <i class="fas fa-clock mr-1"></i> Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="py-4 px-4 text-right">
+                                <a href="{% url 'admin_produksi:production_job_detail' job_number=job.job_number %}"
+                                   class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg font-semibold transition-all inline-flex items-center">
+                                    <i class="fas fa-eye mr-2"></i>
+                                    View Detail
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-inbox text-gray-600 text-5xl mb-4"></i>
+                <p class="text-gray-400 text-lg">No jobs sent to production yet</p>
+                <p class="text-gray-500 text-sm mt-2">Jobs will appear here when supervisor sends them</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Future: Other Product Types Section -->
+    <!-- Banner Jobs, etc. -->
+</div>
+{% endblock %}

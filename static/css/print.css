@@ -1,0 +1,114 @@
+/* Print Styles for Sunplus Compatible Reports */
+@media print {
+
+    /* Hide non-printable elements */
+    .no-print,
+    .sidebar,
+    aside,
+    header,
+    nav,
+    button,
+    form,
+    footer,
+    .print-hidden {
+        display: none !important;
+    }
+
+    /* Reset layout */
+    body {
+        background: white !important;
+        color: black !important;
+        font-size: 10pt;
+        line-height: 1.5;
+    }
+
+    .main-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Tables */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        page-break-inside: auto;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tfoot {
+        display: table-footer-group;
+    }
+
+    th,
+    td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+    }
+
+    th {
+        background-color: #f0f0f0 !important;
+        font-weight: bold;
+    }
+
+    /* Remove backgrounds */
+    .bg-gradient-to-r,
+    .bg-gradient-to-br,
+    .bg-slate-50,
+    .bg-slate-100,
+    .bg-purple-50,
+    .bg-blue-50 {
+        background: white !important;
+    }
+
+    /* Ensure text is visible */
+    .text-white,
+    .text-slate-400,
+    .text-slate-500 {
+        color: #333 !important;
+    }
+
+    /* Keep important colors */
+    .text-red-600,
+    .text-green-600,
+    .text-purple-600 {
+        color: inherit !important;
+    }
+
+    /* Page breaks */
+    .page-break {
+        page-break-after: always;
+    }
+
+    /* Borders */
+    .border,
+    .border-slate-200,
+    .border-slate-300 {
+        border: 1px solid #ccc !important;
+    }
+
+    /* Adjust spacing */
+    .space-y-6>*+* {
+        margin-top: 1rem !important;
+    }
+
+    /* Print header */
+    @page {
+        margin: 2cm;
+    }
+
+    /* Keep rounded corners minimal */
+    .rounded-xl,
+    .rounded-2xl {
+        border-radius: 0 !important;
+    }
+}

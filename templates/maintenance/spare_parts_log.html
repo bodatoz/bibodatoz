@@ -1,0 +1,245 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Spare Parts Log{% endblock %}
+
+{% block page_title %}Spare Parts Log{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Spare Parts Log</li>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-6 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Parts Used</p>
+                        <h4 class="mb-0">{{ stats.total_parts|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-primary-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-cog text-primary"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-6 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Cost</p>
+                        <h4 class="mb-0">Rp {{ stats.total_cost|default:0|floatformat:0|intcomma }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-success-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-money-bill-wave text-success"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-filter text-primary me-2"></i>
+            Filters & Search
+        </h4>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <!-- Search -->
+            <div class="col-md-5">
+                <label class="form-label fw-medium">
+                    <i class="fas fa-search me-2 text-primary"></i>Search
+                </label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Search part name or number..." value="{{ search }}">
+            </div>
+            
+            <!-- Machine Filter -->
+            <div class="col-md-5">
+                <label class="form-label fw-medium">Machine</label>
+                <select name="machine" class="form-select">
+                    <option value="">All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if machine_id == machine.id|stringformat:"s" %}selected{% endif %}>
+                        {{ machine.machine_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Actions -->
+            <div class="col-md-2 d-flex align-items-end">
+                <div class="d-flex flex-column gap-2 w-100">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Filter
+                    </button>
+                    <a href="{% url 'maintenance:spare_parts_log' %}" class="btn btn-light">
+                        <i class="fas fa-redo me-2"></i>Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Parts Log Table -->
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-list text-primary me-2"></i>
+            Parts Usage Log
+        </h4>
+    </div>
+    <div class="card-body p-0">
+        {% if parts %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 120px;">Date</th>
+                        <th style="min-width: 180px;">Machine</th>
+                        <th style="min-width: 200px;">Part Name</th>
+                        <th style="min-width: 120px;">Part Number</th>
+                        <th style="min-width: 100px;" class="text-end">Quantity</th>
+                        <th style="min-width: 120px;" class="text-end">Unit Price</th>
+                        <th style="min-width: 130px;" class="text-end">Total Cost</th>
+                        <th style="min-width: 120px;">Reference</th>
+                        <th style="min-width: 80px;" class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in parts %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ part.created_at|date:"d M Y" }}</div>
+                            <small class="text-muted">{{ part.created_at|time:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-xs me-2">
+                                    <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                        <i class="fas fa-cog"></i>
+                                    </span>
+                                </div>
+                                <div>
+                                    <a href="{% url 'maintenance:maintenance_detail' part.maintenance_log.id %}" class="fw-semibold text-decoration-none">
+                                        {{ part.maintenance_log.machine.machine_name }}
+                                    </a>
+                                    <div>
+                                        <small class="text-muted">{{ part.maintenance_log.machine.machine_type }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ part.part_name }}</div>
+                            {% if part.notes %}
+                            <small class="text-muted">{{ part.notes|truncatewords:8 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if part.part_number %}
+                                <code class="text-primary">{{ part.part_number }}</code>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <span class="badge bg-secondary-subtle text-secondary">
+                                {{ part.quantity }} {{ part.unit }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <span class="font-size-13">Rp {{ part.unit_price|floatformat:0|intcomma }}</span>
+                        </td>
+                        <td class="text-end">
+                            <strong class="text-success">Rp {{ part.get_total_cost|floatformat:0|intcomma }}</strong>
+                        </td>
+                        <td>
+                            {% if part.warehouse_reference %}
+                                <code class="text-info">{{ part.warehouse_reference }}</code>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'maintenance:maintenance_detail' part.maintenance_log.id %}" 
+                               class="btn btn-sm btn-soft-primary"
+                               data-bs-toggle="tooltip" 
+                               title="View Maintenance Detail">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="6" class="text-end fw-semibold">Total Cost:</th>
+                        <th class="text-end">
+                            <strong class="text-success">Rp {{ stats.total_cost|default:0|floatformat:0|intcomma }}</strong>
+                        </th>
+                        <th colspan="2"></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="avatar-lg mx-auto mb-4">
+                <span class="avatar-title rounded-circle bg-light text-primary">
+                    <i class="fas fa-cog fa-3x"></i>
+                </span>
+            </div>
+            <h5 class="mb-2">No Spare Parts Found</h5>
+            {% if search or machine_id %}
+            <p class="text-muted mb-3">Try adjusting your filters</p>
+            <a href="{% url 'maintenance:spare_parts_log' %}" class="btn btn-light">
+                <i class="fas fa-redo me-2"></i>Clear Filters
+            </a>
+            {% else %}
+            <p class="text-muted mb-0">No spare parts have been logged yet</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Info Card -->
+<div class="card mt-4">
+    <div class="card-body">
+        <div class="d-flex align-items-start">
+            <div class="avatar-sm me-3 flex-shrink-0">
+                <span class="avatar-title rounded bg-info-subtle text-info">
+                    <i class="fas fa-info-circle fa-lg"></i>
+                </span>
+            </div>
+            <div>
+                <h6 class="mb-2 fw-semibold">About Spare Parts Log</h6>
+                <p class="mb-0 font-size-13 text-muted">
+                    This log tracks all spare parts used during maintenance activities. Parts are automatically recorded when added to maintenance logs. 
+                    Use the filters to search by part name, number, or machine. Click on any entry to view the full maintenance details.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

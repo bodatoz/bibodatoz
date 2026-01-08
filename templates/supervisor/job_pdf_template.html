@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+{% load i18n %}
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% trans "Job" %} {{ job.job_number }} - {{ job.product_name }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.4;
+            color: #1f2937;
+        }
+        
+        h1 {
+            font-size: 18pt;
+            margin: 0 0 10px 0;
+            color: #1e40af;
+            border-bottom: 3px solid #1e40af;
+            padding-bottom: 5px;
+        }
+        
+        h2 {
+            font-size: 13pt;
+            margin: 15px 0 8px 0;
+            color: #059669;
+            background: #f0fdf4;
+            padding: 8px 10px;
+            border-left: 4px solid #059669;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        th {
+            background: #f3f4f6;
+            font-weight: 600;
+            font-size: 9pt;
+            color: #374151;
+        }
+        
+        .header-box {
+            background: #eff6ff;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        
+        .info-grid {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        
+        .info-grid td {
+            padding: 8px;
+            background: #f9fafb;
+            border-left: 3px solid #3b82f6;
+            vertical-align: top;
+        }
+        
+        .info-label {
+            font-size: 8pt;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        
+        .info-value {
+            font-size: 11pt;
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .cost-box {
+            background: #f0fdf4;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .cost-row {
+            padding: 5px 0;
+            border-bottom: 1px solid #d1fae5;
+        }
+        
+        .cost-label {
+            display: inline-block;
+            width: 60%;
+            font-size: 10pt;
+            color: #374151;
+        }
+        
+        .cost-value {
+            display: inline-block;
+            width: 35%;
+            text-align: right;
+            font-size: 10pt;
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .total-box {
+            background: #059669;
+            color: white;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 4px;
+        }
+        
+        .total-label {
+            display: inline-block;
+            width: 60%;
+            font-size: 11pt;
+            font-weight: 600;
+        }
+        
+        .total-value {
+            display: inline-block;
+            width: 35%;
+            text-align: right;
+            font-size: 16pt;
+            font-weight: 700;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 2px solid #e5e7eb;
+            font-size: 8pt;
+            color: #6b7280;
+            text-align: center;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 8pt;
+            font-weight: 600;
+        }
+        
+        .badge-book {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .badge-brochure {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-banner {
+            background: #e9d5ff;
+            color: #6b21a8;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .font-bold {
+            font-weight: 600;
+        }
+        
+        tfoot td {
+            background: #dbeafe;
+            font-weight: 700;
+            color: #1e40af;
+            font-size: 11pt;
+        }
+        
+        .config-box {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        
+        .config-blue {
+            background: #eff6ff;
+            border-left: 3px solid #3b82f6;
+        }
+        
+        .config-green {
+            background: #f0fdf4;
+            border-left: 3px solid #059669;
+        }
+        
+        .config-label {
+            font-size: 8pt;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        
+        .config-value {
+            font-size: 18pt;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+        
+        .config-sub {
+            font-size: 9pt;
+            color: #6b7280;
+        }
+        
+        .unit-box {
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 4px;
+            border: 2px solid #e5e7eb;
+        }
+        
+        .unit-label {
+            font-size: 8pt;
+            color: #6b7280;
+            margin-bottom: 3px;
+        }
+        
+        .unit-sub {
+            font-size: 8pt;
+            color: #9ca3af;
+            margin-bottom: 5px;
+        }
+        
+        .unit-value {
+            font-size: 20pt;
+            font-weight: 700;
+            color: #111827;
+        }
+        
+        .product-header {
+            font-size: 12pt;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header-box">
+        <h1>{% trans "PRODUCTION COST CALCULATION" %}</h1>
+        <p class="product-header">{{ job.product_name }}</p>
+        <p style="margin: 0; font-size: 9pt; color: #6b7280;">
+            {% trans "Job Number" %}: <strong>{{ job.job_number }}</strong> | 
+            {% trans "Created" %}: {{ job.created_at|date:"d M Y, H:i" }} | 
+            {% if job.product_category == 'book' %}
+                <span class="badge badge-book">📖 {% trans "BOOK" %}</span>
+            {% elif job.product_category == 'brochure' %}
+                <span class="badge badge-brochure">📄 {% trans "BROCHURE" %}</span>
+            {% elif job.product_category == 'banner' %}
+                <span class="badge badge-banner">🚩 {% trans "BANNER" %}</span>
+            {% else %}
+                <span class="badge">📦 {{ job.get_product_category_display|upper }}</span>
+            {% endif %}
+            <span class="badge" style="background: #d1fae5; color: #065f46;">✓ {% trans "APPROVED" %}</span>
+        </p>
+    </div>
+
+    <!-- Product Information (Dynamic based on category) -->
+    <h2>
+        {% if job.product_category == 'book' %}
+            📖 {% trans "Book Information" %}
+        {% elif job.product_category == 'brochure' %}
+            📄 {% trans "Brochure Information" %}
+        {% elif job.product_category == 'banner' %}
+            🚩 {% trans "Banner Information" %}
+        {% else %}
+            📦 {% trans "Product Information" %}
+        {% endif %}
+    </h2>
+    
+    <table class="info-grid">
+        <tr>
+            <td style="width: 25%;">
+                <div class="info-label">{% trans "Product Size" %}</div>
+                <div class="info-value">{{ job.product_size|default:"N/A" }}</div>
+            </td>
+            <td style="width: 25%;">
+                <div class="info-label">{% trans "Product Type" %}</div>
+                <div class="info-value">{{ job.product_type|default:"N/A" }}</div>
+            </td>
+            
+            {% if job.product_category == 'book' %}
+                <td style="width: 25%;">
+                    <div class="info-label">{% trans "Total Pages" %}</div>
+                    <div class="info-value">{{ job.total_pages|default:0 }} {% trans "pages" %}</div>
+                </td>
+                <td style="width: 25%;">
+                    <div class="info-label">{% trans "Signatures" %}</div>
+                    <div class="info-value">{{ job.signature_count|default:0 }}</div>
+                </td>
+            {% elif job.product_category == 'brochure' %}
+                {% if job.plano_capacity %}
+                <td style="width: 25%;">
+                    <div class="info-label">{% trans "Plano Capacity" %}</div>
+                    <div class="info-value">{{ job.plano_capacity }}/plano</div>
+                </td>
+                {% endif %}
+                {% if job.total_planos %}
+                <td style="width: 25%;">
+                    <div class="info-label">{% trans "Total Planos" %}</div>
+                    <div class="info-value">{{ job.total_planos|floatformat:1 }}</div>
+                </td>
+                {% endif %}
+            {% else %}
+                <td style="width: 25%;">
+                    <div class="info-label">{% trans "Quantity" %}</div>
+                    <div class="info-value">{{ job.oplagh|floatformat:0 }}</div>
+                </td>
+                <td style="width: 25%;">
+                    <div class="info-label">-</div>
+                    <div class="info-value">-</div>
+                </td>
+            {% endif %}
+        </tr>
+        <tr>
+            <td>
+                <div class="info-label">{% trans "Color Option" %}</div>
+                <div class="info-value">{% if job.color_option %}🎨 {% trans "Color" %}{% else %}⚫ {% trans "B&W" %}{% endif %}</div>
+            </td>
+            <td>
+                <div class="info-label">{% trans "Oplagh" %}</div>
+                <div class="info-value">{{ job.oplagh|floatformat:0 }}</div>
+            </td>
+            <td>
+                <div class="info-label">{% trans "Total Order" %}</div>
+                <div class="info-value">{{ job.total_order|floatformat:0 }}</div>
+            </td>
+            <td>
+                <div class="info-label">{% trans "Final Divider" %}</div>
+                <div class="info-value">{% if job.final_divider == 'oplagh' %}{% trans "Oplagh" %}{% else %}{% trans "Orders" %}{% endif %}</div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Materials -->
+    {% if materials %}
+    <h2>📦 {% trans "Materials Used" %} ({{ materials.count }} {% trans "items" %})</h2>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 40%;">{% trans "Material" %}</th>
+                <th style="width: 20%; text-align: right;">{% trans "Quantity" %}</th>
+                <th style="width: 20%; text-align: right;">{% trans "Unit Price" %}</th>
+                <th style="width: 20%; text-align: right;">{% trans "Subtotal" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for material in materials %}
+            <tr>
+                <td>
+                    <strong>{{ material.material_name }}</strong><br>
+                    <span style="font-size: 8pt; color: #6b7280;">{{ material.material_category.display_name }}</span>
+                </td>
+                <td class="text-right">{{ material.quantity|floatformat:2 }} {{ material.unit }}</td>
+                <td class="text-right">Rp {{ material.unit_price|floatformat:0 }}</td>
+                <td class="text-right font-bold">Rp {{ material.subtotal|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" style="text-align: right;">{% trans "TOTAL MATERIAL COST" %}:</td>
+                <td class="text-right">Rp {{ job.biaya_bahan|floatformat:0 }}</td>
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <h2>📦 {% trans "Materials Used" %}</h2>
+    <p style="color: #6b7280; font-style: italic; padding: 10px; background: #f9fafb; border-radius: 4px;">
+        {% trans "No material details available for this job." %}
+    </p>
+    {% endif %}
+
+    <!-- Cost Configuration -->
+    <h2>⚙️ {% trans "Cost Configuration" %}</h2>
+    <table style="margin-bottom: 15px;">
+        <tr>
+            <td style="width: 50%; padding: 0;">
+                <div class="config-box config-blue">
+                    <div class="config-label">{% trans "LABOR PERCENTAGE" %}</div>
+                    <div class="config-value" style="color: #1e40af;">{{ job.labor_percent|floatformat:2 }}%</div>
+                    <div class="config-sub">= Rp {{ job.biaya_tenaga_kerja|floatformat:0 }}</div>
+                </div>
+            </td>
+            <td style="width: 50%; padding: 0;">
+                <div class="config-box config-green">
+                    <div class="config-label">{% trans "OVERHEAD PERCENTAGE" %}</div>
+                    <div class="config-value" style="color: #059669;">{{ job.aplaid_percent|floatformat:2 }}%</div>
+                    <div class="config-sub">= Rp {{ job.biaya_overhead|floatformat:0 }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Cost Summary -->
+    <h2>💰 {% trans "Cost Breakdown" %}</h2>
+    <div class="cost-box">
+        <div class="cost-row">
+            <span class="cost-label">1. {% trans "Material Cost" %}:</span>
+            <span class="cost-value">Rp {{ job.biaya_bahan|floatformat:0 }}</span>
+        </div>
+        <div class="cost-row">
+            <span class="cost-label">2. {% trans "Labor Cost" %} ({{ job.labor_percent|floatformat:2 }}%):</span>
+            <span class="cost-value">Rp {{ job.biaya_tenaga_kerja|floatformat:0 }}</span>
+        </div>
+        <div class="cost-row" style="background: #e0f2fe; border-radius: 3px; margin: 3px 0; padding: 7px 5px;">
+            <span class="cost-label" style="font-weight: 600;">= {% trans "Subtotal + Labor" %}:</span>
+            <span class="cost-value" style="color: #0369a1;">Rp {{ job.total_after_labor|floatformat:0 }}</span>
+        </div>
+        <div class="cost-row">
+            <span class="cost-label">3. {% trans "Overhead" %} ({{ job.aplaid_percent|floatformat:2 }}%):</span>
+            <span class="cost-value">Rp {{ job.biaya_overhead|floatformat:0 }}</span>
+        </div>
+        <div class="cost-row" style="background: #e0f2fe; border-radius: 3px; margin: 3px 0; padding: 7px 5px;">
+            <span class="cost-label" style="font-weight: 600;">= {% trans "Subtotal + Overhead" %}:</span>
+            <span class="cost-value" style="color: #0369a1;">Rp {{ job.total_after_overhead|floatformat:0 }}</span>
+        </div>
+        <div class="cost-row">
+            <span class="cost-label">4. {% trans "Editorial Cost" %}:</span>
+            <span class="cost-value">Rp {{ job.biaya_redaksional|floatformat:0 }}</span>
+        </div>
+        
+        <div class="total-box">
+            <span class="total-label">{% trans "GRAND TOTAL (HPP)" %}:</span>
+            <span class="total-value">Rp {{ job.hpp|floatformat:0 }}</span>
+        </div>
+    </div>
+
+    <!-- Per Unit Calculations -->
+    <h2>📊 {% trans "Final Pricing" %}</h2>
+    <table style="margin-top: 15px;">
+        <tr>
+            <td style="width: 50%; padding: 0;">
+                <div class="unit-box" style="background: #f9fafb;">
+                    <div class="unit-label">{% trans "HPP PER UNIT" %}</div>
+                    <div class="unit-sub">
+                        ({% trans "Grand Total" %} ÷ 
+                        {% if job.final_divider == 'oplagh' %}
+                            {% trans "Oplagh" %}: {{ job.oplagh|floatformat:0 }}
+                        {% else %}
+                            {% trans "Total Order" %}: {{ job.total_order|floatformat:0 }}
+                        {% endif %})
+                    </div>
+                    <div class="unit-value">Rp {{ job.harga_per_unit|floatformat:0 }}</div>
+                </div>
+            </td>
+            <td style="width: 50%; padding: 0;">
+                <div class="unit-box" style="background: #eff6ff;">
+                    <div class="unit-label" style="color: #1e40af;">{% trans "INVOICE ESTIMATE" %}</div>
+                    <div class="unit-sub" style="color: #60a5fa;">({% trans "HPP per unit" %} ÷ 17.8 × 30)</div>
+                    <div class="unit-value" style="color: #1e40af;">Rp {{ job.harga_faktur|floatformat:0 }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Production Status (if applicable) -->
+    {% if job.sent_to_production %}
+    <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px; margin-top: 15px; border-radius: 4px;">
+        <div style="font-weight: 600; color: #92400e; margin-bottom: 5px;">⚡ {% trans "Production Status" %}</div>
+        <div style="font-size: 9pt; color: #78350f;">
+            {% if job.in_production %}
+                ✓ {% trans "Currently in production" %}
+                {% if job.in_production_at %}
+                    ({% trans "Started" %}: {{ job.in_production_at|date:"d M Y, H:i" }})
+                {% endif %}
+                {% if job.in_production_by %}
+                    <br>{% trans "Confirmed by" %}: {{ job.in_production_by.get_full_name }}
+                {% endif %}
+            {% else %}
+                ⏳ {% trans "Sent to production on" %} {{ job.sent_to_production_at|date:"d M Y, H:i" }}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Footer -->
+    <div class="footer">
+        <strong>{% trans "ManuTrack Production Management System" %}</strong><br>
+        {% trans "Generated on" %} {{ job.created_at|date:"d F Y, H:i" }} | 
+        {% trans "Created by" %} {{ job.created_by.get_full_name|default:"System" }}
+        {% if job.created_by.email %}
+             ({{ job.created_by.email }})
+        {% endif %}
+    </div>
+</body>
+</html>

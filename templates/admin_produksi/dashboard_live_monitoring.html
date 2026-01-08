@@ -1,0 +1,1103 @@
+{% extends 'admin_produksi/base.html' %}
+
+{% block title %}Live Monitoring - HLS CCTV{% endblock %}
+{% block page_title %}Live Monitoring Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-10">
+    
+    <!-- Enhanced Header - DARK -->
+    <div class="rounded-2xl p-6 shadow-xl relative overflow-hidden" style="background: linear-gradient(135deg, #0ea5e9, #4f46e5, #7c3aed); box-shadow: 0 8px 32px rgba(14, 165, 233, 0.3);">
+        <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 rounded-full blur-2xl" style="background: rgba(255, 255, 255, 0.1);"></div>
+        
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-1 flex items-center gap-2">
+                    <i class="fas fa-broadcast-tower"></i>
+                    Live Production Floor Monitoring
+                </h2>
+                <p class="text-sm flex items-center gap-2" style="color: rgba(255, 255, 255, 0.8);">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    Real-time Status • HLS Streaming Ready
+                </p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 p-1.5 rounded-2xl border" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px); border-color: rgba(255, 255, 255, 0.2);">
+                    <div class="text-center px-3 py-1">
+                        <p class="text-[10px] font-bold uppercase" style="color: rgba(255, 255, 255, 0.8);">Machines</p>
+                        <p class="text-xl font-bold text-white">{{ total_machines }}</p>
+                    </div>
+                    <div class="w-px h-8" style="background: rgba(255, 255, 255, 0.2);"></div>
+                    <div class="text-center px-3 py-1">
+                        <p class="text-emerald-300 text-[10px] font-bold uppercase">Active</p>
+                        <p class="text-xl font-bold text-white">{{ active_machines }}</p>
+                    </div>
+                    <div class="w-px h-8" style="background: rgba(255, 255, 255, 0.2);"></div>
+                    <div class="text-center px-3 py-1">
+                        <p class="text-purple-300 text-[10px] font-bold uppercase">CCTV</p>
+                        <p class="text-xl font-bold text-white">{{ machines_with_cctv }}</p>
+                    </div>
+                    <div class="w-px h-8" style="background: rgba(255, 255, 255, 0.2);"></div>
+                    <div class="text-center px-3 py-1">
+                        <p class="text-amber-300 text-[10px] font-bold uppercase">Non-Mesin</p>
+                        <p class="text-xl font-bold text-white">{{ active_non_operator_count }}</p>
+                    </div>
+                </div>
+                
+                <button onclick="location.reload()" 
+                        class="px-4 py-2 text-white rounded-xl font-bold transition"
+                        style="background: rgba(255, 255, 255, 0.2);"
+                        onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'"
+                        onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MACHINE STATIONS SECTION ==================== -->
+    <div class="rounded-2xl overflow-hidden" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+        <div class="px-6 py-5 border-b" style="border-color: rgba(255, 255, 255, 0.05); background: linear-gradient(to right, rgba(15, 23, 42, 0.4), rgba(30, 41, 59, 0.2));">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center border shadow-sm" style="background: rgba(14, 165, 164, 0.1); color: #22d3ee; border-color: rgba(34, 211, 238, 0.2);">
+                        <i class="fas fa-industry text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100">Machine Stations</h3>
+                        <p class="text-sm" style="color: rgba(203, 213, 225, 0.5);">{{ active_machines }} running • {{ machines_with_cctv }} cameras active</p>
+                    </div>
+                </div>
+                
+                <div class="relative flex-1 md:max-w-xs">
+                    <input type="text" 
+                           id="machineSearch" 
+                           placeholder="Search machine, operator, job..."
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl transition outline-none focus:ring-2 focus:ring-cyan-500"
+                           style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0;">
+                    <i class="fas fa-search absolute left-3.5 top-3" style="color: rgba(203, 213, 225, 0.4);"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-6 min-h-[400px]" style="background: rgba(9, 9, 11, 0.3);">
+            <div id="machinesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for machine in machine_cards %}
+                <div class="machine-card group rounded-2xl overflow-hidden border-2 transition-all duration-300 cursor-pointer"
+                    style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px);
+                    {% if machine.machine_status == 'maintenance' %}
+                        border-color: rgba(245, 158, 11, 0.3);
+                    {% elif machine.is_active %}
+                        border-color: rgba(16, 185, 129, 0.2);
+                    {% else %}
+                        border-color: rgba(148, 163, 184, 0.2);
+                    {% endif %}"
+                    onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(0,0,0,0.4)'; 
+                    {% if machine.machine_status == 'maintenance' %}
+                        this.style.borderColor='rgba(245, 158, 11, 0.5)';
+                    {% elif machine.is_active %}
+                        this.style.borderColor='rgba(16, 185, 129, 0.4)';
+                    {% else %}
+                        this.style.borderColor='rgba(14, 165, 164, 0.3)';
+                    {% endif %}"
+                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 32px rgba(0,0,0,0.3)';
+                    {% if machine.machine_status == 'maintenance' %}
+                        this.style.borderColor='rgba(245, 158, 11, 0.3)';
+                    {% elif machine.is_active %}
+                        this.style.borderColor='rgba(16, 185, 129, 0.2)';
+                    {% else %}
+                        this.style.borderColor='rgba(148, 163, 184, 0.2)';
+                    {% endif %}"
+                     data-machine-id="{{ machine.machine_id }}"
+                     data-machine-name="{{ machine.machine_name|lower }}"
+                     data-machine-status="{{ machine.machine_status }}"
+                     data-operator-name="{% if machine.session %}{{ machine.session.operator_name|lower }}{% endif %}"
+                     data-job-number="{% if machine.session %}{{ machine.session.job_number|lower }}{% endif %}"
+                     onclick='openMachineModal(
+                        {{ machine.machine_id }}, 
+                        "{{ machine.machine_name|escapejs }}", 
+                        {{ machine.has_cctv|yesno:"true,false" }}, 
+                        {{ machine.is_active|yesno:"true,false" }}, 
+                        "{{ machine.machine_status }}",
+                        {% if machine.has_cctv %}{
+                            machineId: {{ machine.machine_id }},
+                            brand: "{{ machine.cctv_brand }}",
+                            brandDisplay: "{{ machine.cctv_brand_display|escapejs }}",
+                            type: "{{ machine.cctv_type }}",
+                            url: "{{ machine.cctv_url|escapejs }}",
+                            dvrIp: "{{ machine.dvr_ip }}",
+                            channel: {{ machine.camera_channel }},
+                            quality: "{{ machine.cctv_stream_quality }}"
+                        }{% else %}null{% endif %},
+                        {% if machine.is_active and machine.session %}{
+                            jobNumber: "{{ machine.session.job_number|escapejs }}",
+                            itemName: "{{ machine.session.item_name|escapejs }}",
+                            operatorName: "{{ machine.session.operator_name|escapejs }}",
+                            operatorInitial: "{{ machine.session.operator_initial|escapejs }}",
+                            orders: {{ machine.session.orders }},
+                            durationDisplay: "{{ machine.session.duration_display|escapejs }}",
+                            assistants: [{% for assistant in machine.session.assistants %}{"name": "{{ assistant.name|escapejs }}", "initial": "{{ assistant.initial|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+                        }{% else %}null{% endif %}
+                     )'>
+
+                    <!-- Card Header with Status -->
+                    <div class="relative px-5 py-4"
+                        style="background: 
+                        {% if machine.machine_status == 'maintenance' %}
+                            linear-gradient(to bottom right, #f59e0b, #d97706)
+                        {% elif machine.is_active %}
+                            linear-gradient(to bottom right, #10b981, #059669)
+                        {% else %}
+                            linear-gradient(to bottom right, #475569, #334155)
+                        {% endif %};">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-white text-lg mb-1">{{ machine.machine_name }}</h4>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="color: rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px);">
+                                        <i class="fas fa-circle text-[6px] mr-1"></i>
+                                        {% if machine.machine_status == 'maintenance' %}
+                                            MAINTENANCE
+                                        {% elif machine.is_active %}
+                                            RUNNING
+                                        {% else %}
+                                            IDLE
+                                        {% endif %}
+                                    </span>
+                                    {% if machine.has_cctv %}
+                                    <span class="text-xs font-bold text-purple-300 px-2 py-0.5 rounded-full" style="background: rgba(147, 51, 234, 0.3); backdrop-filter: blur(4px);">
+                                        <i class="fas fa-video text-[8px] mr-1"></i>LIVE
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl border-2 flex items-center justify-center shadow-lg" style="border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(4px);">
+                                {% if machine.machine_status == 'maintenance' %}
+                                    <i class="fas fa-wrench text-white text-lg"></i>
+                                {% elif machine.is_active %}
+                                    <i class="fas fa-cog fa-spin text-white text-lg"></i>
+                                {% else %}
+                                    <i class="fas fa-pause text-lg" style="color: rgba(255, 255, 255, 0.7);"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Body - SIMPLIFIED -->
+                    <div class="p-5">
+                        {% if machine.machine_status == 'maintenance' %}
+                            <!-- MAINTENANCE - Under Repair -->
+                            <div class="py-8">
+                                <div class="text-center">
+                                    <div class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center border-2" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3);">
+                                        <i class="fas fa-tools text-amber-400 text-2xl"></i>
+                                    </div>
+                                    <p class="text-amber-400 font-semibold mb-1">Under Maintenance</p>
+                                    <p class="text-xs" style="color: rgba(245, 158, 11, 0.6);">Machine is being serviced</p>
+                                </div>
+                            </div>
+                        {% elif machine.is_active %}
+                            <!-- ACTIVE MACHINE - Minimal Info -->
+                            <div class="space-y-3">
+                                <!-- Item Name Only -->
+                                <div class="rounded-xl p-3 border" style="background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.1);">
+                                    <div class="flex items-start gap-2">
+                                        <i class="fas fa-box text-emerald-400 text-sm mt-0.5"></i>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-[10px] font-bold text-emerald-400 uppercase mb-0.5">Item</p>
+                                            <p class="text-slate-100 text-sm font-semibold truncate" title="{{ machine.session.item_name }}">
+                                                {{ machine.session.item_name }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Operator Only -->
+                                <div class="rounded-xl p-3 border" style="background: rgba(15, 23, 42, 0.4); border-color: rgba(148, 163, 184, 0.1);">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full text-white flex items-center justify-center text-sm font-bold shadow-lg ring-2 ring-white" style="background: linear-gradient(to bottom right, #0ea5e9, #4f46e5);">
+                                            {{ machine.session.operator_initial }}
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-[10px] font-bold uppercase" style="color: rgba(203, 213, 225, 0.5);">Kepala Operator</p>
+                                            <p class="text-sm font-bold text-slate-100 truncate">{{ machine.session.operator_name }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Duration Only -->
+                                <div class="rounded-lg p-2.5 border text-center" style="background: rgba(168, 85, 247, 0.05); border-color: rgba(168, 85, 247, 0.1);">
+                                    <p class="text-[10px] font-bold text-purple-400 uppercase">Duration</p>
+                                    <p class="text-lg font-bold text-purple-300">{{ machine.session.duration_display }}</p>
+                                </div>
+
+                                <!-- Click for Details -->
+                                <div class="text-center pt-2">
+                                    <p class="text-xs flex items-center justify-center gap-1" style="color: rgba(203, 213, 225, 0.5);">
+                                        <i class="fas fa-eye"></i>
+                                        Click to view details & {% if machine.has_cctv %}CCTV stream{% else %}info{% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- IDLE MACHINE - Simple State -->
+                            <div class="py-8">
+                                <div class="text-center">
+                                    <div class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center border-2 border-dashed" style="background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.3);">
+                                        <i class="fas fa-clock text-slate-400 text-2xl"></i>
+                                    </div>
+                                    <p class="text-slate-300 font-semibold mb-1">Ready for Job</p>
+                                    <p class="text-xs text-slate-500">No active production</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Card Footer - CCTV Badge -->
+                    <div class="px-5 py-3 border-t"
+                        style="
+                        {% if machine.machine_status == 'maintenance' %}
+                            border-color: rgba(245, 158, 11, 0.2); background: rgba(245, 158, 11, 0.05);
+                        {% elif machine.is_active %}
+                            border-color: rgba(16, 185, 129, 0.1); background: rgba(16, 185, 129, 0.05);
+                        {% else %}
+                            border-color: rgba(148, 163, 184, 0.1); background: rgba(15, 23, 42, 0.5);
+                        {% endif %}">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold {% if machine.has_cctv %}text-purple-400{% else %}{% endif %}" style="{% if not machine.has_cctv %}color: rgba(203, 213, 225, 0.4);{% endif %}">
+                                {% if machine.has_cctv %}
+                                    <i class="fas fa-video mr-1"></i>{{ machine.cctv_brand_display }}
+                                {% else %}
+                                    <i class="fas fa-video-slash mr-1"></i>No Camera
+                                {% endif %}
+                            </span>
+                            {% if machine.has_cctv %}
+                            <span class="text-[10px] font-bold text-purple-400 px-2 py-1 rounded-full" style="background: rgba(168, 85, 247, 0.1);">
+                                CH {{ machine.camera_channel }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NON-OPERATOR JOBS SECTION ==================== -->
+    {% if non_operator_jobs %}
+    <div class="rounded-2xl overflow-hidden" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+        <div class="px-6 py-5 border-b" style="border-color: rgba(255, 255, 255, 0.05); background: linear-gradient(to right, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.05));">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center border shadow-sm" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24; border-color: rgba(251, 191, 36, 0.2);">
+                    <i class="fas fa-tasks text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-100">Pekerjaan Non-Mesin</h3>
+                    <p class="text-sm" style="color: rgba(203, 213, 225, 0.5);">{{ active_non_operator_count }} pekerjaan aktif (QC, Packing, Finishing, etc)</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-6" style="background: rgba(245, 158, 11, 0.03);">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for job in non_operator_jobs %}
+                <div class="non-operator-card rounded-2xl overflow-hidden border-2 transition-all duration-300"
+                    style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.4)); backdrop-filter: blur(12px); border-color: rgba(245, 158, 11, 0.2);"
+                    onmouseover="this.style.borderColor='rgba(245, 158, 11, 0.4)'; this.style.transform='translateY(-4px)'; this.style.boxShadow='0 12px 28px rgba(0,0,0,0.4)'"
+                    onmouseout="this.style.borderColor='rgba(245, 158, 11, 0.2)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 8px 32px rgba(0,0,0,0.3)'">
+                    
+                    <!-- Card Header -->
+                    <div class="relative px-5 py-4" style="background: linear-gradient(to bottom right, #f59e0b, #d97706);">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fas fa-clipboard-check text-white text-lg"></i>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full uppercase" style="color: rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px);">
+                                        {{ job.job_type_display }}
+                                    </span>
+                                </div>
+                                <h4 class="font-bold text-white text-base">{{ job.job_number }}</h4>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl border-2 flex items-center justify-center shadow-lg" style="border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(4px);">
+                                <i class="fas fa-user-check text-white text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="p-5">
+                        <div class="space-y-4">
+                            <!-- Item Info -->
+                            <div class="rounded-xl p-3 border" style="background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.1);">
+                                <div class="flex items-start gap-2 mb-2">
+                                    <i class="fas fa-box text-amber-400 text-sm mt-0.5"></i>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[10px] font-bold text-amber-400 uppercase mb-0.5">Item</p>
+                                        <p class="text-slate-100 text-sm font-semibold truncate" title="{{ job.item_name }}">
+                                            {{ job.item_name }}
+                                        </p>
+                                    </div>
+                                </div>
+                                {% if job.book_name %}
+                                <div class="flex items-start gap-2">
+                                    <i class="fas fa-book text-amber-400 text-sm mt-0.5"></i>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[10px] font-bold text-amber-400 uppercase mb-0.5">Book</p>
+                                        <p class="text-xs truncate" style="color: rgba(203, 213, 225, 0.6);">{{ job.book_name }}</p>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Operator & Team -->
+                            <div class="rounded-xl p-3 border" style="background: rgba(15, 23, 42, 0.4); border-color: rgba(148, 163, 184, 0.1);">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <div class="w-10 h-10 rounded-full text-white flex items-center justify-center text-sm font-bold shadow-lg ring-2 ring-white" style="background: linear-gradient(to bottom right, #f59e0b, #d97706);">
+                                        {{ job.operator_initial }}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[10px] font-bold uppercase" style="color: rgba(203, 213, 225, 0.5);">Penanggung Jawab</p>
+                                        <p class="text-sm font-bold text-slate-100 truncate">{{ job.operator_name }}</p>
+                                    </div>
+                                </div>
+
+                                {% if job.assistants %}
+                                <div class="pt-3 border-t" style="border-color: rgba(148, 163, 184, 0.2);">
+                                    <p class="text-[10px] font-bold uppercase mb-2" style="color: rgba(203, 213, 225, 0.5);">
+                                        <i class="fas fa-users mr-1" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                        Team Members ({{ job.assistants|length }})
+                                    </p>
+                                    <div class="flex flex-wrap gap-2">
+                                        {% for assistant in job.assistants %}
+                                        <div class="flex items-center gap-1.5 border rounded-lg px-2 py-1" style="background: rgba(255, 255, 255, 0.03); border-color: rgba(148, 163, 184, 0.2);">
+                                            <div class="w-6 h-6 rounded-full text-white flex items-center justify-center text-[10px] font-bold" style="background: linear-gradient(to bottom right, #64748b, #475569);">
+                                                {{ assistant.initial }}
+                                            </div>
+                                            <span class="text-xs font-medium" style="color: rgba(203, 213, 225, 0.7);">{{ assistant.name|truncatewords:2 }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Stats -->
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="rounded-lg p-2 border text-center" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.1);">
+                                    <p class="text-[10px] font-bold text-blue-400 uppercase">Orders</p>
+                                    <p class="text-lg font-bold text-blue-300">{{ job.orders|floatformat:0 }}</p>
+                                </div>
+                                <div class="rounded-lg p-2 border text-center" style="background: rgba(168, 85, 247, 0.05); border-color: rgba(168, 85, 247, 0.1);">
+                                    <p class="text-[10px] font-bold text-purple-400 uppercase">Duration</p>
+                                    <p class="text-lg font-bold text-purple-300">{{ job.duration_display }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer -->
+                    <div class="px-5 py-3 border-t" style="border-color: rgba(245, 158, 11, 0.1); background: rgba(245, 158, 11, 0.05);">
+                        <div class="flex items-center justify-center">
+                            <span class="text-xs font-bold text-amber-400">
+                                <i class="fas fa-clock mr-1"></i>Started {{ job.start_time|date:"H:i" }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- ==================== ENHANCED HLS STREAMING MODAL ==================== -->
+<div id="machineModal" class="hidden fixed inset-0 z-[100]" onclick="closeMachineModal(event)">
+    <div class="fixed inset-0" style="background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px);"></div>
+
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div class="relative rounded-2xl shadow-2xl w-full max-w-6xl border" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95)); backdrop-filter: blur(12px); border-color: rgba(255,255,255,0.1);" onclick="event.stopPropagation()">
+                
+                <!-- Modal Header - ENHANCED WITH CCTV INFO -->
+                <div class="px-6 py-4 text-white rounded-t-2xl" style="background: linear-gradient(to right, #1e293b, #0f172a);">
+                    <div class="flex items-center justify-between">
+                        <!-- Left: Machine Info -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: rgba(255, 255, 255, 0.1);">
+                                <i class="fas fa-desktop text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 id="modalMachineName" class="text-lg font-bold">Machine Details</h3>
+                                <p id="modalSubtitle" class="text-xs" style="color: rgba(203, 213, 225, 0.7);">Live Monitoring</p>
+                            </div>
+                        </div>
+
+                        <!-- Center: CCTV Configuration (Hidden by default) -->
+                        <div id="headerCCTVInfo" class="hidden flex items-center gap-4 rounded-xl px-4 py-2" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px);">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-video text-purple-300 text-sm"></i>
+                                <div class="text-xs">
+                                    <p style="color: rgba(203, 213, 225, 0.4);">Brand</p>
+                                    <p id="headerBrand" class="font-bold">-</p>
+                                </div>
+                            </div>
+                            <div class="w-px h-8" style="background: rgba(255, 255, 255, 0.2);"></div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-network-wired text-blue-300 text-sm"></i>
+                                <div class="text-xs">
+                                    <p style="color: rgba(203, 213, 225, 0.4);">DVR</p>
+                                    <p id="headerDvrIp" class="font-mono font-bold">-</p>
+                                </div>
+                            </div>
+                            <div class="w-px h-8" style="background: rgba(255, 255, 255, 0.2);"></div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-signal text-green-300 text-sm"></i>
+                                <div class="text-xs">
+                                    <p style="color: rgba(203, 213, 225, 0.4);">Channel</p>
+                                    <p id="headerChannel" class="font-bold">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Close Button -->
+                        <button onclick="closeMachineModalBtn()" class="text-white p-2 rounded-lg transition" style="background: rgba(255, 255, 255, 0.1);" onmouseover="this.style.background='rgba(255, 255, 255, 0.2)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.1)'">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body - COMPACT LAYOUT -->
+                <div class="p-4" style="background: rgba(15, 23, 42, 0.5);">
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                        
+                        <!-- Video Player - 3 columns -->
+                        <div class="lg:col-span-3 space-y-3">
+                            <div class="bg-black rounded-xl overflow-hidden relative flex items-center justify-center" style="height: 420px;">
+                                
+                                <!-- Loading State -->
+                                <div id="cctvLoading" class="absolute inset-0 flex flex-col items-center justify-center z-30" style="background: linear-gradient(to bottom right, #1e293b, #0f172a);">
+                                    <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                                    <p class="text-white font-semibold mb-1 text-sm">Starting HLS Stream...</p>
+                                    <p id="loadingProgress" class="text-xs" style="color: rgba(203, 213, 225, 0.4);">Initializing FFmpeg transcoder</p>
+                                    <div class="mt-3 w-48 rounded-full h-1.5 overflow-hidden" style="background: rgba(71, 85, 105, 0.5);">
+                                        <div id="loadingBar" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Error State -->
+                                <div id="cctvError" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-30 p-6">
+                                    <i class="fas fa-exclamation-triangle text-red-500 text-3xl mb-3"></i>
+                                    <p class="text-white font-bold mb-1 text-sm">Stream Failed</p>
+                                    <p id="cctvErrorMessage" class="text-xs mb-3 text-center" style="color: rgba(203, 213, 225, 0.4);"></p>
+                                    <button onclick="retryStream()" class="px-4 py-2 text-white rounded-lg font-bold transition text-sm" style="background: linear-gradient(to right, #0ea5e9, #0284c7);" onmouseover="this.style.background='linear-gradient(to right, #0284c7, #0369a1)'" onmouseout="this.style.background='linear-gradient(to right, #0ea5e9, #0284c7)'">
+                                        <i class="fas fa-redo-alt mr-1"></i>Retry
+                                    </button>
+                                </div>
+                                
+                                <!-- No CCTV State -->
+                                <div id="noCCTVSection" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-800 z-30">
+                                    <i class="fas fa-video-slash text-slate-400 text-3xl mb-3"></i>
+                                    <p class="text-white font-bold text-sm">No Camera Configured</p>
+                                </div>
+
+                                <!-- HLS Video Player -->
+                                <div id="cctvSection" class="hidden w-full h-full relative">
+                                    <video id="cctvPlayerHLS" 
+                                           class="w-full h-full object-contain bg-black" 
+                                           controls 
+                                           autoplay 
+                                           muted 
+                                           playsinline></video>
+                                    
+                                    <!-- Live Badge -->
+                                    <div id="liveBadge" class="hidden absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 shadow-lg">
+                                        <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
+                                        LIVE
+                                    </div>
+                                    
+                                    <!-- Stream Info -->
+                                    <div id="streamInfo" class="hidden absolute top-3 right-3 text-white text-[10px] px-2.5 py-1.5 rounded-lg" style="background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);">
+                                        <div>Bitrate: <span id="infoBitrate">--</span></div>
+                                        <div>Latency: <span id="infoLatency">--</span>s</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Controls - Compact -->
+                            <div class="p-2 rounded-xl border flex justify-between items-center" style="background: rgba(30, 41, 59, 0.6); border-color: rgba(255,255,255,0.1);">
+                                <div class="text-xs" id="cctvInfo" style="color: rgba(203, 213, 225, 0.6);">
+                                    <i class="fas fa-video text-purple-400 mr-1"></i>
+                                    <span>Camera Info</span>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button onclick="toggleFullscreen()" class="p-1.5 rounded-lg transition text-sm" title="Fullscreen" style="background: rgba(255, 255, 255, 0.05);" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'">
+                                        <i class="fas fa-expand" style="color: rgba(203, 213, 225, 0.7);"></i>
+                                    </button>
+                                    <button onclick="refreshStream()" class="p-1.5 rounded-lg transition text-sm" title="Refresh" style="background: rgba(255, 255, 255, 0.05);" onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'">
+                                        <i class="fas fa-sync-alt" style="color: rgba(203, 213, 225, 0.7);"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Info Panel - 2 columns - COMPACT -->
+                        <div class="lg:col-span-2 space-y-3">
+                            
+                            <!-- Machine Status - COMPACT -->
+                            <div class="rounded-xl p-3 border" style="background: rgba(30, 41, 59, 0.6); border-color: rgba(255,255,255,0.1);">
+                                <div id="modalMachineStatus"></div>
+                            </div>
+
+                            <!-- JOB DETAILS - COMPACT -->
+                            <div id="jobDetailsCard" class="hidden rounded-xl p-3 border" style="background: rgba(30, 41, 59, 0.6); border-color: rgba(255,255,255,0.1);">
+                                <h4 class="font-bold text-slate-100 mb-2 flex items-center gap-2 text-sm">
+                                    <i class="fas fa-briefcase text-emerald-400"></i>
+                                    Current Job
+                                </h4>
+                                
+                                <!-- Job Info - Compact Grid -->
+                                <div class="space-y-2">
+                                    <!-- Job Number & Item in Grid -->
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div class="rounded-lg p-2 border" style="background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.1);">
+                                            <p class="text-[9px] font-bold text-emerald-400 uppercase mb-0.5">Job Number</p>
+                                            <p id="detailJobNumber" class="font-bold text-slate-100 text-xs truncate" title="">-</p>
+                                        </div>
+                                        <div class="rounded-lg p-2 border" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.1);">
+                                            <p class="text-[9px] font-bold text-blue-400 uppercase mb-0.5">Orders</p>
+                                            <p id="detailOrders" class="text-base font-bold text-blue-300">-</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Item Name Full Width -->
+                                    <div class="rounded-lg p-2 border" style="background: rgba(15, 23, 42, 0.4); border-color: rgba(148, 163, 184, 0.1);">
+                                        <p class="text-[9px] font-bold uppercase mb-0.5" style="color: rgba(203, 213, 225, 0.6);">Item Name</p>
+                                        <p id="detailItemName" class="text-xs font-semibold truncate" style="color: rgba(203, 213, 225, 0.7);" title="">-</p>
+                                    </div>
+
+                                    <!-- Operator Info - Compact -->
+                                    <div class="rounded-lg p-2 border" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.1);">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <div id="detailOperatorAvatar" class="w-8 h-8 rounded-full text-white flex items-center justify-center text-xs font-bold shadow-md" style="background: linear-gradient(to bottom right, #0ea5e9, #4f46e5);">
+                                                -
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-[9px] font-bold text-blue-400 uppercase">Kepala Operator</p>
+                                                <p id="detailOperatorName" class="text-xs font-bold text-slate-100 truncate">-</p>
+                                            </div>
+                                            <div class="rounded-lg px-2 py-1 border" style="background: rgba(168, 85, 247, 0.05); border-color: rgba(168, 85, 247, 0.1);">
+                                                <p class="text-[9px] font-bold text-purple-400 uppercase">Duration</p>
+                                                <p id="detailDuration" class="text-sm font-bold text-purple-300">-</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Assistants - Horizontal Compact -->
+                                        <div id="detailAssistantsSection" class="hidden pt-2 border-t" style="border-color: rgba(59, 130, 246, 0.2);">
+                                            <p class="text-[9px] font-bold uppercase mb-1" style="color: rgba(203, 213, 225, 0.5);">
+                                                <i class="fas fa-users mr-1" style="color: rgba(203, 213, 225, 0.4);"></i>
+                                                Team (<span id="detailAssistantCount">0</span>)
+                                            </p>
+                                            <div id="detailAssistantsList" class="flex flex-wrap gap-1">
+                                                <!-- Assistants will be populated here -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Modal Footer - Compact -->
+                <div class="px-4 py-3 flex justify-end rounded-b-2xl border-t" style="background: rgba(15, 23, 42, 0.4); border-color: rgba(255,255,255,0.05);">
+                    <button onclick="closeMachineModalBtn()" 
+                            class="px-4 py-2 border rounded-lg font-semibold transition text-sm"
+                            style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255,255,255,0.1); color: rgba(203, 213, 225, 0.8);"
+                            onmouseover="this.style.background='rgba(255, 255, 255, 0.1)'" 
+                            onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'">
+                        <i class="fas fa-times mr-1"></i> Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== URL CONFIGURATION - i18n Support ====================
+const API_URLS = {
+    startHLS: "{% url 'admin_produksi:start_hls_stream' 0 %}".replace('/0/', '/{machine_id}/'),
+    stopHLS: "{% url 'admin_produksi:stop_hls_stream' 0 %}".replace('/0/', '/{machine_id}/'),
+    testConnection: "{% url 'admin_produksi:test_cctv_connection' %}"
+};
+
+// Helper function untuk replace machine_id di URL
+function getStreamURL(endpoint, machineId) {
+    return API_URLS[endpoint].replace('{machine_id}', machineId);
+}
+</script>
+
+<!-- HLS.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<script>
+// ==================== GLOBAL STATE ====================
+let currentMachineId = null;
+let currentCCTVData = null;
+let currentSessionData = null;
+let hlsPlayer = null;
+let streamCheckInterval = null;
+let streamStartTime = null;
+
+// ==================== MODAL FUNCTIONS ====================
+
+function openMachineModal(machineId, machineName, hasCctv, isActive, machineStatus, cctvData, sessionData) {
+    const modal = document.getElementById('machineModal');
+    
+    // Debug logging
+    console.log('[Modal] Opening machine:', {
+        machineId,
+        machineName,
+        machineStatus,
+        isActive,
+        hasCctv
+    });
+    
+    currentMachineId = machineId;
+    currentCCTVData = cctvData;
+    currentSessionData = sessionData;
+    
+    document.getElementById('modalMachineName').textContent = machineName;
+    
+    // Update header CCTV info
+    if (hasCctv && cctvData) {
+        document.getElementById('modalSubtitle').textContent = 'HLS Live Streaming';
+        
+        // Show CCTV info in header
+        const headerCCTVInfo = document.getElementById('headerCCTVInfo');
+        headerCCTVInfo.classList.remove('hidden');
+        document.getElementById('headerBrand').textContent = cctvData.brandDisplay;
+        document.getElementById('headerDvrIp').textContent = cctvData.dvrIp;
+        document.getElementById('headerChannel').textContent = `CH ${cctvData.channel}`;
+    } else {
+        document.getElementById('modalSubtitle').textContent = 'Live Monitoring';
+        document.getElementById('headerCCTVInfo').classList.add('hidden');
+    }
+    
+    // Reset views
+    hideAllPlayers();
+    document.getElementById('cctvLoading').classList.remove('hidden');
+    
+    // Update status
+    updateModalStatus(isActive, machineStatus);
+    
+    // Update job details
+    if (isActive && sessionData) {
+        displayJobDetails(sessionData);
+    } else {
+        document.getElementById('jobDetailsCard').classList.add('hidden');
+    }
+    
+    if (hasCctv && cctvData) {
+        // Start HLS stream
+        startHLSStream(cctvData);
+    } else {
+        document.getElementById('noCCTVSection').classList.remove('hidden');
+    }
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function displayJobDetails(sessionData) {
+    const card = document.getElementById('jobDetailsCard');
+    
+    // Populate job details
+    const jobNumber = sessionData.jobNumber || '-';
+    const itemName = sessionData.itemName || '-';
+    
+    document.getElementById('detailJobNumber').textContent = jobNumber;
+    document.getElementById('detailJobNumber').title = jobNumber;
+    document.getElementById('detailItemName').textContent = itemName;
+    document.getElementById('detailItemName').title = itemName;
+    document.getElementById('detailOperatorName').textContent = sessionData.operatorName || '-';
+    document.getElementById('detailOperatorAvatar').textContent = sessionData.operatorInitial || '-';
+    document.getElementById('detailOrders').textContent = sessionData.orders ? Math.floor(sessionData.orders).toLocaleString() : '-';
+    document.getElementById('detailDuration').textContent = sessionData.durationDisplay || '-';
+    
+    // Handle assistants - More compact
+    if (sessionData.assistants && sessionData.assistants.length > 0) {
+        document.getElementById('detailAssistantsSection').classList.remove('hidden');
+        document.getElementById('detailAssistantCount').textContent = sessionData.assistants.length;
+        
+        const assistantsList = document.getElementById('detailAssistantsList');
+        assistantsList.innerHTML = '';
+        
+        sessionData.assistants.forEach(assistant => {
+            const assistantEl = document.createElement('div');
+            assistantEl.className = 'flex items-center gap-1 border rounded-md px-1.5 py-0.5';
+            assistantEl.style.cssText = 'background: rgba(255, 255, 255, 0.03); border-color: rgba(148, 163, 184, 0.2);';
+            assistantEl.innerHTML = `
+                <div class="w-5 h-5 rounded-full text-white flex items-center justify-center text-[9px] font-bold" style="background: linear-gradient(to bottom right, #64748b, #475569);">
+                    ${assistant.initial}
+                </div>
+                <span class="text-[10px] font-medium" style="color: rgba(203, 213, 225, 0.7);">${assistant.name.split(' ').slice(0, 2).join(' ')}</span>
+            `;
+            assistantsList.appendChild(assistantEl);
+        });
+    } else {
+        document.getElementById('detailAssistantsSection').classList.add('hidden');
+    }
+    
+    card.classList.remove('hidden');
+}
+
+function closeMachineModalBtn() {
+    // Stop stream FIRST and WAIT
+    if (currentMachineId) {
+        stopHLSStream(currentMachineId);
+        // Give time for cleanup
+        setTimeout(() => {
+            finalizeModalClose();
+        }, 500);
+    } else {
+        finalizeModalClose();
+    }
+}
+
+function finalizeModalClose() {
+    document.getElementById('machineModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    
+    // Cleanup
+    if (hlsPlayer) {
+        hlsPlayer.destroy();
+        hlsPlayer = null;
+    }
+    
+    if (streamCheckInterval) {
+        clearInterval(streamCheckInterval);
+        streamCheckInterval = null;
+    }
+    
+    currentMachineId = null;
+    currentCCTVData = null;
+    currentSessionData = null;
+}
+
+function closeMachineModal(event) {
+    if (event.target.id === 'machineModal') {
+        closeMachineModalBtn();
+    }
+}
+
+function updateModalStatus(isActive, machineStatus) {
+    const container = document.getElementById('modalMachineStatus');
+    let content = '';
+
+    if (machineStatus === 'maintenance') {
+        content = `
+            <div class="flex items-center justify-between p-3 rounded-xl border" style="border-color: rgba(245, 158, 11, 0.2); background: rgba(245, 158, 11, 0.05);">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-wrench text-amber-400"></i>
+                    <div>
+                        <p class="text-xs font-bold text-amber-300">MAINTENANCE</p>
+                        <p class="text-[10px]" style="color: rgba(245, 158, 11, 0.6);">Under service</p>
+                    </div>
+                </div>
+                <span class="w-2 h-2 bg-amber-500 rounded-full"></span>
+            </div>`;
+    } else if (isActive) {
+        content = `
+            <div class="flex items-center justify-between p-3 rounded-xl border" style="border-color: rgba(16, 185, 129, 0.2); background: rgba(16, 185, 129, 0.05);">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-cog fa-spin text-emerald-400"></i>
+                    <div>
+                        <p class="text-xs font-bold text-emerald-300">RUNNING</p>
+                        <p class="text-[10px]" style="color: rgba(16, 185, 129, 0.6);">Currently active</p>
+                    </div>
+                </div>
+                <span class="w-2 h-2 bg-emerald-600 rounded-full animate-pulse"></span>
+            </div>`;
+    } else {
+        content = `
+            <div class="flex items-center justify-between p-3 rounded-xl border" style="border-color: rgba(59, 130, 246, 0.2); background: rgba(59, 130, 246, 0.05);">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-pause text-blue-400"></i>
+                    <div>
+                        <p class="text-xs font-bold text-blue-300">IDLE</p>
+                        <p class="text-[10px]" style="color: rgba(59, 130, 246, 0.6);">Ready for job</p>
+                    </div>
+                </div>
+                <span class="w-2 h-2 bg-blue-500 rounded-full"></span>
+            </div>`;
+    }
+    
+    container.innerHTML = content;
+}
+
+// ==================== HLS STREAMING ====================
+
+function startHLSStream(cctvData) {
+    console.log('[HLS] Starting stream for machine:', cctvData.machineId);
+    
+    streamStartTime = Date.now();
+    
+    // Update progress
+    updateLoadingProgress('Connecting to Django server...', 10);
+    
+    // ✅ FIXED: Use dynamic URL with language prefix
+    const streamURL = getStreamURL('startHLS', cctvData.machineId);
+    
+    console.log('[HLS] Request URL:', streamURL); // Debug log
+    
+    // Request stream start via Django
+    fetch(streamURL, {
+        method: 'POST',  // ✅ IMPORTANT: POST method
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        console.log('[HLS] Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('[HLS] Server response:', data);
+        
+        if (data.success) {
+            updateLoadingProgress('Starting FFmpeg transcoder...', 30);
+            
+            // Wait for segments to be generated
+            setTimeout(() => {
+                updateLoadingProgress('Waiting for HLS segments...', 50);
+                
+                // Try to load HLS playlist
+                setTimeout(() => {
+                    loadHLS(data.playlist_url);
+                }, 2000);
+            }, 1000);
+        } else {
+            showError('Failed to Start Stream', data.error);
+        }
+    })
+    .catch(error => {
+        console.error('[HLS] Request error:', error);
+        showError('Connection Error', error.message);
+    });
+}
+
+function loadHLS(playlistUrl) {
+    console.log('[HLS] Loading playlist:', playlistUrl);
+    
+    updateLoadingProgress('Loading HLS playlist...', 70);
+    
+    const video = document.getElementById('cctvPlayerHLS');
+    
+    if (Hls.isSupported()) {
+        if (hlsPlayer) {
+            hlsPlayer.destroy();
+        }
+        
+        hlsPlayer = new Hls({
+            enableWorker: true,
+            lowLatencyMode: true,
+            backBufferLength: 90,
+            maxBufferLength: 30,
+            maxMaxBufferLength: 60,
+            manifestLoadingTimeOut: 10000,
+            manifestLoadingMaxRetry: 4,
+            levelLoadingTimeOut: 10000,
+            levelLoadingMaxRetry: 4
+        });
+        
+        hlsPlayer.loadSource(playlistUrl);
+        hlsPlayer.attachMedia(video);
+        
+        hlsPlayer.on(Hls.Events.MANIFEST_PARSED, () => {
+            console.log('[HLS] Manifest parsed, starting playback');
+            updateLoadingProgress('Starting playback...', 90);
+            
+            video.play()
+                .then(() => {
+                    streamReady();
+                })
+                .catch(err => {
+                    console.error('[HLS] Play error:', err);
+                    // Show player anyway, user can click play
+                    streamReady();
+                });
+        });
+        
+        hlsPlayer.on(Hls.Events.ERROR, (event, data) => {
+            console.error('[HLS] Error:', data);
+            
+            if (data.fatal) {
+                switch(data.type) {
+                    case Hls.ErrorTypes.NETWORK_ERROR:
+                        showError('Network Error', 'Cannot reach HLS stream. Retrying...');
+                        hlsPlayer.startLoad();
+                        break;
+                    case Hls.ErrorTypes.MEDIA_ERROR:
+                        showError('Media Error', 'Stream format issue. Retrying...');
+                        hlsPlayer.recoverMediaError();
+                        break;
+                    default:
+                        showError('Playback Error', data.details);
+                        break;
+                }
+            }
+        });
+        
+        // Monitor stream stats
+        hlsPlayer.on(Hls.Events.FRAG_LOADED, (event, data) => {
+            const latency = (data.stats.loading.end - data.stats.loading.start) / 1000;
+            document.getElementById('infoLatency').textContent = latency.toFixed(2);
+        });
+        
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Native HLS support (Safari)
+        console.log('[HLS] Using native HLS support');
+        video.src = playlistUrl;
+        video.addEventListener('loadedmetadata', () => {
+            video.play()
+                .then(() => streamReady())
+                .catch(err => streamReady());
+        });
+    } else {
+        showError('HLS Not Supported', 'Your browser does not support HLS playback');
+    }
+}
+
+function streamReady() {
+    console.log('[HLS] Stream ready!');
+    
+    const duration = ((Date.now() - streamStartTime) / 1000).toFixed(1);
+    console.log(`[HLS] Stream started in ${duration}s`);
+    
+    // Hide loading, show player
+    document.getElementById('cctvLoading').classList.add('hidden');
+    document.getElementById('cctvSection').classList.remove('hidden');
+    document.getElementById('liveBadge').classList.remove('hidden');
+    document.getElementById('streamInfo').classList.remove('hidden');
+    
+    // Update info
+    document.getElementById('cctvInfo').innerHTML = `
+        <i class="fas fa-video text-purple-400 mr-1"></i>
+        <span>HLS Streaming • Ready in ${duration}s</span>
+    `;
+}
+
+function stopHLSStream(machineId) {
+    console.log('[HLS] Stopping stream for machine:', machineId);
+    
+    // ✅ FIXED: Use dynamic URL
+    const stopURL = getStreamURL('stopHLS', machineId);
+    
+    fetch(stopURL, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('[HLS] Stream stopped:', data);
+    })
+    .catch(error => {
+        console.error('[HLS] Error stopping stream:', error);
+    });
+}
+
+function refreshStream() {
+    if (currentCCTVData) {
+        hideAllPlayers();
+        document.getElementById('cctvLoading').classList.remove('hidden');
+        startHLSStream(currentCCTVData);
+    }
+}
+
+function retryStream() {
+    refreshStream();
+}
+
+function showError(title, message) {
+    document.getElementById('cctvLoading').classList.add('hidden');
+    document.getElementById('cctvError').classList.remove('hidden');
+    document.getElementById('cctvErrorMessage').textContent = `${title}: ${message}`;
+}
+
+function hideAllPlayers() {
+    document.getElementById('cctvLoading').classList.add('hidden');
+    document.getElementById('cctvError').classList.add('hidden');
+    document.getElementById('noCCTVSection').classList.add('hidden');
+    document.getElementById('cctvSection').classList.add('hidden');
+    document.getElementById('liveBadge').classList.add('hidden');
+    document.getElementById('streamInfo').classList.add('hidden');
+}
+
+function updateLoadingProgress(message, percent) {
+    document.getElementById('loadingProgress').textContent = message;
+    document.getElementById('loadingBar').style.width = percent + '%';
+}
+
+function toggleFullscreen() {
+    const elem = document.querySelector('.aspect-video');
+    if (!document.fullscreenElement) {
+        elem.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.getElementById('machineModal').classList.contains('hidden')) {
+        closeMachineModalBtn();
+    }
+});
+
+// ==================== ENHANCED SEARCH ====================
+document.getElementById('machineSearch')?.addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const machineCards = document.querySelectorAll('.machine-card');
+    
+    machineCards.forEach(card => {
+        const machineName = card.dataset.machineName || '';
+        const operatorName = card.dataset.operatorName || '';
+        const jobNumber = card.dataset.jobNumber || '';
+        
+        const matches = machineName.includes(searchTerm) || 
+                       operatorName.includes(searchTerm) || 
+                       jobNumber.includes(searchTerm);
+        
+        card.style.display = matches ? 'block' : 'none';
+    });
+});
+
+console.log('[Dashboard] Enhanced HLS Live Monitoring with Detailed Modal initialized');
+</script>
+{% endblock %}

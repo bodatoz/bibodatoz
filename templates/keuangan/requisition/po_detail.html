@@ -1,0 +1,250 @@
+{% extends 'keuangan/base.html' %}
+{% load static humanize %}
+
+{% block title %}PO {{ po.po_number }}{% endblock %}
+{% block page_title %}Purchase Order Detail{% endblock %}
+
+{% block content %}
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <div class="flex items-center space-x-3">
+        {% if po.status == 'draft' %}
+        <form method="post" action="{% url 'keuangan:po_submit' po.po_number %}" 
+            onsubmit="return confirm('Submit PO ini untuk approval?')">
+            {% csrf_token %}
+            <button type="submit" 
+                    class="px-5 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-paper-plane"></i>
+                <span>Submit for Approval</span>
+            </button>
+        </form>
+        {% endif %}
+        
+        <!-- UPDATED: Tombol Download PDF (bukan print) -->
+        <a href="{% url 'keuangan:po_pdf' po.po_number %}" 
+        target="_blank"
+        class="px-5 py-2.5 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors font-medium flex items-center space-x-2">
+            <i class="fas fa-file-pdf"></i>
+            <span>Download PDF</span>
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Status</div>
+                {% if po.status == 'draft' %}
+                <span class="inline-block px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-bold">Draft</span>
+                {% elif po.status == 'pending_approval' %}
+                <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-bold">Pending</span>
+                {% elif po.status == 'approved' %}
+                <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-bold">Approved</span>
+                {% elif po.status == 'declined' %}
+                <span class="inline-block px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-bold">Declined</span>
+                {% elif po.status == 'partial' %}
+                <span class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">Partial Received</span>
+                {% elif po.status == 'completed' %}
+                <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold">Completed</span>
+                {% endif %}
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">GR Reference</div>
+                <a href="{% url 'keuangan:gr_detail' po.gr.gr_number %}" 
+                   class="text-sm font-bold text-emerald-600 hover:text-emerald-800">
+                    {{ po.gr.gr_number }}
+                </a>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">PO Date</div>
+                <div class="text-sm font-bold text-slate-800">{{ po.po_date|date:"d M Y" }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Total Amount</div>
+                <div class="text-sm font-bold text-emerald-600">Rp {{ total_amount|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+
+        {% if po.status in 'approved,partial,completed' %}
+        <div class="mt-6 pt-6 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-slate-700">Receiving Progress</span>
+                <span class="text-sm font-bold text-slate-800">{{ received_percentage|floatformat:0 }}%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3">
+                <div class="bg-gradient-to-r from-emerald-500 to-teal-600 h-3 rounded-full transition-all" 
+                     style="width: {{ received_percentage }}%"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-timeline text-emerald-500"></i>
+            <span>Workflow Timeline</span>
+        </h3>
+        
+        <div class="space-y-4">
+            {% for step in timeline %}
+            <div class="flex items-start space-x-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center {% if step.completed %}bg-{{ step.color }}-100 text-{{ step.color }}-600{% else %}bg-slate-100 text-slate-400{% endif %}">
+                    <i class="fas {{ step.icon }}"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-bold text-slate-800">{{ step.label }}</div>
+                    {% if step.timestamp %}
+                    <div class="text-sm text-slate-500">{{ step.timestamp|date:"d M Y H:i" }}</div>
+                    {% endif %}
+                    {% if step.user %}
+                    <div class="text-xs text-slate-500">by {{ step.user.full_name }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-boxes text-emerald-500"></i>
+            <span>Items</span>
+        </h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">SKU</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Item Name</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Qty Ordered</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Qty Received</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Unit Price</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in items %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono text-sm text-slate-700">{{ item.item.sku }}</td>
+                        <td class="px-4 py-3 text-sm text-slate-800">{{ item.item.name }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold text-slate-800">{{ item.quantity_ordered|intcomma }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ item.item.uom_purchase }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold {% if item.quantity_received >= item.quantity_ordered %}text-emerald-600{% else %}text-blue-600{% endif %}">
+                                {{ item.quantity_received|intcomma }}
+                            </span>
+                            {% if item.quantity_received < item.quantity_ordered %}
+                            <div class="text-xs text-amber-600 mt-1">
+                                Remaining: {{ item.get_remaining_quantity|intcomma }}
+                            </div>
+                            {% else %}
+                            <div class="text-xs text-emerald-600 mt-1">
+                                <i class="fas fa-check-circle"></i> Complete
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right font-medium text-slate-700">
+                            Rp {{ item.unit_price|floatformat:0|intcomma }}
+                        </td>
+                        <td class="px-4 py-3 text-right font-bold text-emerald-600">
+                            Rp {{ item.total_amount|floatformat:0|intcomma }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="bg-emerald-50 border-t-2 border-emerald-200">
+                        <td colspan="5" class="px-4 py-4 text-right font-bold text-slate-800">GRAND TOTAL:</td>
+                        <td class="px-4 py-4 text-right font-bold text-emerald-700 text-lg">
+                            Rp {{ total_amount|floatformat:0|intcomma }}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    {% if can_approve and po.status == 'pending_approval' %}
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-gavel text-emerald-500"></i>
+            <span>Approval Action</span>
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form method="post" action="{% url 'keuangan:po_approve' po.po_number %}" 
+                  onsubmit="return confirm('Approve PO ini?')">
+                {% csrf_token %}
+                <div class="p-4 bg-emerald-50 rounded-lg border border-emerald-200">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Approval Notes (Optional)</label>
+                    <textarea name="notes" rows="2" 
+                              class="w-full px-3 py-2 border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm mb-3"></textarea>
+                    <button type="submit" 
+                            class="w-full px-4 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium flex items-center justify-center space-x-2">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Approve</span>
+                    </button>
+                </div>
+            </form>
+            
+            <form method="post" action="{% url 'keuangan:po_decline' po.po_number %}" 
+                  onsubmit="return confirm('Decline PO ini?')">
+                {% csrf_token %}
+                <div class="p-4 bg-rose-50 rounded-lg border border-rose-200">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">Decline Reason <span class="text-rose-500">*</span></label>
+                    <textarea name="reason" rows="2" required
+                              class="w-full px-3 py-2 border border-rose-200 rounded-lg focus:ring-2 focus:ring-rose-500 text-sm mb-3"></textarea>
+                    <button type="submit" 
+                            class="w-full px-4 py-2.5 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors font-medium flex items-center justify-center space-x-2">
+                        <i class="fas fa-times-circle"></i>
+                        <span>Decline</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if po.approved_by %}
+    <div class="bg-emerald-50 rounded-xl border border-emerald-200 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-check-circle text-emerald-600 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-emerald-800 mb-1">Approved</div>
+                <div class="text-sm text-emerald-700">
+                    Approved by <span class="font-bold">{{ po.approved_by.full_name }}</span> 
+                    on {{ po.approved_at|date:"d M Y H:i" }}
+                </div>
+                {% if po.approval_notes %}
+                <div class="text-sm text-emerald-600 mt-2 p-3 bg-white rounded-lg">{{ po.approval_notes }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if po.declined_by %}
+    <div class="bg-rose-50 rounded-xl border border-rose-200 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-times-circle text-rose-600 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-rose-800 mb-1">Declined</div>
+                <div class="text-sm text-rose-700">
+                    Declined by <span class="font-bold">{{ po.declined_by.full_name }}</span> 
+                    on {{ po.declined_at|date:"d M Y H:i" }}
+                </div>
+                <div class="text-sm text-rose-600 mt-2 p-3 bg-white rounded-lg">
+                    <strong>Reason:</strong> {{ po.decline_reason }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

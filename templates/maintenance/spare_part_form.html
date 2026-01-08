@@ -1,0 +1,307 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+{% load widget_tweaks %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Spare Part{% endblock %}
+
+{% block page_title %}{% if is_edit %}Edit{% else %}Add{% endif %} Spare Part{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_history' %}">Maintenance History</a></li>
+<li class="breadcrumb-item"><a href="{% url 'maintenance:maintenance_detail' log.id %}">Maintenance Detail</a></li>
+<li class="breadcrumb-item active">{% if is_edit %}Edit{% else %}Add{% endif %} Spare Part</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:maintenance_detail' log.id %}" class="btn btn-light">
+    <i class="fas fa-arrow-left me-2"></i>Back to Detail
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Maintenance Info Alert -->
+        <div class="alert alert-primary border-0 mb-4" style="background: linear-gradient(135deg, rgba(64, 81, 137, 0.1) 0%, rgba(64, 81, 137, 0.05) 100%); border-left: 4px solid var(--vz-primary) !important;">
+            <div class="d-flex align-items-start">
+                <div class="avatar-sm me-3 flex-shrink-0">
+                    <span class="avatar-title rounded-circle bg-primary-subtle text-primary">
+                        <i class="fas fa-info-circle fa-lg"></i>
+                    </span>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-2 fw-semibold">Maintenance Information</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="text-muted fw-medium font-size-12 mb-1">Machine</label>
+                            <div class="fw-semibold">{{ log.machine.machine_name }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="text-muted fw-medium font-size-12 mb-1">Type</label>
+                            <div>
+                                <span class="badge bg-info">{{ log.maintenance_type.name }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="text-muted fw-medium font-size-12 mb-1">Date</label>
+                            <div class="fw-semibold">{{ log.scheduled_date|date:"d M Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-cog text-primary me-2"></i>
+                    {% if is_edit %}Edit{% else %}Add{% endif %} Spare Part Details
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if form.errors %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:
+                    </h5>
+                    <ul class="mb-0">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endif %}
+                
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <!-- Part Information Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-tag text-primary me-2"></i>
+                            Part Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Part Name -->
+                            <div class="col-md-8">
+                                <label class="form-label fw-medium">
+                                    Part Name <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.part_name class="form-control" placeholder="e.g., V-Belt Type A, Oil Filter" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Complete name of the spare part
+                                </small>
+                            </div>
+
+                            <!-- Part Number -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">
+                                    Part Number
+                                </label>
+                                {% render_field form.part_number class="form-control" placeholder="e.g., PN-001" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    SKU/Part number
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity & Pricing Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-calculator text-success me-2"></i>
+                            Quantity & Pricing
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Quantity -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">
+                                    Quantity <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.quantity class="form-control" placeholder="0" type="number" step="0.01" %}
+                                <small class="form-text text-muted">
+                                    Number of units used
+                                </small>
+                            </div>
+
+                            <!-- Unit -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">
+                                    Unit <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.unit class="form-control" placeholder="e.g., pcs, meter" %}
+                                <small class="form-text text-muted">
+                                    pcs, meter, liter, kg, etc.
+                                </small>
+                            </div>
+
+                            <!-- Unit Price -->
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">
+                                    Unit Price (Rp) <span class="text-danger">*</span>
+                                </label>
+                                {% render_field form.unit_price class="form-control" placeholder="0" type="number" step="0.01" %}
+                                <small class="form-text text-muted">
+                                    Price per unit
+                                </small>
+                            </div>
+
+                            <!-- Total Cost Display -->
+                            <div class="col-12">
+                                <div class="p-3 rounded" style="background: linear-gradient(135deg, rgba(10, 179, 156, 0.1) 0%, rgba(10, 179, 156, 0.05) 100%); border: 1px solid rgba(10, 179, 156, 0.3);">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <label class="text-muted fw-medium mb-0 font-size-13">
+                                                <i class="fas fa-calculator me-1"></i>
+                                                Calculated Total Cost:
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <h4 class="mb-0 text-success" id="total-cost">Rp 0</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Information Section -->
+                    <div class="mb-4">
+                        <h5 class="card-title mb-3 pb-2 border-bottom">
+                            <i class="fas fa-file-alt text-info me-2"></i>
+                            Additional Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                            <!-- Warehouse Reference -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-warehouse text-warning me-1"></i>
+                                    Warehouse Reference
+                                </label>
+                                {% render_field form.warehouse_reference class="form-control" placeholder="e.g., WH-2024-001" %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Warehouse transaction reference number
+                                </small>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="col-12">
+                                <label class="form-label fw-medium">
+                                    <i class="fas fa-sticky-note text-warning me-1"></i>
+                                    Notes (Optional)
+                                </label>
+                                {% render_field form.notes class="form-control" rows="3" placeholder="Any additional notes about this spare part..." %}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Additional information or observations
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="mt-4 pt-3 border-top d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            {% if is_edit %}Update{% else %}Add{% endif %} Spare Part
+                        </button>
+                        <a href="{% url 'maintenance:maintenance_detail' log.id %}" class="btn btn-light">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        {% if is_edit %}
+                        <button type="reset" class="btn btn-secondary ms-auto">
+                            <i class="fas fa-undo me-2"></i>Reset Changes
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-question-circle text-info me-2"></i>
+                    Spare Part Entry Guidelines
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li class="mb-2">
+                        <strong>Part Name:</strong> Use clear, descriptive names (e.g., "V-Belt Type A 50cm" not just "Belt")
+                    </li>
+                    <li class="mb-2">
+                        <strong>Part Number:</strong> Include manufacturer part number or SKU for accurate tracking
+                    </li>
+                    <li class="mb-2">
+                        <strong>Quantity:</strong> Enter exact quantity used, supports decimal values
+                    </li>
+                    <li class="mb-2">
+                        <strong>Unit:</strong> Use standard units (pcs for pieces, m for meters, L for liters, kg for weight)
+                    </li>
+                    <li>
+                        <strong>Warehouse Reference:</strong> Link to warehouse transaction for inventory reconciliation
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Calculate total cost dynamically
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityInput = document.querySelector('input[name="quantity"]');
+    const unitPriceInput = document.querySelector('input[name="unit_price"]');
+    const totalCostDisplay = document.getElementById('total-cost');
+
+    function calculateTotal() {
+        const quantity = parseFloat(quantityInput.value) || 0;
+        const unitPrice = parseFloat(unitPriceInput.value) || 0;
+        const total = quantity * unitPrice;
+        
+        // Format as Indonesian Rupiah
+        totalCostDisplay.textContent = 'Rp ' + total.toLocaleString('id-ID', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+        
+        // Add animation effect
+        totalCostDisplay.style.transform = 'scale(1.05)';
+        setTimeout(() => {
+            totalCostDisplay.style.transform = 'scale(1)';
+        }, 200);
+    }
+
+    // Add event listeners
+    if (quantityInput && unitPriceInput) {
+        quantityInput.addEventListener('input', calculateTotal);
+        unitPriceInput.addEventListener('input', calculateTotal);
+        
+        // Calculate on page load
+        calculateTotal();
+    }
+    
+    // Add smooth transition for total cost
+    if (totalCostDisplay) {
+        totalCostDisplay.style.transition = 'transform 0.2s ease';
+    }
+});
+</script>
+{% endblock %}

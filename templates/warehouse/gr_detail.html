@@ -1,0 +1,408 @@
+<!-- templates/warehouse/gr_detail.html - FULLY FIXED VERSION -->
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}GR {{ gr.gr_number }}{% endblock %}
+{% block page_title %}GR Detail{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="{% url 'warehouse:general_requisition_list' %}" 
+               class="w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
+                <i class="fas fa-arrow-left text-slate-600"></i>
+            </a>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">{{ gr.gr_number }}</h2>
+                <p class="text-sm text-slate-500">{{ gr.get_jenis_permintaan_display }}</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            {% if gr.status == 'draft' and gr.created_by == request.user %}
+            <div x-data="{ 
+                showSubmitModal: false, 
+                signaturePad: null, 
+                isSubmitting: false,
+                hasSignature: false
+            }">
+                <!-- ✅ Submit Button triggers modal -->
+                <button @click="showSubmitModal = true" 
+                        type="button"
+                        class="px-5 py-2.5 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors font-medium flex items-center space-x-2">
+                    <i class="fas fa-signature"></i>
+                    <span>Sign & Submit for Approval</span>
+                </button>
+                
+                <!-- ✅ Submit Signature Modal -->
+                <template x-teleport="body">
+                    <div x-show="showSubmitModal" 
+                         x-cloak
+                         class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                        
+                        <!-- Backdrop -->
+                        <div x-show="showSubmitModal"
+                             x-transition:enter="transition ease-out duration-300"
+                             x-transition:enter-start="opacity-0"
+                             x-transition:enter-end="opacity-100"
+                             x-transition:leave="transition ease-in duration-200"
+                             x-transition:leave-start="opacity-100"
+                             x-transition:leave-end="opacity-0"
+                             @click="showSubmitModal = false"
+                             class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+                        <!-- Modal Content -->
+                        <div x-show="showSubmitModal"
+                             x-transition:enter="transition ease-out duration-300"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-200"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             x-init="
+                                 $watch('showSubmitModal', value => {
+                                     if (value) {
+                                         setTimeout(() => {
+                                             const canvas = document.getElementById('submit-signature-canvas');
+                                             if (canvas && !signaturePad) {
+                                                 signaturePad = new SignaturePad(canvas, {
+                                                     backgroundColor: 'rgb(255, 255, 255)',
+                                                     penColor: 'rgb(0, 0, 0)',
+                                                     minWidth: 1,
+                                                     maxWidth: 3,
+                                                     throttle: 16
+                                                 });
+                                                 
+                                                 function resizeCanvas() {
+                                                     const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                                                     const rect = canvas.getBoundingClientRect();
+                                                     canvas.width = rect.width * ratio;
+                                                     canvas.height = rect.height * ratio;
+                                                     const ctx = canvas.getContext('2d');
+                                                     ctx.scale(ratio, ratio);
+                                                     
+                                                     if (signaturePad && !signaturePad.isEmpty()) {
+                                                         const data = signaturePad.toData();
+                                                         signaturePad.clear();
+                                                         signaturePad.fromData(data);
+                                                     }
+                                                 }
+                                                 
+                                                 resizeCanvas();
+                                                 window.addEventListener('resize', resizeCanvas);
+                                                 
+                                                 canvas.addEventListener('mousedown', () => { hasSignature = true; });
+                                                 canvas.addEventListener('touchstart', () => { hasSignature = true; });
+                                                 
+                                                 console.log('SignaturePad initialized');
+                                             }
+                                         }, 100);
+                                     } else {
+                                         if (signaturePad) {
+                                             signaturePad.clear();
+                                             hasSignature = false;
+                                         }
+                                     }
+                                 });
+                             "
+                             @click.stop
+                             class="relative bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl z-50">
+                            
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fas fa-signature text-yellow-600"></i>
+                                    Sign & Submit GR for Approval
+                                </h4>
+                                <button @click="showSubmitModal = false; if(signaturePad) signaturePad.clear();" 
+                                        type="button"
+                                        class="text-slate-400 hover:text-slate-600 transition-colors">
+                                    <i class="fas fa-times text-xl"></i>
+                                </button>
+                            </div>
+
+                            <form method="post" 
+                                  action="{% url 'warehouse:general_requisition_submit' gr.gr_number %}"
+                                  @submit.prevent="
+                                      if (!signaturePad || signaturePad.isEmpty()) {
+                                          alert('Please provide your digital signature');
+                                          return false;
+                                      }
+                                      
+                                      const signatureData = signaturePad.toDataURL('image/png');
+                                      document.getElementById('submit-signature-data-input').value = signatureData;
+                                      
+                                      console.log('Submitting signature:', signatureData.substring(0, 50) + '...');
+                                      
+                                      isSubmitting = true;
+                                      $el.submit();
+                                  ">
+                                {% csrf_token %}
+                                
+                                <input type="hidden" id="submit-signature-data-input" name="signature_data">
+                                
+                                <!-- Signature Pad -->
+                                <div class="mb-4">
+                                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                                        <i class="fas fa-pen-fancy text-indigo-500 mr-1"></i>
+                                        Your Digital Signature <span class="text-rose-500">*</span>
+                                    </label>
+                                    
+                                    <div class="bg-white rounded-xl p-4 border-2 border-indigo-300">
+                                        <canvas id="submit-signature-canvas" 
+                                                width="600" 
+                                                height="200"
+                                                class="w-full border border-slate-300 rounded-lg cursor-crosshair"
+                                                style="touch-action: none; max-width: 100%; height: 160px;">
+                                        </canvas>
+                                        
+                                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-200">
+                                            <div class="text-xs text-slate-600">
+                                                <i class="fas fa-info-circle text-indigo-500 mr-1"></i>
+                                                Sign above using mouse or touchscreen
+                                            </div>
+                                            <button type="button" 
+                                                    @click="if(signaturePad) { signaturePad.clear(); hasSignature = false; }"
+                                                    class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
+                                                <i class="fas fa-eraser mr-1"></i>Clear
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <p class="text-xs text-amber-600 mt-2">
+                                        <i class="fas fa-shield-check mr-1"></i>
+                                        By signing, you authorize this General Requisition to be sent for supervisor approval
+                                    </p>
+                                </div>
+
+                                <!-- Info Alert -->
+                                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                                    <p class="text-sm text-yellow-800">
+                                        <i class="fas fa-info-circle mr-2"></i>
+                                        After submission, this GR will be sent to supervisor for approval. You cannot edit it once submitted.
+                                    </p>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="flex space-x-3">
+                                    <button type="button" 
+                                            @click="showSubmitModal = false; if(signaturePad) signaturePad.clear();" 
+                                            class="flex-1 py-3 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors font-semibold">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" 
+                                            :disabled="isSubmitting"
+                                            class="flex-1 py-3 bg-yellow-600 hover:bg-yellow-500 text-white rounded-xl font-bold shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span x-show="!isSubmitting">
+                                            <i class="fas fa-signature mr-2"></i>Submit for Approval
+                                        </span>
+                                        <span x-show="isSubmitting">
+                                            <i class="fas fa-spinner fa-spin mr-2"></i>Submitting...
+                                        </span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            
+            <!-- Delete Button -->
+            <form method="post" action="{% url 'warehouse:general_requisition_delete' gr.gr_number %}" 
+                  onsubmit="return confirm('⚠️ PERHATIAN!\n\nAnda yakin ingin menghapus GR ini?\nGR Number: {{ gr.gr_number }}\n\nSemua data GR dan item-nya akan dihapus permanen!\n\nKlik OK untuk menghapus atau Cancel untuk membatalkan.')">
+                {% csrf_token %}
+                <button type="submit" 
+                        class="px-5 py-2.5 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors font-medium flex items-center space-x-2">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Delete</span>
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if gr.status == 'approved' %}
+            <a href="{% url 'warehouse:purchase_order_create_from_gr' gr.gr_number %}" 
+               class="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Create PO</span>
+            </a>
+            {% endif %}
+            
+            <!-- PDF Buttons -->
+            {% if gr.status != 'draft' %}
+            <div class="flex items-center gap-2">
+                <a href="{% url 'warehouse:general_requisition_pdf' gr.gr_number %}" 
+                   target="_blank"
+                   class="px-5 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium flex items-center space-x-2">
+                    <i class="fas fa-eye"></i>
+                    <span>View PDF</span>
+                </a>
+                
+                <a href="{% url 'warehouse:general_requisition_pdf' gr.gr_number %}?download=1" 
+                   class="px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2">
+                    <i class="fas fa-download"></i>
+                    <span>Download</span>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Rest of content remains the same -->
+    <!-- Draft Notice -->
+    {% if gr.status == 'draft' %}
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-info-circle text-amber-600 text-xl mt-0.5"></i>
+            <div class="flex-1">
+                <div class="font-bold text-amber-800 mb-1">Draft Status</div>
+                <div class="text-sm text-amber-700">
+                    GR ini masih dalam status <strong>Draft</strong>. 
+                    {% if gr.created_by == request.user %}
+                    Click <strong>"Sign & Submit for Approval"</strong> to submit with your digital signature.
+                    {% else %}
+                    Menunggu creator untuk submit.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Status & Info -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Status</div>
+                {% if gr.status == 'draft' %}
+                <span class="inline-block px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-bold">Draft</span>
+                {% elif gr.status == 'pending_approval' %}
+                <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-bold animate-pulse">Pending Supervisor Approval</span>
+                {% elif gr.status == 'approved' %}
+                <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-bold">Approved</span>
+                {% elif gr.status == 'declined' %}
+                <span class="inline-block px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-bold">Declined</span>
+                {% elif gr.status == 'completed' %}
+                <span class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">Completed</span>
+                {% endif %}
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Created By</div>
+                <div class="text-sm font-bold text-slate-800">{{ gr.created_by_fullname }}</div>
+                <div class="text-xs text-slate-500">{{ gr.created_by_role }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Created At</div>
+                <div class="text-sm font-bold text-slate-800">{{ gr.created_at|date:"d M Y H:i" }}</div>
+            </div>
+            
+            <div>
+                <div class="text-xs text-slate-500 font-medium mb-1">Total Items</div>
+                <div class="text-sm font-bold text-slate-800">{{ items|length }} items</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-timeline text-blue-500"></i>
+            <span>Workflow Timeline</span>
+        </h3>
+        
+        <div class="space-y-4">
+            {% for step in timeline %}
+            <div class="flex items-start space-x-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center {% if step.completed %}bg-{{ step.color }}-100 text-{{ step.color }}-600{% else %}bg-slate-100 text-slate-400{% endif %}">
+                    <i class="fas {{ step.icon }}"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-bold text-slate-800">{{ step.label }}</div>
+                    {% if step.timestamp %}
+                    <div class="text-sm text-slate-500">{{ step.timestamp|date:"d M Y H:i" }}</div>
+                    {% endif %}
+                    {% if step.user %}
+                    <div class="text-xs text-slate-500">by {{ step.user.full_name }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+            <i class="fas fa-boxes text-blue-500"></i>
+            <span>Items</span>
+        </h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200">
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">SKU</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Item Name</th>
+                        <th class="px-4 py-3 text-right text-xs font-bold text-slate-600 uppercase">Quantity</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for item in items %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono text-sm text-slate-700">{{ item.item.sku }}</td>
+                        <td class="px-4 py-3 text-sm text-slate-800">{{ item.item.name }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-bold text-slate-800">{{ item.quantity_requested }}</span>
+                            <span class="text-xs text-slate-500 ml-1">{{ item.item.uom_purchase }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-sm text-slate-600">{{ item.notes|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Approval/Decline Info -->
+    {% if gr.approved_by %}
+    <div class="bg-emerald-50 rounded-xl border border-emerald-200 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-check-circle text-emerald-600 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-emerald-800 mb-1">Approved by Supervisor</div>
+                <div class="text-sm text-emerald-700">
+                    Approved by <span class="font-bold">{{ gr.approved_by.full_name }}</span> 
+                    on {{ gr.approved_at|date:"d M Y H:i" }}
+                </div>
+                {% if gr.approval_notes %}
+                <div class="text-sm text-emerald-600 mt-2 p-3 bg-white rounded-lg">{{ gr.approval_notes }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if gr.declined_by %}
+    <div class="bg-rose-50 rounded-xl border border-rose-200 p-6">
+        <div class="flex items-start space-x-3">
+            <i class="fas fa-times-circle text-rose-600 text-2xl mt-1"></i>
+            <div>
+                <div class="font-bold text-rose-800 mb-1">Declined by Supervisor</div>
+                <div class="text-sm text-rose-700">
+                    Declined by <span class="font-bold">{{ gr.declined_by.full_name }}</span> 
+                    on {{ gr.declined_at|date:"d M Y H:i" }}
+                </div>
+                <div class="text-sm text-rose-600 mt-2 p-3 bg-white rounded-lg">
+                    <strong>Reason:</strong> {{ gr.decline_reason }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

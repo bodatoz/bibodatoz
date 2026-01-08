@@ -1,0 +1,339 @@
+{% extends 'admin_produksi/base.html' %}
+{% load humanize %}
+
+{% block title %}Machines & CCTV - Admin Produksi{% endblock %}
+{% block page_title %}Machines Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.7), rgba(15, 23, 32, 0.8));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-gradient {
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(15, 23, 42, 0.5));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .form-section {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(14, 165, 164, 0.1));
+        border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .glass-input {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-input:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .glass-input::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+    }
+
+    .glass-select {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .glass-select:focus {
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(14, 165, 164, 0.5);
+        box-shadow: 0 0 0 4px rgba(14, 165, 164, 0.1);
+        outline: none;
+    }
+
+    .data-table {
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(15, 23, 32, 0.7));
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table thead {
+        background: rgba(30, 41, 59, 0.5);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(14, 165, 164, 0.05);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-filter {
+        background: rgba(30, 41, 59, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .btn-filter:hover {
+        background: rgba(30, 41, 59, 0.8);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-reset {
+        background: rgba(71, 85, 105, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+    }
+
+    .btn-reset:hover {
+        background: rgba(71, 85, 105, 0.3);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Header with Stats -->
+    <div class="header-gradient rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3);">
+                        <i class="fas fa-cogs" style="color: #60a5fa;"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-100">Production Machines & CCTV</h2>
+                </div>
+                <p class="text-slate-400 text-sm ml-1">
+                    Total: <span class="font-bold text-slate-200">{{ total_machines }}</span> machines • 
+                    <span class="font-bold" style="color: #a78bfa;">{{ machines_with_cctv }}</span> with CCTV
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Machine Form -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="form-section px-6 py-4">
+            <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-plus-circle" style="color: #34d399;"></i>
+                Add New Machine
+            </h3>
+            <p class="text-sm text-slate-400 mt-1">Configure machine parameters (CCTV can be added later via Edit)</p>
+        </div>
+        
+        <div class="p-6">
+            <form method="POST" action="{% url 'admin_produksi:machines' %}" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Machine Basic Info -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                            Machine Name <span style="color: #f87171;">*</span>
+                        </label>
+                        <input type="text" name="machine_name" required
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                               placeholder="e.g., Offset Heidelberg 1">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                            Rate (per hour) <span style="color: #f87171;">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-2.5 text-slate-500 text-sm font-bold">Rp</span>
+                            <input type="number" name="machine_rates" required step="0.01" min="0"
+                                   class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition"
+                                   placeholder="50,000">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-2" style="color: rgba(148, 163, 184, 0.8);">
+                            Avg Speed (per hour) <span style="color: #f87171;">*</span>
+                        </label>
+                        <input type="number" name="average_speed_rate" required step="0.01" min="0"
+                               class="glass-input w-full px-4 py-2.5 rounded-xl transition"
+                               placeholder="e.g., 5,000">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex justify-end pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    <button type="submit" class="btn-primary px-8 py-3 text-white rounded-xl font-bold transition flex items-center gap-2">
+                        <i class="fas fa-save"></i>
+                        <span>Save Machine</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="glass-card rounded-2xl p-5">
+        <form method="GET" class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1 relative">
+                <input type="text" name="search" value="{{ search_query }}" 
+                       placeholder="Search machine name or CCTV brand..."
+                       class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl transition">
+                <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-500"></i>
+            </div>
+
+            <div class="w-full md:w-48 relative">
+                <select name="status" 
+                        class="glass-select w-full pl-4 pr-10 py-2.5 rounded-xl transition appearance-none cursor-pointer">
+                    <option value="">All Status</option>
+                    <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>Active</option>
+                    <option value="INACTIVE" {% if status_filter == 'INACTIVE' %}selected{% endif %}>Inactive</option>
+                    <option value="MAINTENANCE" {% if status_filter == 'MAINTENANCE' %}selected{% endif %}>Maintenance</option>
+                </select>
+                <i class="fas fa-chevron-down absolute right-3.5 top-3.5 text-slate-500 pointer-events-none"></i>
+            </div>
+
+            <div class="w-full md:w-48 relative">
+                <select name="cctv" 
+                        class="glass-select w-full pl-4 pr-10 py-2.5 rounded-xl transition appearance-none cursor-pointer">
+                    <option value="">CCTV: All</option>
+                    <option value="yes" {% if cctv_filter == 'yes' %}selected{% endif %}>With CCTV</option>
+                    <option value="no" {% if cctv_filter == 'no' %}selected{% endif %}>Without CCTV</option>
+                </select>
+                <i class="fas fa-chevron-down absolute right-3.5 top-3.5 text-slate-500 pointer-events-none"></i>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" 
+                        class="btn-filter px-6 py-2.5 rounded-xl font-bold transition">
+                    Filter
+                </button>
+                <a href="{% url 'admin_produksi:machines' %}" 
+                   class="btn-reset px-4 py-2.5 rounded-xl transition" title="Reset">
+                    <i class="fas fa-redo-alt"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Machines Table -->
+    <div class="data-table rounded-2xl overflow-hidden">
+        {% if machines %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-xs font-bold uppercase tracking-wider" style="color: rgba(148, 163, 184, 0.9);">
+                        <th class="px-6 py-4">Machine Name</th>
+                        <th class="px-6 py-4 text-center">Status</th>
+                        <th class="px-6 py-4 text-center">CCTV</th>
+                        <th class="px-6 py-4 text-right">Rate / Hour</th>
+                        <th class="px-6 py-4 text-right">Avg Speed</th>
+                        <th class="px-6 py-4 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    {% for machine in machines %}
+                    <tr class="group">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                                    <i class="fas fa-cog"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-100">{{ machine.machine_name }}</p>
+                                    {% if machine.cctv_brand %}
+                                    <p class="text-xs" style="color: #a78bfa;"><i class="fas fa-video mr-1"></i>{{ machine.cctv_brand }}</p>
+                                    {% else %}
+                                    <p class="text-xs text-slate-500">Added: {{ machine.created_at|date:"d M Y" }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if machine.status == 'ACTIVE' %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                    <i class="fas fa-check-circle"></i> Active
+                                </span>
+                            {% elif machine.status == 'INACTIVE' %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                                    <i class="fas fa-power-off"></i> Inactive
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">
+                                    <i class="fas fa-wrench"></i> Maintenance
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if machine.has_cctv %}
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background: rgba(167, 139, 250, 0.15); color: #a78bfa; border: 1px solid rgba(167, 139, 250, 0.3);">
+                                    <i class="fas fa-video"></i> {{ machine.get_cctv_type_display }}
+                                </span>
+                            {% else %}
+                                <span class="text-slate-600 text-xs">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right font-mono font-medium text-slate-300">
+                            Rp {{ machine.machine_rates|floatformat:0|intcomma }}
+                        </td>
+                        <td class="px-6 py-4 text-right font-mono font-medium" style="color: #60a5fa;">
+                            {{ machine.average_speed_rate|floatformat:0|intcomma }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <a href="{% url 'admin_produksi:edit_machine' machine.id %}" 
+                                   class="p-2 rounded-lg transition" 
+                                   style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="POST" action="{% url 'admin_produksi:delete_machine' machine.id %}" 
+                                      onsubmit="return confirm('Hapus mesin {{ machine.machine_name }}?');" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" 
+                                            class="p-2 rounded-lg transition"
+                                            style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);"
+                                            title="Delete">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-16" style="background: rgba(15, 23, 42, 0.3);">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style="background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255, 255, 255, 0.05);">
+                <i class="fas fa-cogs text-4xl" style="color: rgba(71, 85, 105, 0.5);"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-200 mb-1">No Machines Found</h3>
+            <p class="text-slate-400 text-sm mb-6">
+                {% if search_query or status_filter or cctv_filter %}
+                    No machines match your filters.
+                {% else %}
+                    Start by adding your first production machine.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

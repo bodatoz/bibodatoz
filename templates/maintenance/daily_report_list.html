@@ -1,0 +1,282 @@
+{% extends 'maintenance/base.html' %}
+{% load humanize %}
+
+{% block title %}Daily Reports{% endblock %}
+
+{% block page_title %}Daily Maintenance Reports{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Daily Reports</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'maintenance:daily_report_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>New Report
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Total Reports</p>
+                        <h4 class="mb-0">{{ reports.count|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-primary-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-file-alt text-primary"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">This Week</p>
+                        <h4 class="mb-0">{{ reports.count|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-success-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-calendar-week text-success"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">Machine Reports</p>
+                        <h4 class="mb-0">{{ reports|length|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-info-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-cog text-info"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="card mini-stats-wid">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <p class="text-muted fw-medium mb-2">With Issues</p>
+                        <h4 class="mb-0">{{ reports.count|default:0 }}</h4>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm rounded bg-warning-subtle">
+                            <span class="avatar-title">
+                                <i class="fas fa-exclamation-triangle text-warning"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters & Search -->
+<div class="card mb-4">
+    <div class="card-header align-items-center d-flex">
+        <h4 class="card-title mb-0 flex-grow-1">
+            <i class="fas fa-filter text-primary me-2"></i>
+            Filters & Search
+        </h4>
+        <div class="flex-shrink-0">
+            <a href="{% url 'maintenance:daily_report_create' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus me-2"></i>New Report
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <!-- Search -->
+            <div class="col-md-12">
+                <label class="form-label fw-medium">
+                    <i class="fas fa-search me-2 text-primary"></i>Search
+                </label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Search by title or description..." value="{{ search }}">
+            </div>
+            
+            <!-- Filters Row -->
+            <div class="col-md-3">
+                <label class="form-label fw-medium">Report Type</label>
+                <select name="report_type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="machine" {% if report_type == 'machine' %}selected{% endif %}>Machine Report</option>
+                    <option value="general" {% if report_type == 'general' %}selected{% endif %}>General Report</option>
+                    <option value="inspection" {% if report_type == 'inspection' %}selected{% endif %}>Inspection Report</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label fw-medium">Machine</label>
+                <select name="machine" class="form-select">
+                    <option value="">All Machines</option>
+                    {% for m in machines %}
+                    <option value="{{ m.id }}" {% if machine_id == m.id|stringformat:"s" %}selected{% endif %}>
+                        {{ m.machine_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-2">
+                <label class="form-label fw-medium">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            
+            <div class="col-md-2">
+                <label class="form-label fw-medium">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Reports List -->
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title mb-0">
+            <i class="fas fa-list text-primary me-2"></i>
+            Reports List
+        </h4>
+    </div>
+    <div class="card-body p-0">
+        {% if reports %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 120px;">Date</th>
+                        <th style="min-width: 100px;">Type</th>
+                        <th style="min-width: 200px;">Title</th>
+                        <th style="min-width: 150px;">Machine</th>
+                        <th style="min-width: 150px;">Reporter</th>
+                        <th style="min-width: 120px;">Created</th>
+                        <th class="text-center" style="min-width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ report.report_date|date:"d M Y" }}</div>
+                            <small class="text-muted font-size-12">{{ report.report_date|date:"l" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if report.report_type == 'machine' %}primary{% elif report.report_type == 'inspection' %}info{% else %}secondary{% endif %}">
+                                {{ report.get_report_type_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ report.title|truncatewords:8 }}</div>
+                            {% if report.issues_found %}
+                            <small class="text-warning">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Issues Found
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if report.machine %}
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-xs me-2">
+                                        <span class="avatar-title rounded bg-primary-subtle text-primary">
+                                            <i class="fas fa-cog"></i>
+                                        </span>
+                                    </div>
+                                    <span class="font-size-13">{{ report.machine.machine_name }}</span>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-xs me-2">
+                                    <span class="avatar-title rounded-circle bg-success-subtle text-success">
+                                        {{ report.reported_by.full_name|slice:":1"|upper }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <div class="font-size-13">{{ report.reported_by.full_name }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <small class="text-muted font-size-12">{{ report.created_at|timesince }} ago</small>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'maintenance:daily_report_detail' report.id %}" 
+                                   class="btn btn-soft-primary" title="View Details"
+                                   data-bs-toggle="tooltip">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'maintenance:daily_report_edit' report.id %}" 
+                                   class="btn btn-soft-secondary" title="Edit"
+                                   data-bs-toggle="tooltip">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="avatar-lg mx-auto mb-4">
+                <span class="avatar-title rounded-circle bg-light text-primary">
+                    <i class="fas fa-inbox fa-3x"></i>
+                </span>
+            </div>
+            <h5 class="mb-2">No Daily Reports Found</h5>
+            {% if search or report_type or machine_id or date_from or date_to %}
+            <p class="text-muted mb-3">Try adjusting your filters</p>
+            <a href="{% url 'maintenance:daily_report_list' %}" class="btn btn-light">
+                <i class="fas fa-redo me-2"></i>Clear Filters
+            </a>
+            {% else %}
+            <p class="text-muted mb-3">Get started by creating your first report</p>
+            <a href="{% url 'maintenance:daily_report_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create First Report
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
